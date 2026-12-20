@@ -6,6 +6,35 @@
 
 راهنمای نگهداری روزانه، به‌روزرسانی، بازگشت به نسخه‌ی قبل و رخدادها در `docs/launch/runbook.md` است.
 
+## رفع خطای نصب pnpm در گردو
+
+**نوع سرویس Static / Static Site مناسب این ریپو نیست.** وب با Next.js در حالت standalone اجرا می‌شود و API نیز NestJS و PostgreSQL لازم دارد؛ خروجی صرفاً HTML نیست.
+
+اگر لاگ عبارت `Using Gerdoo static builder` یا خطای
+`ERR_PNPM_CONFIG_CONFLICT_BUILT_DEPENDENCIES` را دارد، ساخت خودکار گردو در حال اجرای
+`pnpm install --frozen-lockfile --config.dangerously-allow-all-builds=true` است.
+در pnpm 10.28.0 این پرچم به‌صورت داخلی `neverBuiltDependencies` را مقداردهی می‌کند
+و با `onlyBuiltDependencies` در workspace تداخل دارد. حذف allowlist یا فعال کردن
+اجرای اسکریپت تمام وابستگی‌ها راه‌حل امن نیست.
+
+در پنل گردو از نوع اپلیکیشن / ساخت با Dockerfile استفاده کنید، نه Static و نه ساخت خودکار
+با دستور بالا. برای web مسیر Dockerfile برابر `apps/web/Dockerfile` و برای API برابر
+`apps/api/Dockerfile` است؛ در هر دو سرویس context برابر ریشه ریپو (`.`) است.
+Dockerfileهای پروژه با نسخه pnpm مشخص‌شده در package.json و با frozen lockfile نصب می‌کنند
+و اجرای نامحدود build script را صراحتاً غیرفعال می‌کنند. اگر امکان تنظیم mirror مورد اعتماد
+به‌عنوان build argument وجود دارد، `NPM_REGISTRY` را برای هر دو سرویس تنظیم کنید (اختیاری؛
+مثلاً `https://mirrors.gerdoo.cloud/npm/`). اطلاعات محرمانه را در build argument وارد نکنید.
+
+برای بررسی تنظیمات نصب و lockfile بدون اجرای اسکریپت‌های وابستگی‌ها:
+```bash
+corepack enable
+pnpm install --frozen-lockfile --lockfile-only --ignore-scripts --config.dangerously-allow-all-builds=false
+```
+
+پس از تغییر نوع سازنده و استقرار مجدد، لاگ نباید از Gerdoo static builder استفاده کند.
+اگر سرویس قبلی Static بوده و امکان تغییر نوع ندارد، سرویس اپلیکیشن جدید بسازید؛
+پیش از انتقال دامنه، سلامت API و صفحه login وب را بررسی کنید.
+
 ## ۱. سرویس‌ها در هر محیط
 
 | سرویس | نوع در گردو | ساخت | پورت | منابع پیشنهادی (Production) | دامنه (Staging / Production) |

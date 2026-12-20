@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+# Keep this allowlist; do not combine it with dangerouslyAllowAllBuilds.
+# Deploy using the app Dockerfiles, not Gerdoo's automatic static builder.
 onlyBuiltDependencies:
   - "@prisma/engines"
   - prisma

@@ -4,7 +4,13 @@ FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /repo
 COPY . .
-RUN pnpm install --frozen-lockfile
+# Avoid the automatic static builder's unrestricted dependency scripts.
+# Optional trusted npm mirror; keep the workspace allowlist and frozen lockfile.
+ARG NPM_REGISTRY=
+RUN if [ -n "$NPM_REGISTRY" ]; then \
+      export npm_config_registry="$NPM_REGISTRY" COREPACK_NPM_REGISTRY="$NPM_REGISTRY"; \
+    fi; \
+    pnpm install --frozen-lockfile --config.dangerously-allow-all-builds=false
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @radar/contracts build && pnpm --filter @radar/web build
 

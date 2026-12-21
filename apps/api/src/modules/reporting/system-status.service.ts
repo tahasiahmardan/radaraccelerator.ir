@@ -40,7 +40,7 @@ export class SystemStatusService {
         title: 'پیامک',
         status: sms.live ? 'ready' : prod ? 'missing' : 'test',
         provider: sms.provider,
-        detail: sms.live ? 'کد ورود و ثبت‌نام با پیامک فرستاده می‌شود.' : 'هنوز سرویس پیامک انتخاب نشده است؛ کد ورود فقط در لاگ سرور نوشته می‌شود. پیش از راه‌اندازی باید وصل شود.',
+        detail: sms.live ? 'تنظیمات ارسال کد ورود و ثبت‌نام با پیامک کامل است؛ تحویل واقعی نیاز به آزمون دارد.' : 'ارسال واقعی پیامک فعال نیست؛ در محیط اصلی کد ورود در لاگ ثبت نمی‌شود.',
         configuredIn: 'env',
         manage: null,
         secrets: presence(sms.secrets),

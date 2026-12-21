@@ -2,6 +2,10 @@
 
 جدیدترین در بالا.
 
+## 2026-12-21
+
+- اتصال پیشنهادی فراز اس‌ام‌اس به SmsSender با REST رسمی و متغیرهای محیطی؛ بدون تغییر منطق OTP، دیتابیس یا ورود. در Production ارسال ناقص غیرفعال است و OTP در لاگ ثبت نمی‌شود. آزمون‌های mock اضافه شده؛ پترن در انتظار تایید است و ارسال واقعی و CI هنوز تایید نشده‌اند. تغییر در شاخه بازبینی، نه main.
+
 ## 2026-12-20
 
 - **رفع خطای نصب وابستگی‌ها در استقرار:** ساخت سرویس `radar-accelerator` با `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` (بخش `overrides`) متوقف می‌شد. علت: سازنده‌ی سرور pnpm 9 دارد و pnpm 9 `overrides` را فقط از `package.json` می‌خواند، نه از `pnpm-workspace.yaml` (جایی که در ۸.۱الف گذاشته شده بود). پس از نظر pnpm 9 هیچ override وجود نداشت و با lockfile نمی‌خواند. `overrides` به `package.json` زیر `pnpm.overrides` منتقل شد؛ مقدارها و `pnpm-lock.yaml` تغییری نکردند. `pnpm install --frozen-lockfile` با pnpm 9.15.9 و 10.28.0 بدون خطا اجرا شد. فقط اجرای `pnpm install --no-frozen-lockfile` مشکل را حل نمی‌کرد، چون lockfile با pnpm 10 از قبل همگام بود.

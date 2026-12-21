@@ -17,8 +17,10 @@ RUN pnpm --filter @radar/db generate \
  && pnpm --filter @radar/api build
 
 FROM node:22-alpine
-# pg_dump / pg_restore for backup and recovery (P-67); the client must be at least the database server's version.
-RUN apk add --no-cache postgresql16-client \
+# pg_dump / pg_restore for backup and recovery (P-67). Gerdoo staging uses PostgreSQL 17.
+# Keep the client major aligned with the database server; pg_dump cannot dump newer servers.
+ARG PG_CLIENT_MAJOR=17
+RUN apk add --no-cache postgresql${PG_CLIENT_MAJOR}-client \
  && corepack enable && addgroup -S radar && adduser -S radar -G radar
 WORKDIR /repo
 ENV NODE_ENV=production PORT=4000

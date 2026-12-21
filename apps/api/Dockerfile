@@ -11,7 +11,8 @@ RUN if [ -n "$NPM_REGISTRY" ]; then \
       export npm_config_registry="$NPM_REGISTRY" COREPACK_NPM_REGISTRY="$NPM_REGISTRY"; \
     fi; \
     pnpm install --frozen-lockfile --config.dangerously-allow-all-builds=false
-RUN pnpm --filter @radar/db generate \
+# Prisma config requires a URL even for client generation; never use real DB credentials at build time.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build pnpm --filter @radar/db generate \
  && pnpm --filter @radar/contracts build \
  && pnpm --filter @radar/db build \
  && pnpm --filter @radar/api build

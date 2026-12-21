@@ -10,13 +10,14 @@ import { UsersAdminController } from './users-admin.controller.js';
 import { UsersAdminService } from './users-admin.service.js';
 import { SessionGuard } from './session.guard.js';
 import { SessionService } from './session.service.js';
-import { LogSmsSender, SmsSender } from './sms.adapter.js';
+import { createSmsSender, SmsSender } from './sms.adapter.js';
+import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 
 @Module({
   imports: [AccessModule, CompaniesModule],
   controllers: [AuthController, UsersAdminController],
-  // The real SMS provider replaces LogSmsSender here once chosen (inputs-needed.md).
-  providers: [OtpService, RegistrationService, UsersAdminService, UsersImportTarget, UserDirectoryService, SessionService, SessionGuard, { provide: SmsSender, useClass: LogSmsSender }],
+  // Real SMS is selected explicitly from server-side environment configuration.
+  providers: [OtpService, RegistrationService, UsersAdminService, UsersImportTarget, UserDirectoryService, SessionService, SessionGuard, { provide: SmsSender, inject: [APP_CONFIG], useFactory: (config: AppConfig) => createSmsSender(config) }],
   exports: [SessionService, SessionGuard, UserDirectoryService, SmsSender],
 })
 export class IdentityModule {}

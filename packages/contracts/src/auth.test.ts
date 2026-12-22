@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeMobile, registerSchema, requestOtpSchema, verifyOtpSchema } from './auth.js';
+import { newPasswordSchema, normalizeMobile, registerSchema, requestOtpSchema, verifyOtpSchema } from './auth.js';
 
 describe('normalizeMobile', () => {
   it.each([
@@ -48,5 +48,14 @@ describe('registerSchema', () => {
   });
   it('rejects a company name that is too long', () => {
     expect(registerSchema.safeParse({ ...base, companyName: 'ا'.repeat(121) }).success).toBe(false);
+  });
+});
+
+describe('newPasswordSchema', () => {
+  it('accepts eight varied characters without truncation and rejects seven', () => {
+    expect(newPasswordSchema.parse('Abcd1234')).toBe('Abcd1234');
+    expect(newPasswordSchema.safeParse('Abcd123').success).toBe(false);
+    expect(newPasswordSchema.safeParse('aaaaaaaa').success).toBe(false);
+    expect(newPasswordSchema.parse('رمزعبور۱۲۳')).toBe('رمزعبور۱۲۳');
   });
 });

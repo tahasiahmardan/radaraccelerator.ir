@@ -83,6 +83,16 @@ export class PasswordService {
     return !!(await this.prisma.client.passwordCredential.findUnique({ where: { userId }, select: { userId: true } }));
   }
 
+  async issueMfaProof(userId: string, mobile: string): Promise<string> {
+    const credential = await this.prisma.client.passwordCredential.findUnique({ where: { userId }, select: { hash: true } });
+    if (!credential) throw new UnauthorizedException(BAD);
+    return this.otp.issuePasswordProof(mobile, 'password_mfa_grant', credential.hash);
+  }
+
+  async consumeMfaProof(mobile: string, hash: string, proof: string): Promise<boolean> {
+    return this.otp.consumePasswordProof(mobile, 'password_mfa_grant', hash, proof);
+  }
+
   private async state(userId: string, sessionId: string) {
     const db = this.prisma.client;
     const [user, session, requiresMfa] = await Promise.all([
@@ -108,13 +118,27 @@ export class PasswordService {
     return this.otp.request(user.mobile, ip, 'password_setup');
   }
 
-  async set(userId: string, sessionId: string, input: { password: string; currentPassword?: string; code?: string }, ip: string | null) {
+  async verifySetupCode(userId: string, sessionId: string, code: string, ip: string | null) {
+    const { user } = await this.state(userId, sessionId);
+    await this.limit(user.mobile, ip);
+    if (user.password || !(await this.otp.verify(user.mobile, code, 'password_setup'))) throw new UnauthorizedException(BAD);
+    return { proof: await this.otp.issuePasswordProof(user.mobile, 'password_setup_grant', sessionId) };
+  }
+
+  async verifyResetCode(mobile: string, code: string, ip: string | null) {
+    await this.limit(mobile, ip);
+    const user = await this.prisma.client.user.findUnique({ where: { mobile }, select: { id: true, status: true, password: { select: { hash: true } } } });
+    if (!(await this.otp.verify(mobile, code, 'password_reset')) || !user || user.status !== 'active' || !user.password || await this.access.requiresMfa(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
+    return { proof: await this.otp.issuePasswordProof(mobile, 'password_reset_grant', user.password.hash) };
+  }
+
+  async set(userId: string, sessionId: string, input: { password: string; currentPassword?: string; code?: string; proof?: string }, ip: string | null) {
     const { user, requiresMfa, recentOtp, session } = await this.state(userId, sessionId);
     await this.limit(user.mobile, ip);
     if (user.password) {
       if (requiresMfa && session.authMethod !== 'mfa') throw new UnauthorizedException(BAD);
       if (!input.currentPassword || !(await verifyPassword(input.currentPassword, user.password.hash))) throw new UnauthorizedException(BAD);
-    } else if (!recentOtp && (!input.code || !(await this.otp.verify(user.mobile, input.code, 'password_setup')))) {
+    } else if (!recentOtp && !(input.proof ? await this.otp.consumePasswordProof(user.mobile, 'password_setup_grant', sessionId, input.proof) : input.code && await this.otp.verify(user.mobile, input.code, 'password_setup'))) {
       throw new UnauthorizedException('برای تعیین رمز ابتدا شماره موبایل را دوباره تأیید کنید.');
     }
     const hash = await hashPassword(input.password);
@@ -141,13 +165,14 @@ export class PasswordService {
     }
   }
 
-  async reset(mobile: string, code: string, password: string, ip: string | null) {
+  async reset(mobile: string, code: string | undefined, password: string, ip: string | null, proof?: string) {
     await this.limit(mobile, ip);
     // OTP-only recovery must not defeat the second factor of an administrator.
     const user = await this.prisma.client.user.findUnique({ where: { mobile }, select: { id: true, status: true, password: { select: { hash: true } } } });
-    if (!(await this.otp.verify(mobile, code, 'password_reset')) || !user || user.status !== 'active' || !user.password || await this.access.requiresMfa(user.id)) {
-      throw new UnauthorizedException(RECOVERY_BAD);
-    }
+    const legacyValid = !proof && code ? await this.otp.verify(mobile, code, 'password_reset') : false;
+    if (!user || user.status !== 'active' || !user.password || await this.access.requiresMfa(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
+    const valid = proof ? await this.otp.consumePasswordProof(mobile, 'password_reset_grant', user.password.hash, proof) : legacyValid;
+    if (!valid) throw new UnauthorizedException(RECOVERY_BAD);
     const hash = await hashPassword(password);
     await this.prisma.client.$transaction(async (tx) => {
       const updated = await tx.passwordCredential.updateMany({ where: { userId: user.id, hash: user.password!.hash }, data: { hash } });

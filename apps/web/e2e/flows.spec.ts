@@ -304,15 +304,23 @@ test.describe('public content pages', () => {
 
 test('new company can set a password right after OTP and sign in without SMS', async ({ page }) => {
   const mobile = `0907${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
-  const password = 'browser test passphrase 83';
+  const password = 'Abcd1234';
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/register');
   await page.getByLabel('نام و نام خانوادگی').fill('کاربر تست رمز');
   await page.getByLabel('نام شرکت یا تیم').fill('شرکت تست رمز');
   await page.getByLabel('شماره‌ی موبایل').fill(mobile);
   await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
+  await expect(page.locator('#new-password')).toHaveCount(0);
   await page.locator('#code').fill(TEST_CODE);
   await expect(page.getByRole('heading', { name: 'تعیین رمز عبور' })).toBeVisible();
+  await expect(page.locator('#code')).toHaveCount(0);
   await page.getByLabel(/^رمز عبور جدید/).fill(password);
+  await expect(page.locator('#new-password')).toHaveAttribute('dir', 'rtl');
+  await page.getByRole('button', { name: 'نمایش رمز عبور' }).first().click();
+  await expect(page.locator('#new-password')).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'پنهان کردن رمز عبور' }).click();
+  await expect(page.locator('#new-password')).toHaveAttribute('type', 'password');
   await page.getByLabel(/^تکرار رمز عبور/).fill(password);
   await page.getByRole('button', { name: 'ذخیره رمز عبور' }).click();
   await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
@@ -323,4 +331,27 @@ test('new company can set a password right after OTP and sign in without SMS', a
   await page.getByLabel(/^رمز عبور(?:\s*\*)?$/).fill(password);
   await page.getByRole('button', { name: 'ورود با رمز عبور' }).click();
   await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByLabel('شماره‌ی موبایل').fill(mobile);
+  await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
+  await page.locator('#code').fill(TEST_CODE);
+  await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
+  await expect(page.locator('#new-password')).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await page.goto('/forgot-password');
+  await page.getByLabel('شماره‌ی موبایل').fill(mobile);
+  await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
+  await expect(page.locator('#reset-password')).toHaveCount(0);
+  await page.locator('#code').fill('99999');
+  await expect(page.locator('#auth-error')).toBeVisible();
+  await expect(page.locator('#reset-password')).toHaveCount(0);
+  await page.locator('#code').fill(TEST_CODE);
+  await expect(page.locator('#reset-password')).toBeVisible();
+  await expect(page.locator('#code')).toHaveCount(0);
+  await page.locator('#reset-password').fill('Efgh5678');
+  await page.locator('#reset-confirm-password').fill('Efgh5678');
+  await page.getByRole('button', { name: 'ذخیره رمز جدید' }).click();
+  await expect(page.getByRole('status')).toContainText('رمز جدید ذخیره شد');
 });

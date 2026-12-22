@@ -133,22 +133,27 @@ export interface ApiError {
 }
 
 /** Preserve the exact entered passphrase (no trimming, digit conversion, or truncation). */
-export const newPasswordSchema = z.string().min(15, 'رمز عبور باید حداقل ۱۵ نویسه باشد.').max(128, 'رمز عبور حداکثر ۱۲۸ نویسه است.').refine((v) => new Set(v).size > 2, 'رمز عبور ساده است؛ از یک عبارت متنوع استفاده کنید.');
+export const newPasswordSchema = z.string().min(8, 'رمز عبور باید حداقل ۸ نویسه باشد.').max(128, 'رمز عبور حداکثر ۱۲۸ نویسه است.').refine((v) => new Set(v).size > 2, 'رمز عبور ساده است؛ از یک عبارت متنوع استفاده کنید.');
 const existingPasswordSchema = z.string().min(1).max(128);
+export const passwordProofSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const passwordSignInSchema = z.object({
   mobile: mobileSchema,
   password: existingPasswordSchema,
   code: verifyOtpSchema.shape.code.optional(),
+  proof: passwordProofSchema.optional(),
 });
+export const verifySetupCodeSchema = z.object({ code: verifyOtpSchema.shape.code });
 export const setPasswordSchema = z.object({
   password: newPasswordSchema,
   currentPassword: existingPasswordSchema.optional(),
   code: verifyOtpSchema.shape.code.optional(),
+  proof: passwordProofSchema.optional(),
 });
-export const resetPasswordSchema = verifyOtpSchema.extend({ password: newPasswordSchema });
+export const resetPasswordSchema = z.object({ mobile: mobileSchema, code: verifyOtpSchema.shape.code.optional(), proof: passwordProofSchema.optional(), password: newPasswordSchema }).refine(v => !!v.code !== !!v.proof, 'تأیید شماره لازم است.');
 export interface PasswordStatus {
   hasPassword: boolean;
   requiresMfa: boolean;
   canEnroll: boolean;
 }
+export type OtpSignInResult = { ok: true } | { ok: false; requiresPassword: true; proof: string };
 export type PasswordSignInResult = { ok: true } | { ok: false; requiresOtp: true; resendAfter: number; expiresIn: number };

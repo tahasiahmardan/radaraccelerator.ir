@@ -11,10 +11,77 @@ test('sign-in through the UI with Persian digits lands in the company workspace'
   await page.getByLabel('شماره‌ی موبایل').fill('۰۹۰۰۰۰۰۰۰۰۱');
   await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
   await expect(page.getByRole('heading', { name: 'کد ورود را وارد کنید' })).toBeVisible();
-  await page.locator('#code').fill(TEST_CODE); // fills all boxes and auto-submits at 5 digits
+  // Real keyboard typing, rather than fill(): each key must advance focus exactly once.
+  const group = page.getByRole('group', { name: 'کد تأیید' });
+  const boxes = group.locator('input');
+  await expect(group).toHaveAttribute('dir', 'ltr');
+  await expect(boxes).toHaveCount(TEST_CODE.length);
+  const first = await boxes.first().boundingBox();
+  const last = await boxes.last().boundingBox();
+  expect(first!.x).toBeLessThan(last!.x);
+  await boxes.first().focus();
+  for (const [i, digit] of [...TEST_CODE].entries()) {
+    await expect(boxes.nth(i)).toBeFocused();
+    await page.keyboard.press(digit);
+    if (i + 1 < TEST_CODE.length) {
+      await expect(boxes.nth(i)).toHaveValue(digit);
+      await expect(boxes.nth(i + 1)).toBeFocused();
+      await expect(boxes.nth(i + 1)).toHaveValue('');
+    }
+  }
   await expect(page).toHaveURL(/\/workspace\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1, name: 'سلام، خوش آمدید' })).toBeVisible();
   await expect(page.getByText(/شرکت آزمایشی الف/).first()).toBeVisible();
+});
+
+test('mobile OTP preserves LTR direction, Persian typing, deletion and paste', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login');
+  await page.getByLabel('شماره‌ی موبایل').fill(ACCOUNTS.companyL2);
+  await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
+  const group = page.getByRole('group', { name: 'کد تأیید' });
+  const boxes = group.locator('input');
+  await expect(boxes).toHaveCount(5);
+  await expect(group).toHaveAttribute('dir', 'ltr');
+  const first = await boxes.first().boundingBox();
+  const last = await boxes.last().boundingBox();
+  expect(first!.x).toBeLessThan(last!.x);
+
+  await boxes.first().focus();
+  await page.keyboard.insertText('۰');
+  await expect(boxes.nth(0)).toHaveValue('0');
+  await expect(boxes.nth(1)).toBeFocused();
+  await page.keyboard.press('2');
+  await expect(boxes.nth(1)).toHaveValue('2');
+  await expect(boxes.nth(2)).toBeFocused();
+  await boxes.nth(4).focus(); // cannot skip a hole
+  await expect(boxes.nth(2)).toBeFocused();
+  await boxes.nth(2).evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text', '۳۴');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(boxes.nth(2)).toHaveValue('3');
+  await expect(boxes.nth(3)).toHaveValue('4');
+  await expect(boxes.nth(4)).toBeFocused();
+
+  await page.keyboard.press('Backspace');
+  await expect(boxes.nth(3)).toBeFocused();
+  await expect(boxes.nth(3)).toHaveValue('');
+  await expect(boxes.nth(2)).toHaveValue('3');
+  await page.keyboard.press('ArrowLeft');
+  await expect(boxes.nth(2)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(boxes.nth(3)).toBeFocused();
+
+  // A full pasted code replaces the partial code and submits once.
+  await boxes.first().focus();
+  await boxes.first().evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text', '۱۱۱۱۱');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(page).toHaveURL(/\/workspace\/dashboard$/);
 });
 
 test('invalid mobile shows an inline error', async ({ page }) => {

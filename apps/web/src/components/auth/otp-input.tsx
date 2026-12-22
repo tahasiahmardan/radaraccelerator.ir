@@ -2,7 +2,7 @@
 
 import { OTP_LENGTH, toAsciiDigits } from '@radar/contracts';
 import { cn } from '@radar/ui';
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { toPersianDigits } from '@/lib/format';
 
 /**
@@ -28,12 +28,24 @@ export function OtpInput({
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const focus = (i: number) => refs.current[Math.max(0, Math.min(i, OTP_LENGTH - 1))]?.focus();
+  const pendingFocus = useRef<number | null>(null);
+
+  // Focus the next box only once the controlled value has been committed. Otherwise its
+  // onFocus sees the old prefix length and immediately redirects focus back to the old box.
+  useLayoutEffect(() => {
+    const i = pendingFocus.current;
+    if (i === null) return;
+    pendingFocus.current = null;
+    refs.current[i]?.focus();
+  }, [value]);
 
   function write(index: number, digits: string) {
     const at = Math.min(index, value.length);
     const next = (value.slice(0, at) + digits).slice(0, OTP_LENGTH);
+    if (next !== value) pendingFocus.current = Math.min(next.length, OTP_LENGTH - 1);
     onChange(next);
-    focus(next.length);
+    // If the value did not change, there may be no React commit to wait for.
+    if (next === value) focus(next.length);
     if (next.length === OTP_LENGTH) onComplete(next);
   }
 

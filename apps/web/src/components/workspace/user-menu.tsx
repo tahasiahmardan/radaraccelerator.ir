@@ -69,11 +69,10 @@ export function UserMenu({ me, current }: { me: Me; current: WorkspaceKey }) {
             </div>
           ) : null}
           <div className="pt-2">
-            <span role="menuitem" aria-disabled className={cn(item, 'cursor-default text-muted')}>
+            <Link role="menuitem" href="/account/security" className={item} onClick={() => setOpen(false)}>
               <UserRound className="size-4" aria-hidden />
               تنظیمات حساب
-              <span className="ms-auto text-xs">به‌زودی</span>
-            </span>
+            </Link>
             {current === 'company' ? (
               <Link role="menuitem" href={COMPANY_SUPPORT} className={item} onClick={() => setOpen(false)}>
                 <LifeBuoy className="size-4 text-muted" aria-hidden />

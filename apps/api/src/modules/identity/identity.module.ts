@@ -3,6 +3,7 @@ import { UsersImportTarget } from './import-target.js';
 import { AccessModule } from '../access/access.module.js';
 import { CompaniesModule } from '../companies/companies.service.js';
 import { AuthController } from './auth.controller.js';
+import { PasswordService } from './password.service.js';
 import { OtpService } from './otp.service.js';
 import { RegistrationService } from './registration.service.js';
 import { UserDirectoryService } from './user-directory.service.js';
@@ -17,7 +18,7 @@ import { APP_CONFIG, type AppConfig } from '../../core/config.js';
   imports: [AccessModule, CompaniesModule],
   controllers: [AuthController, UsersAdminController],
   // Real SMS is selected explicitly from server-side environment configuration.
-  providers: [OtpService, RegistrationService, UsersAdminService, UsersImportTarget, UserDirectoryService, SessionService, SessionGuard, { provide: SmsSender, inject: [APP_CONFIG], useFactory: (config: AppConfig) => createSmsSender(config) }],
+  providers: [OtpService, PasswordService, RegistrationService, UsersAdminService, UsersImportTarget, UserDirectoryService, SessionService, SessionGuard, { provide: SmsSender, inject: [APP_CONFIG], useFactory: (config: AppConfig) => createSmsSender(config) }],
   exports: [SessionService, SessionGuard, UserDirectoryService, SmsSender],
 })
 export class IdentityModule {}

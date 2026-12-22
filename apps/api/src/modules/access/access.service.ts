@@ -53,6 +53,14 @@ export class AccessService {
     return effectiveAdminPermissions(ctx);
   }
 
+  /** Authentication policy: both administrator roles require a second factor once enrolled. */
+  async requiresMfa(userId: string): Promise<boolean> {
+    return !!(await this.prisma.client.roleAssignment.findFirst({
+      where: { userId, role: { in: ['admin', 'super_admin'] } },
+      select: { id: true },
+    }));
+  }
+
   /** Platform roles and permission profiles of several users at once (for lists). */
   async rolesAndProfiles(userIds: string[]) {
     const [roles, grants] = await Promise.all([

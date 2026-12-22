@@ -1,4 +1,4 @@
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { OTP_LENGTH, type InternalOtpPurpose, type RequestOtpResult } from '@radar/contracts';
 import { APP_CONFIG, type AppConfig } from '../../core/config.js';
@@ -30,7 +30,7 @@ export class OtpService {
     const db = this.prisma.client;
     const now = Date.now();
     const recent = await db.otpChallenge.findMany({
-      where: { mobile, createdAt: { gte: new Date(now - 3600_000) } },
+      where: { purpose: { notIn: ['password_setup_grant', 'password_reset_grant', 'password_mfa_grant'] }, mobile, createdAt: { gte: new Date(now - 3600_000) } },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
@@ -43,7 +43,7 @@ export class OtpService {
       throw new HttpException('تعداد درخواست کد بیش از حد مجاز است. یک ساعت دیگر تلاش کنید.', HttpStatus.TOO_MANY_REQUESTS);
     }
     if (ip) {
-      const fromIp = await db.otpChallenge.count({ where: { ip, createdAt: { gte: new Date(now - 3600_000) } } });
+      const fromIp = await db.otpChallenge.count({ where: { purpose: { notIn: ['password_setup_grant', 'password_reset_grant', 'password_mfa_grant'] }, ip, createdAt: { gte: new Date(now - 3600_000) } } });
       if (fromIp >= this.config.otpMaxPerIpHour) {
         throw new HttpException('تعداد درخواست کد بیش از حد مجاز است. یک ساعت دیگر تلاش کنید.', HttpStatus.TOO_MANY_REQUESTS);
       }
@@ -60,6 +60,26 @@ export class OtpService {
     if (send) await this.sms.sendOtp(mobile, code);
 
     return { resendAfter: this.config.otpResendSeconds, expiresIn: OTP_TTL_SECONDS };
+  }
+
+  /** A successful OTP can be exchanged for a short-lived, single-use, purpose-bound proof.
+   * Only its hash is stored; no schema change or login session is needed for recovery. */
+  async issuePasswordProof(mobile: string, purpose: 'password_setup_grant' | 'password_reset_grant' | 'password_mfa_grant', binding: string): Promise<string> {
+    const proof = randomBytes(32).toString('hex');
+    const codeHash = createHash('sha256').update(JSON.stringify([purpose, mobile, binding, proof])).digest('hex');
+    await this.prisma.client.otpChallenge.create({
+      data: { mobile, purpose, codeHash, expiresAt: new Date(Date.now() + 5 * 60_000) },
+    });
+    return proof;
+  }
+
+  async consumePasswordProof(mobile: string, purpose: 'password_setup_grant' | 'password_reset_grant' | 'password_mfa_grant', binding: string, proof: string): Promise<boolean> {
+    const codeHash = createHash('sha256').update(JSON.stringify([purpose, mobile, binding, proof])).digest('hex');
+    const updated = await this.prisma.client.otpChallenge.updateMany({
+      where: { mobile, purpose, codeHash, consumedAt: null, expiresAt: { gt: new Date() } },
+      data: { consumedAt: new Date() },
+    });
+    return updated.count === 1;
   }
 
   /** Verifies and consumes the latest live code for this number. Returns true on success. */

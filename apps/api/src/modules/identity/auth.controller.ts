@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
+import { registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, verifySetupCodeSchema, type OtpSignInResult, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { clientIp, CurrentUser, Public, type RadarRequest, type SessionUser } from '../../core/http.js';
@@ -44,7 +44,7 @@ export class AuthController {
     @Body({ schema: verifyOtpSchema }) body: z.output<typeof verifyOtpSchema>,
     @Req() req: RadarRequest,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<{ ok: true }> {
+  ): Promise<OtpSignInResult> {
     const ip = clientIp(req);
     const valid = await this.otp.verify(body.mobile, body.code);
     const user = valid
@@ -56,7 +56,7 @@ export class AuthController {
       throw new UnauthorizedException('کد وارد‌شده درست نیست.');
     }
     if (await this.passwords.requiresPasswordMfa(user.id)) {
-      throw new UnauthorizedException('برای حساب مدیر، از ورود با رمز عبور و کد پیامکی استفاده کنید.');
+      return { ok: false, requiresPassword: true, proof: await this.passwords.issueMfaProof(user.id, body.mobile) };
     }
     const sessionId = await this.startSession(user.id, req, res);
     await this.audit.record({ actorId: user.id, action: 'user.signed_in', entityType: 'session', entityId: sessionId, ip });
@@ -109,7 +109,9 @@ export class AuthController {
       }
       throw err;
     });
-    if (user.requiresMfa) {
+    if (body.proof) {
+      if (!user.requiresMfa || body.code || !(await this.passwords.consumeMfaProof(body.mobile, user.hash, body.proof))) throw new UnauthorizedException('تأیید شماره منقضی شده است؛ دوباره وارد شوید.');
+    } else if (user.requiresMfa) {
       if (!body.code) {
         const challenge = await this.otp.request(body.mobile, ip, 'password_mfa');
         return { ok: false, requiresOtp: true, ...challenge };
@@ -134,6 +136,19 @@ export class AuthController {
     return this.passwords.requestSetupCode(user.id, user.sessionId, clientIp(req));
   }
 
+  @Post('password/setup-verify')
+  @HttpCode(200)
+  verifySetupCode(@CurrentUser() user: SessionUser, @Body({ schema: verifySetupCodeSchema }) body: z.output<typeof verifySetupCodeSchema>, @Req() req: RadarRequest) {
+    return this.passwords.verifySetupCode(user.id, user.sessionId, body.code, clientIp(req));
+  }
+
+  @Public()
+  @Post('password/reset-verify')
+  @HttpCode(200)
+  verifyResetCode(@Body({ schema: verifyOtpSchema }) body: z.output<typeof verifyOtpSchema>, @Req() req: RadarRequest) {
+    return this.passwords.verifyResetCode(body.mobile, body.code, clientIp(req));
+  }
+
   @Post('password/set')
   @HttpCode(200)
   async setPassword(
@@ -153,7 +168,7 @@ export class AuthController {
     @Body({ schema: resetPasswordSchema }) body: z.output<typeof resetPasswordSchema>,
     @Req() req: RadarRequest,
   ): Promise<{ ok: true }> {
-    const userId = await this.passwords.reset(body.mobile, body.code, body.password, clientIp(req));
+    const userId = await this.passwords.reset(body.mobile, body.code, body.password, clientIp(req), body.proof);
     await this.audit.record({ actorId: userId, action: 'auth.password_reset', ip: clientIp(req) });
     return { ok: true };
   }

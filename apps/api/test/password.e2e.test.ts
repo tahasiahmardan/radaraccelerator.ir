@@ -27,8 +27,8 @@ beforeAll(async () => {
   prisma = app.get(PrismaService);
 });
 afterAll(async () => {
-  await prisma?.client.user.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882'] } } });
-  await prisma?.client.otpChallenge.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882'] } } });
+  await prisma?.client.user.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884'] } } });
+  await prisma?.client.otpChallenge.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884'] } } });
   await prisma?.client.passwordRateBucket.deleteMany({});
   await app?.close();
   rmSync(process.env.BACKUP_DIR!, { recursive: true, force: true });
@@ -52,7 +52,7 @@ async function signIn(mobile: string): Promise<string> {
 
 
 describe('password authentication and recovery', () => {
-  const password = 'integration test passphrase 93';
+  const password = 'Abcd1234';
   const replacement = 'a different test passphrase 82';
   const issue = async (mobile: string, purpose = 'sign_in') => {
     await clearOtp(mobile);
@@ -87,7 +87,10 @@ describe('password authentication and recovery', () => {
     // A sign-in code cannot be used to reset a password.
     await http().post('/auth/password/reset').send({ mobile, code: '11111', password }).expect(401);
     await issue(mobile, 'password_reset');
-    await http().post('/auth/password/reset').send({ mobile, code: '11111', password }).expect(200);
+    const verified = await http().post('/auth/password/reset-verify').send({ mobile, code: '11111' }).expect(200);
+    expect(verified.body.proof).toMatch(/^[a-f0-9]{64}$/);
+    expect(verified.headers['set-cookie']).toBeUndefined();
+    await http().post('/auth/password/reset').send({ mobile, proof: verified.body.proof, password }).expect(200);
     await http().get('/me').set('Cookie', logged).expect(401);
     await http().post('/auth/password/sign-in').send({ mobile, password }).expect(200, { ok: true });
   });
@@ -96,7 +99,13 @@ describe('password authentication and recovery', () => {
     const mobile = '09000000882';
     await enroll(mobile, true);
     await issue(mobile);
-    await http().post('/auth/otp/verify').send({ mobile, code: '11111' }).expect(401);
+    const otpFirst = await http().post('/auth/otp/verify').send({ mobile, code: '11111' }).expect(200);
+    expect(otpFirst.body.requiresPassword).toBe(true);
+    expect(otpFirst.headers['set-cookie']).toBeUndefined();
+    await http().post('/auth/password/sign-in').send({ mobile, password: 'incorrect', proof: otpFirst.body.proof }).expect(401);
+    const otpFirstDone = await http().post('/auth/password/sign-in').send({ mobile, password, proof: otpFirst.body.proof }).expect(200);
+    await http().get('/me').set('Cookie', sessionCookie(otpFirstDone)).expect(200);
+    await http().post('/auth/password/sign-in').send({ mobile, password, proof: otpFirst.body.proof }).expect(401);
     await issue(mobile, 'register');
     await http().post('/auth/register').send({ mobile, code: '11111', fullName: 'آزمون مدیر', companyName: 'آزمون' }).expect(401);
     await issue(mobile, 'password_reset');
@@ -109,6 +118,21 @@ describe('password authentication and recovery', () => {
     const done = await http().post('/auth/password/sign-in').send({ mobile, password, code: '11111' }).expect(200);
     await http().get('/me').set('Cookie', sessionCookie(done)).expect(200);
     await http().post('/auth/password/sign-in').send({ mobile, password, code: '11111' }).expect(401);
+  });
+
+  it('verifies an old session setup code before showing a password form; proof is session-bound', async () => {
+    const mobile = '09000000884';
+    const user = await prisma.client.user.create({ data: { mobile, fullName: 'آزمون تنظیم رمز' } });
+    const first = await signIn(mobile);
+    const second = await signIn(mobile);
+    await prisma.client.session.updateMany({ where: { userId: user.id }, data: { createdAt: new Date(Date.now() - 11 * 60_000) } });
+    await clearOtp(mobile);
+    await http().post('/auth/password/setup-code').set('Cookie', first).expect(200);
+    await http().post('/auth/password/setup-verify').set('Cookie', first).send({ code: '22222' }).expect(401);
+    const verified = await http().post('/auth/password/setup-verify').set('Cookie', first).send({ code: '11111' }).expect(200);
+    await http().post('/auth/password/set').set('Cookie', second).send({ password, proof: verified.body.proof }).expect(401);
+    await http().post('/auth/password/set').set('Cookie', first).send({ password, proof: verified.body.proof }).expect(200);
+    await http().post('/auth/password/set').set('Cookie', first).send({ password: replacement, proof: verified.body.proof }).expect(401);
   });
 
   it('limits repeated password guesses and never exposes whether an unknown mobile exists', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { WORKSPACE_BASE_PATH, normalizeMobile, type Me, type RequestOtpResult, type PasswordStatus, type PasswordSignInResult } from '@radar/contracts';
+import { WORKSPACE_BASE_PATH, normalizeMobile, type Me, type RequestOtpResult, type PasswordStatus, type OtpSignInResult, type PasswordSignInResult } from '@radar/contracts';
 import { Button } from '@radar/ui';
 import { Smartphone } from 'lucide-react';
 import Link from 'next/link';
@@ -17,9 +17,10 @@ const INVALID_MOBILE = 'شماره‌ی موبایل معتبر نیست. نمو
 
 export function LoginForm({ next, devHint }: { next: string | null; devHint: boolean }) {
   const router = useRouter();
-  const [step, setStep] = useState<'mobile' | 'code' | 'setup'>('mobile');
+  const [step, setStep] = useState<'mobile' | 'code' | 'setup' | 'existing-password'>('mobile');
   const [method, setMethod] = useState<'otp' | 'password'>('otp');
   const [password, setPassword] = useState('');
+  const [proof, setProof] = useState<string | null>(null);
   const [setup, setSetup] = useState<PasswordStatus | null>(null);
   const [destination, setDestination] = useState('/');
   const [mobile, setMobile] = useState('');
@@ -75,13 +76,26 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
         const r = await api<PasswordSignInResult>('/auth/password/sign-in', { method: 'POST', body: { mobile, password, code } });
         if (!r.ok) throw { message: 'کد را دوباره دریافت کنید.' };
       } else {
-        await api('/auth/otp/verify', { method: 'POST', body: { mobile, code } });
+        const r = await api<OtpSignInResult>('/auth/otp/verify', { method: 'POST', body: { mobile, code } });
+        if (!r.ok) { setProof(r.proof); setPassword(''); setStep('existing-password'); setBusy(false); return; }
       }
       await finish(method === 'otp');
     } catch (err) {
       setError((err as ClientApiError).message);
       setBusy(false);
     }
+  }
+
+  async function verifyExistingPassword(e: FormEvent) {
+    e.preventDefault(); setError(null);
+    if (!proof || !password) { setError('رمز عبور را وارد کنید.'); return; }
+    setBusy(true);
+    try {
+      const r = await api<PasswordSignInResult>('/auth/password/sign-in', { method: 'POST', body: { mobile, password, proof } });
+      if (!r.ok) throw { message: 'تأیید شماره لازم است.' };
+      setProof(null); await finish(false);
+    } catch (err) { setError((err as ClientApiError).message); }
+    finally { setBusy(false); }
   }
 
   function go(path: string) { router.replace(path); router.refresh(); }
@@ -98,6 +112,18 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
     }
     go(path);
   }
+
+  if (step === 'existing-password') return (
+    <form onSubmit={verifyExistingPassword} noValidate>
+      <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><Smartphone className="size-6" aria-hidden /></span>
+      <h1 className="mt-6 text-[26px] font-bold">رمز عبور خود را وارد کنید</h1>
+      <p className="mt-2 leading-7 text-muted">شماره موبایل تأیید شد. برای ورود امن، رمز فعلی حساب را وارد کنید.</p>
+      <div className="mt-6"><PasswordField id="login-password" label="رمز عبور" value={password} onChange={setPassword} current disabled={busy} /></div>
+      <FormError message={error} />
+      <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>ورود</Button>
+      <Button type="button" variant="secondary" className="mt-3 w-full" disabled={busy} onClick={() => { setProof(null); setPassword(''); setError(null); setStep('mobile'); }}>بازگشت به ورود</Button>
+    </form>
+  );
 
   if (step === 'setup' && setup) {
     return <PasswordSetup status={setup} onDone={() => go(destination)} onSkip={() => go(destination)} />;

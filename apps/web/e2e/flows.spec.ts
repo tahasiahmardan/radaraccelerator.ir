@@ -312,15 +312,15 @@ test('new company can set a password right after OTP and sign in without SMS', a
   await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
   await page.locator('#code').fill(TEST_CODE);
   await expect(page.getByRole('heading', { name: 'تعیین رمز عبور' })).toBeVisible();
-  await page.getByLabel('رمز عبور جدید', { exact: true }).fill(password);
-  await page.getByLabel('تکرار رمز عبور', { exact: true }).fill(password);
+  await page.getByLabel(/^رمز عبور جدید/).fill(password);
+  await page.getByLabel(/^تکرار رمز عبور/).fill(password);
   await page.getByRole('button', { name: 'ذخیره رمز عبور' }).click();
   await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
   await page.context().clearCookies();
   await page.goto('/login');
   await page.getByRole('button', { name: 'رمز عبور', exact: true }).click();
   await page.getByLabel('شماره‌ی موبایل').fill(mobile);
-  await page.getByLabel('رمز عبور', { exact: true }).fill(password);
+  await page.getByLabel(/^رمز عبور(?:\s*\*)?$/).fill(password);
   await page.getByRole('button', { name: 'ورود با رمز عبور' }).click();
   await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
 });

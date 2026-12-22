@@ -1,6 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { OTP_LENGTH, type OtpPurpose, type RequestOtpResult } from '@radar/contracts';
+import { OTP_LENGTH, type InternalOtpPurpose, type RequestOtpResult } from '@radar/contracts';
 import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 import { PrismaService } from '../../core/prisma.service.js';
 import { SmsSender } from './sms.adapter.js';
@@ -26,7 +26,7 @@ export class OtpService {
    * `sign_in` texts only existing active accounts; `register` also texts numbers with no account.
    * Disabled accounts never receive a code.
    */
-  async request(mobile: string, ip: string | null, purpose: OtpPurpose = 'sign_in'): Promise<RequestOtpResult> {
+  async request(mobile: string, ip: string | null, purpose: InternalOtpPurpose = 'sign_in'): Promise<RequestOtpResult> {
     const db = this.prisma.client;
     const now = Date.now();
     const recent = await db.otpChallenge.findMany({
@@ -51,7 +51,7 @@ export class OtpService {
 
     const code = this.config.otpFixedCode ?? String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, '0');
     const challenge = await db.otpChallenge.create({
-      data: { mobile, codeHash: 'pending', expiresAt: new Date(now + OTP_TTL_SECONDS * 1000), ip },
+      data: { mobile, purpose, codeHash: 'pending', expiresAt: new Date(now + OTP_TTL_SECONDS * 1000), ip },
     });
     await db.otpChallenge.update({ where: { id: challenge.id }, data: { codeHash: hashCode(challenge.id, code) } });
 
@@ -63,23 +63,23 @@ export class OtpService {
   }
 
   /** Verifies and consumes the latest live code for this number. Returns true on success. */
-  async verify(mobile: string, code: string): Promise<boolean> {
+  async verify(mobile: string, code: string, purpose: InternalOtpPurpose = 'sign_in'): Promise<boolean> {
     const db = this.prisma.client;
     const challenge = await db.otpChallenge.findFirst({
-      where: { mobile, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: { mobile, purpose },
       orderBy: { createdAt: 'desc' },
     });
-    if (!challenge) throw new UnauthorizedException('کد منقضی شده است. کد جدید بگیرید.');
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date()) throw new UnauthorizedException('کد منقضی شده است. کد جدید بگیرید.');
     if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
       throw new UnauthorizedException('تعداد تلاش‌ها بیش از حد مجاز است. کد جدید بگیرید.');
     }
     const expected = Buffer.from(challenge.codeHash, 'hex');
     const actual = Buffer.from(hashCode(challenge.id, code), 'hex');
     const ok = expected.length === actual.length && timingSafeEqual(expected, actual);
-    await db.otpChallenge.update({
-      where: { id: challenge.id },
+    const updated = await db.otpChallenge.updateMany({
+      where: { id: challenge.id, consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: OTP_MAX_ATTEMPTS } },
       data: ok ? { consumedAt: new Date() } : { attempts: { increment: 1 } },
     });
-    return ok;
+    return ok && updated.count === 1;
   }
 }

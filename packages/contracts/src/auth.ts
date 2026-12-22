@@ -40,8 +40,9 @@ export const mobileSchema = z
  * Why the code is requested. `register` also sends the code to numbers that have no account yet;
  * `sign_in` sends it only to existing active accounts. The response is the same either way.
  */
-export const OTP_PURPOSES = ['sign_in', 'register'] as const;
+export const OTP_PURPOSES = ['sign_in', 'register', 'password_reset'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+export type InternalOtpPurpose = OtpPurpose | 'password_mfa' | 'password_setup';
 
 export const requestOtpSchema = z.object({
   mobile: mobileSchema,
@@ -130,3 +131,24 @@ export interface ApiError {
   message: string;
   code?: string;
 }
+
+/** Preserve the exact entered passphrase (no trimming, digit conversion, or truncation). */
+export const newPasswordSchema = z.string().min(15, 'رمز عبور باید حداقل ۱۵ نویسه باشد.').max(128, 'رمز عبور حداکثر ۱۲۸ نویسه است.').refine((v) => new Set(v).size > 2, 'رمز عبور ساده است؛ از یک عبارت متنوع استفاده کنید.');
+const existingPasswordSchema = z.string().min(1).max(128);
+export const passwordSignInSchema = z.object({
+  mobile: mobileSchema,
+  password: existingPasswordSchema,
+  code: verifyOtpSchema.shape.code.optional(),
+});
+export const setPasswordSchema = z.object({
+  password: newPasswordSchema,
+  currentPassword: existingPasswordSchema.optional(),
+  code: verifyOtpSchema.shape.code.optional(),
+});
+export const resetPasswordSchema = verifyOtpSchema.extend({ password: newPasswordSchema });
+export interface PasswordStatus {
+  hasPassword: boolean;
+  requiresMfa: boolean;
+  canEnroll: boolean;
+}
+export type PasswordSignInResult = { ok: true } | { ok: false; requiresOtp: true; resendAfter: number; expiresIn: number };

@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/page-metadata';
 import { getMe } from '@/lib/server-api';
 import { LoginForm } from './login-form';
 
-export const metadata = { ...pageMetadata({ title: 'ورود', description: 'ورود به فضای کاری رادار با شماره‌ی موبایل و کد پیامکی.', path: '/login' }), robots: { index: false } };
+export const metadata = { ...pageMetadata({ title: 'ورود', description: 'ورود به فضای کاری رادار با شماره‌ی موبایل، رمز عبور یا کد پیامکی.', path: '/login' }), robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;

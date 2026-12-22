@@ -1,9 +1,12 @@
 import type { Prisma } from '@radar/db';
 import { createHash, randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { CookieOptions } from 'express';
 import { APP_CONFIG, type AppConfig } from '../../core/config.js';
+import { AccessService } from '../access/access.service.js';
 import { PrismaService } from '../../core/prisma.service.js';
+
+export type SessionAuthMethod = 'otp' | 'password' | 'mfa';
 
 export const SESSION_COOKIE = 'radar_session';
 const TOUCH_INTERVAL_MS = 5 * 60_000;
@@ -15,6 +18,7 @@ const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly access: AccessService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -28,17 +32,25 @@ export class SessionService {
     };
   }
 
-  async create(userId: string, meta: { ip: string | null; userAgent: string | null }) {
+  async create(userId: string, meta: { ip: string | null; userAgent: string | null }, authMethod: SessionAuthMethod = 'otp', expectedPasswordHash?: string) {
     const token = randomBytes(32).toString('base64url');
-    const session = await this.prisma.client.session.create({
+    const createSession = (tx: Prisma.TransactionClient) => tx.session.create({
       data: {
         userId,
+        authMethod,
         tokenHash: sha256(token),
         expiresAt: new Date(Date.now() + this.config.sessionDays * 86_400_000),
         ip: meta.ip,
         userAgent: meta.userAgent?.slice(0, 300) ?? null,
       },
     });
+    const session = expectedPasswordHash === undefined
+      ? await createSession(this.prisma.client)
+      : await this.prisma.client.$transaction(async (tx) => {
+          const rows = await tx.$queryRaw<{ hash: string }[]>`SELECT hash FROM password_credentials WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+          if (rows[0]?.hash !== expectedPasswordHash) throw new UnauthorizedException('اطلاعات ورود معتبر نیست.');
+          return createSession(tx);
+        });
     return { token, sessionId: session.id };
   }
 
@@ -49,6 +61,11 @@ export class SessionService {
       include: { user: { select: { status: true } } },
     });
     if (!s || s.revokedAt || s.expiresAt <= new Date() || s.user.status !== 'active') return null;
+    // A password-enabled admin cannot reuse a pre-enrolment or password-only session.
+    // Check current roles, including users promoted after their original sign-in.
+    if (s.authMethod !== 'mfa' && await db.passwordCredential.findUnique({ where: { userId: s.userId }, select: { userId: true } })) {
+      if (await this.access.requiresMfa(s.userId)) return null;
+    }
     if (Date.now() - s.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
       await db.session.update({ where: { id: s.id }, data: { lastSeenAt: new Date() } });
     }

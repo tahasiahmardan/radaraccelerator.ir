@@ -29,6 +29,7 @@ test('sign-in through the UI with Persian digits lands in the company workspace'
       await expect(boxes.nth(i + 1)).toHaveValue('');
     }
   }
+  await page.getByRole('button', { name: 'فعلاً نه' }).click();
   await expect(page).toHaveURL(/\/workspace\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1, name: 'سلام، خوش آمدید' })).toBeVisible();
   await expect(page.getByText(/شرکت آزمایشی الف/).first()).toBeVisible();
@@ -81,6 +82,7 @@ test('mobile OTP preserves LTR direction, Persian typing, deletion and paste', a
     data.setData('text', '۱۱۱۱۱');
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
   });
+  await page.getByRole('button', { name: 'فعلاً نه' }).click();
   await expect(page).toHaveURL(/\/workspace\/dashboard$/);
 });
 
@@ -298,4 +300,27 @@ test.describe('public content pages', () => {
     await expect(page).toHaveURL(/kind=video/);
     await expect(page.getByRole('list', { name: 'منابع' }).getByRole('listitem')).toHaveCount(1);
   });
+});
+
+test('new company can set a password right after OTP and sign in without SMS', async ({ page }) => {
+  const mobile = `0907${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+  const password = 'browser test passphrase 83';
+  await page.goto('/register');
+  await page.getByLabel('نام و نام خانوادگی').fill('کاربر تست رمز');
+  await page.getByLabel('نام شرکت یا تیم').fill('شرکت تست رمز');
+  await page.getByLabel('شماره‌ی موبایل').fill(mobile);
+  await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
+  await page.locator('#code').fill(TEST_CODE);
+  await expect(page.getByRole('heading', { name: 'تعیین رمز عبور' })).toBeVisible();
+  await page.getByLabel('رمز عبور جدید', { exact: true }).fill(password);
+  await page.getByLabel('تکرار رمز عبور', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'ذخیره رمز عبور' }).click();
+  await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'رمز عبور', exact: true }).click();
+  await page.getByLabel('شماره‌ی موبایل').fill(mobile);
+  await page.getByLabel('رمز عبور', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'ورود با رمز عبور' }).click();
+  await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
 });

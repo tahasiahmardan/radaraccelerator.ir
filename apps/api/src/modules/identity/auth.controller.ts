@@ -1,13 +1,14 @@
-import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { registerSchema, requestOtpSchema, verifyOtpSchema, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { clientIp, CurrentUser, Public, type RadarRequest, type SessionUser } from '../../core/http.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../../core/prisma.service.js';
+import { PasswordService } from './password.service.js';
 import { OtpService } from './otp.service.js';
 import { RegistrationService } from './registration.service.js';
-import { SESSION_COOKIE, SessionService } from './session.service.js';
+import { SESSION_COOKIE, SessionService, type SessionAuthMethod } from './session.service.js';
 
 @Controller('auth')
 export class AuthController {
@@ -17,10 +18,11 @@ export class AuthController {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly registration: RegistrationService,
+    private readonly passwords: PasswordService,
   ) {}
 
-  private async startSession(userId: string, req: RadarRequest, res: Response) {
-    const { token, sessionId } = await this.sessions.create(userId, { ip: clientIp(req), userAgent: req.headers['user-agent'] ?? null });
+  private async startSession(userId: string, req: RadarRequest, res: Response, method: SessionAuthMethod = 'otp', expectedPasswordHash?: string) {
+    const { token, sessionId } = await this.sessions.create(userId, { ip: clientIp(req), userAgent: req.headers['user-agent'] ?? null }, method, expectedPasswordHash);
     res.cookie(SESSION_COOKIE, token, this.sessions.cookieOptions());
     return sessionId;
   }
@@ -53,6 +55,9 @@ export class AuthController {
       // Same message whether the code or the account is wrong.
       throw new UnauthorizedException('کد وارد‌شده درست نیست.');
     }
+    if (await this.passwords.requiresPasswordMfa(user.id)) {
+      throw new UnauthorizedException('برای حساب مدیر، از ورود با رمز عبور و کد پیامکی استفاده کنید.');
+    }
     const sessionId = await this.startSession(user.id, req, res);
     await this.audit.record({ actorId: user.id, action: 'user.signed_in', entityType: 'session', entityId: sessionId, ip });
     return { ok: true };
@@ -72,11 +77,14 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<RegisterResult> {
     const ip = clientIp(req);
-    const valid = await this.otp.verify(body.mobile, body.code);
+    const valid = await this.otp.verify(body.mobile, body.code, 'register');
     const outcome = valid ? await this.registration.register(body) : null;
     if (!outcome || outcome.kind === 'inactive') {
       await this.audit.record({ action: 'auth.sign_up_failed', data: { mobile: body.mobile }, ip });
       throw new UnauthorizedException('کد وارد‌شده درست نیست.');
+    }
+    if (await this.passwords.requiresPasswordMfa(outcome.userId)) {
+      throw new UnauthorizedException('برای حساب مدیر، از ورود با رمز عبور و کد پیامکی استفاده کنید.');
     }
     const sessionId = await this.startSession(outcome.userId, req, res);
     if (outcome.kind === 'created') {
@@ -84,6 +92,70 @@ export class AuthController {
     }
     await this.audit.record({ actorId: outcome.userId, action: 'user.signed_in', entityType: 'session', entityId: sessionId, ip });
     return { created: outcome.kind === 'created' };
+  }
+
+  @Public()
+  @Post('password/sign-in')
+  @HttpCode(200)
+  async passwordSignIn(
+    @Body({ schema: passwordSignInSchema }) body: z.output<typeof passwordSignInSchema>,
+    @Req() req: RadarRequest,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PasswordSignInResult> {
+    const ip = clientIp(req);
+    const user = await this.passwords.authenticate(body.mobile, body.password, ip).catch(async (err: unknown) => {
+      if (err instanceof UnauthorizedException) {
+        await this.audit.record({ action: 'auth.sign_in_failed', data: { mobile: body.mobile, method: 'password' }, ip });
+      }
+      throw err;
+    });
+    if (user.requiresMfa) {
+      if (!body.code) {
+        const challenge = await this.otp.request(body.mobile, ip, 'password_mfa');
+        return { ok: false, requiresOtp: true, ...challenge };
+      }
+      if (!(await this.otp.verify(body.mobile, body.code, 'password_mfa'))) {
+        throw new UnauthorizedException('کد وارد‌شده درست نیست.');
+      }
+    }
+    const sessionId = await this.startSession(user.id, req, res, user.requiresMfa ? 'mfa' : 'password', user.hash);
+    await this.audit.record({ actorId: user.id, action: 'user.signed_in', entityType: 'session', entityId: sessionId, ip });
+    return { ok: true };
+  }
+
+  @Get('password/status')
+  passwordStatus(@CurrentUser() user: SessionUser) {
+    return this.passwords.status(user.id, user.sessionId);
+  }
+
+  @Post('password/setup-code')
+  @HttpCode(200)
+  requestSetupCode(@CurrentUser() user: SessionUser, @Req() req: RadarRequest) {
+    return this.passwords.requestSetupCode(user.id, user.sessionId, clientIp(req));
+  }
+
+  @Post('password/set')
+  @HttpCode(200)
+  async setPassword(
+    @CurrentUser() user: SessionUser,
+    @Body({ schema: setPasswordSchema }) body: z.output<typeof setPasswordSchema>,
+    @Req() req: RadarRequest,
+  ): Promise<{ ok: true }> {
+    await this.passwords.set(user.id, user.sessionId, body, clientIp(req));
+    await this.audit.record({ actorId: user.id, action: 'auth.password_set', ip: clientIp(req) });
+    return { ok: true };
+  }
+
+  @Public()
+  @Post('password/reset')
+  @HttpCode(200)
+  async resetPassword(
+    @Body({ schema: resetPasswordSchema }) body: z.output<typeof resetPasswordSchema>,
+    @Req() req: RadarRequest,
+  ): Promise<{ ok: true }> {
+    const userId = await this.passwords.reset(body.mobile, body.code, body.password, clientIp(req));
+    await this.audit.record({ actorId: userId, action: 'auth.password_reset', ip: clientIp(req) });
+    return { ok: true };
   }
 
   @Post('logout')

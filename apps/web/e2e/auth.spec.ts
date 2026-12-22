@@ -27,6 +27,7 @@ test.describe('company sign-up', () => {
     await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
     await expect(page.getByRole('heading', { name: 'تأیید شماره‌ی موبایل' })).toBeVisible();
     await page.locator('#code').fill(TEST_CODE);
+    await page.getByRole('button', { name: 'فعلاً نه' }).click();
     await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
     await expect(page.getByRole('heading', { level: 2, name: 'پروفایل شرکت را کامل کنید' })).toBeVisible();
   });
@@ -68,6 +69,7 @@ test.describe('company sign-up', () => {
       dt.setData('text', '۱۱۱۱۱');
       document.getElementById('code')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     });
+    await page.getByRole('button', { name: 'فعلاً نه' }).click();
     await expect(page).toHaveURL(/\/workspace(\/dashboard)?$/);
   });
 
@@ -76,15 +78,16 @@ test.describe('company sign-up', () => {
     await fillDetails(page, freshMobile());
     await page.getByRole('button', { name: 'دریافت کد تأیید' }).click();
     await page.locator('#code').fill(TEST_CODE);
+    await page.getByRole('button', { name: 'فعلاً نه' }).click();
     await expect(page).toHaveURL(/\/workspace/);
     await page.goto('/register');
     await expect(page).toHaveURL(/\/workspace/);
   });
 });
 
-test('recovery explains code-only sign-in and points to support', async ({ page }) => {
+test('recovery offers password reset and points to support', async ({ page }) => {
   await page.goto('/login');
-  await page.getByRole('link', { name: 'کد نمی‌رسد یا شماره‌تان عوض شده؟' }).click();
+  await page.getByRole('link', { name: 'رمز عبور را فراموش کرده‌اید یا کد نمی‌رسد؟' }).click();
   await expect(page.getByRole('heading', { name: 'بازیابی دسترسی' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'تماس با پشتیبانی' })).toHaveAttribute('href', '/contact');
 });
@@ -94,6 +97,7 @@ test('a foreign next= is ignored after sign-in', async ({ page }) => {
   await page.getByLabel('شماره‌ی موبایل').fill(ACCOUNTS.companyL1);
   await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
   await page.locator('#code').fill(TEST_CODE);
+  await page.getByRole('button', { name: 'فعلاً نه' }).click();
   await expect(page).toHaveURL(new RegExp('^' + WEB.replace(/[.]/g, '\\.')));
   await expect(page).toHaveURL(/\/workspace/);
 });

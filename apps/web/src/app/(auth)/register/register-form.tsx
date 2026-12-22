@@ -4,6 +4,7 @@ import {
   WORKSPACE_BASE_PATH,
   registerDetailsSchema,
   type RegisterResult,
+  type PasswordStatus,
   type RequestOtpResult,
 } from '@radar/contracts';
 import { Button, Field, Input, buttonVariants, cn } from '@radar/ui';
@@ -13,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CodeStep, useCountdown } from '@/components/auth/code-step';
 import { FormError, TestCodeHint } from '@/components/auth/form-bits';
+import { PasswordSetup } from '@/components/auth/password-setup';
 import { MobileField } from '@/components/auth/mobile-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 
@@ -22,7 +24,8 @@ const COMPANY_HOME = WORKSPACE_BASE_PATH.company;
 
 export function RegisterForm({ program, devHint }: { program: { title: string; path: string } | null; devHint: boolean }) {
   const router = useRouter();
-  const [step, setStep] = useState<'details' | 'code' | 'existing'>('details');
+  const [step, setStep] = useState<'details' | 'code' | 'existing' | 'setup'>('details');
+  const [setup, setSetup] = useState<PasswordStatus | null>(null);
   const [details, setDetails] = useState<Details>({ fullName: '', companyName: '', mobile: '' });
   const [clean, setClean] = useState<Details | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -78,6 +81,8 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
     try {
       const r = await api<RegisterResult>('/auth/register', { method: 'POST', body: { ...clean, code } });
       if (r.created) {
+        const status = await api<PasswordStatus>('/auth/password/status');
+        if (!status.hasPassword) { setSetup(status); setStep('setup'); setBusy(false); return; }
         router.replace(COMPANY_HOME);
         router.refresh();
         return;
@@ -95,6 +100,11 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
       }
       setBusy(false);
     }
+  }
+
+  if (step === 'setup' && setup) {
+    const go = () => { router.replace(COMPANY_HOME); router.refresh(); };
+    return <PasswordSetup status={setup} onDone={go} onSkip={go} />;
   }
 
   if (step === 'existing') {

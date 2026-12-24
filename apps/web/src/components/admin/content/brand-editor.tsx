@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND_LOGO_MAX_MB, safeBrandLogoUrl, type BrandLogoSlot, BRAND_FONT_MAX_MB, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
+import { BRAND_LOGO_MAX_MB, safeBrandLogoUrl, type BrandLogoSlot, BRAND_FONT_MAX_MB, BRAND_FONT_WEIGHTS, staticBrandFontWeights, type BrandFontWeight, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
 import { Alert, Button, Card, Field, Input, Select, cn } from '@radar/ui';
 import { Check, ImageOff, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -36,6 +36,10 @@ const pick = (t: BrandSettingsView['tokens']): BrandInput => ({
   background: t.background,
   fontFamily: (BRAND_FONTS as readonly string[]).includes(t.fontFamily) ? (t.fontFamily as BrandInput['fontFamily']) : 'Vazirmatn',
 });
+const FONT_WEIGHT_LABELS: Record<BrandFontWeight, string> = {
+  '100': 'Thin', '200': 'Extra Light', '300': 'Light', '400': 'Regular', '500': 'Medium',
+  '600': 'SemiBold', '700': 'Bold', '800': 'ExtraBold', '900': 'Black',
+};
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ratio = (a: string, b: string) => (HEX.test(a) && HEX.test(b) ? contrastRatio(a, b) : null);
 
@@ -58,7 +62,11 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
   useEffect(() => { setReady(true); }, []);
   const [fontFile, setFontFile] = useState<File | null>(null);
   const [fontInputKey, setFontInputKey] = useState(0);
-  const [variable, setVariable] = useState(false);
+  const [variable, setVariable] = useState(view.tokens.customFont?.variable ?? false);
+  const [weight, setWeight] = useState<BrandFontWeight>('400');
+  const [resetFamily, setResetFamily] = useState(false);
+  const customFont = activeView.tokens.customFont;
+  const fontWeights = customFont ? staticBrandFontWeights(customFont) : {};
   const [fontError, setFontError] = useState<string | null>(null);
   const [logoFiles, setLogoFiles] = useState<Partial<Record<BrandLogoSlot, File>>>({});
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -117,17 +125,18 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
       setFontError('حجم فایل قلم باید حداکثر ۲ مگابایت باشد.');
       return;
     }
+    if (customFont && (customFont.variable !== variable || resetFamily) && !window.confirm('مجموعه وزن‌های قلم فعلی جایگزین می‌شود. ادامه می‌دهید؟')) return;
     setFontError(null);
     setError(null);
     setBusy(true);
     try {
-      const q = new URLSearchParams({ name: fontFile.name, variable: String(variable), expectedUpdatedAt: activeView.updatedAt ?? 'none' });
+      const q = new URLSearchParams({ name: fontFile.name, variable: String(variable), weight, reset: String(resetFamily), expectedUpdatedAt: activeView.updatedAt ?? 'none' });
       const result = await apiUpload<BrandSettingsView>(`/admin/content/brand/font?${q}`, fontFile);
       setAssetView(result);
       setB(pick(result.tokens));
       setFontFile(null);
       setFontInputKey((key) => key + 1);
-      setVariable(false);
+      setResetFamily(false);
       setSaved(true);
       router.refresh();
     } catch (err) {
@@ -239,10 +248,33 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
                 <input type="checkbox" checked={variable} disabled={disabled || dirty} onChange={(event) => setVariable(event.target.checked)} />
                 قلم متغیر (Variable) با چند وزن در یک فایل
               </label>
+              {variable ? <p className="text-xs leading-6 text-muted">فقط اگر فایل واقعاً Variable و دارای محور وزن است، این گزینه را فعال کنید.</p> : (
+                <Field id="brand-font-weight" label="وزن فایل" hint="برای فایل‌های جداگانه، وزن هر فایل را انتخاب و آن را جداگانه بارگذاری کنید. بارگذاری مجدد همان وزن، فایل قبلی آن را جایگزین می‌کند.">
+                  <Select id="brand-font-weight" value={weight} disabled={disabled || dirty} onChange={(event) => setWeight(event.target.value as BrandFontWeight)}>
+                    {BRAND_FONT_WEIGHTS.map(w => <option key={w} value={w}>{FONT_WEIGHT_LABELS[w]} — {w}</option>)}
+                  </Select>
+                </Field>
+              )}
+              {!variable && customFont && !customFont.variable ? <label className="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={resetFamily} disabled={disabled || dirty} onChange={(event) => setResetFamily(event.target.checked)} />
+                شروع خانواده قلم جدید (جایگزینی وزن‌های قبلی)
+              </label> : null}
               {dirty ? <p className="text-xs text-muted">ابتدا تغییرات فعلی را ذخیره کنید.</p> : null}
               {fontError ? <p role="alert" className="text-sm text-danger">{fontError}</p> : null}
               <Button type="button" variant="secondary" disabled={disabled || dirty || !fontFile} onClick={() => void uploadFont()}>بارگذاری و اعمال قلم</Button>
-              {activeView.tokens.customFont ? <p className="break-all text-xs text-muted">قلم بارگذاری‌شده: {activeView.tokens.customFont.name}</p> : null}
+              {customFont ? <div className="space-y-2 rounded-control border border-border bg-surface-2/50 p-3">
+                <p className="text-sm font-medium">وزن‌های بارگذاری‌شده</p>
+                {customFont.variable ? <p className="break-all text-xs text-muted" dir="auto">{customFont.name} · Variable</p> :
+                  <ul className="space-y-1">
+                    {BRAND_FONT_WEIGHTS.filter(w => fontWeights[w]).map(w => <li key={w} className="flex items-center justify-between gap-3 text-xs">
+                      <span className="shrink-0 text-muted" dir="ltr">{FONT_WEIGHT_LABELS[w]} {w}</span>
+                      <span className="min-w-0 truncate" dir="auto" title={fontWeights[w]!.name}>{fontWeights[w]!.name}</span>
+                    </li>)}
+                  </ul>}
+                <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-2" style={{ fontFamily: "'RadarCustom','Vazirmatn Variable',Tahoma,sans-serif" }}>
+                  {[400, 500, 700].map(w => <span key={w} className="text-sm" style={{ fontWeight: w }}>رادار {w}</span>)}
+                </div>
+              </div> : null}
             </div>
           ) : null}
         </Card>

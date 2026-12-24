@@ -39,7 +39,7 @@ export function describedBy(id: string, { hint, error }: { hint?: string; error?
 }
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, 'h-[var(--control-h)]', className)} {...props} />;
+  return <input className={cn(control, 'h-[var(--control-h)]', props.type === 'file' && 'min-w-0 cursor-pointer py-[calc((var(--control-h)_-_26px)/2)] leading-6 file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-2 file:py-0 file:text-sm file:leading-6 file:text-text', className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

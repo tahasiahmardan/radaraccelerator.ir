@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import {
   BRAND_LOGO_SLOTS,
+  BRAND_FONT_WEIGHTS,
   CONTENT_BLOCK_KEYS,
   articleQuerySchema,
   contactMessageSchema,
@@ -38,7 +39,7 @@ const parseSlot = (slot: string) => {
   if (!v.success) throw new NotFoundException('جایگاه لوگو وجود ندارد.');
   return v.data;
 };
-const fontQuery = z.object({ name: z.string().min(1).max(200), variable: z.enum(['true', 'false']), expectedUpdatedAt: z.union([z.literal('none'), z.iso.datetime({ offset: true })]) });
+const fontQuery = z.object({ name: z.string().min(1).max(200), variable: z.enum(['true', 'false']), weight: z.enum(BRAND_FONT_WEIGHTS).optional(), reset: z.enum(['true', 'false']).optional(), expectedUpdatedAt: z.union([z.literal('none'), z.iso.datetime({ offset: true })]) });
 const versionQuery = z.object({ version: z.coerce.number().int().min(1).optional() });
 
 /** Admin › Website & Content. Reads need content.view (the nav item); the service checks every change. */
@@ -154,7 +155,7 @@ export class ContentAdminController {
   @Post('brand/font')
   uploadFont(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Query({ schema: fontQuery }) q: z.output<typeof fontQuery>) {
     if (!Buffer.isBuffer(req.body)) throw new BadRequestException('فایل قلم را انتخاب کنید.');
-    return this.content.uploadFont(actor(user, req), { name: q.name, body: req.body, variable: q.variable === 'true' }, q.expectedUpdatedAt === 'none' ? null : q.expectedUpdatedAt);
+    return this.content.uploadFont(actor(user, req), { name: q.name, body: req.body, variable: q.variable === 'true', weight: q.weight, reset: q.reset === 'true' }, q.expectedUpdatedAt === 'none' ? null : q.expectedUpdatedAt);
   }
 
   @Put('brand')

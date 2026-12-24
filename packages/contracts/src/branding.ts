@@ -14,10 +14,19 @@ export function safeBrandLogoUrl(value: string | null | undefined): string | nul
 export const CUSTOM_BRAND_FONT = 'RadarCustom' as const;
 export const BRAND_FONT_MAX_MB = 2;
 export const BRAND_FONT_MIMES = ['font/woff2', 'font/woff', 'font/ttf', 'font/otf'] as const;
-export interface BrandFontAsset {
+export const BRAND_FONT_WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'] as const;
+export type BrandFontWeight = (typeof BRAND_FONT_WEIGHTS)[number];
+export interface BrandFontFile {
   id: string;
   name: string;
+}
+export interface BrandFontAsset extends BrandFontFile {
   variable: boolean;
+  /** Static faces of the same family. Legacy single static uploads are Regular (400). */
+  weights?: Partial<Record<BrandFontWeight, BrandFontFile>>;
+}
+export function staticBrandFontWeights(font: BrandFontAsset): Partial<Record<BrandFontWeight, BrandFontFile>> {
+  return font.variable ? {} : font.weights ?? { '400': { id: font.id, name: font.name } };
 }
 
 /** Brand tokens editable by Admin (Brand & Appearance settings). Never hardcode these in UI code. */

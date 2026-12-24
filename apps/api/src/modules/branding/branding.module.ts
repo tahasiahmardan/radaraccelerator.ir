@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Res, StreamableFile } from '@nestjs/common';
-import { brandLogoUrl, CUSTOM_BRAND_FONT, DEFAULT_BRAND_TOKENS, type BrandLogoSlot, type BrandFontAsset, type BrandInput, type BrandTokens } from '@radar/contracts';
+import { brandLogoUrl, CUSTOM_BRAND_FONT, DEFAULT_BRAND_TOKENS, staticBrandFontWeights, type BrandFontWeight, type BrandLogoSlot, type BrandFontAsset, type BrandInput, type BrandTokens } from '@radar/contracts';
 import type { Response } from 'express';
 import { Public } from '../../core/http.js';
 import { PrismaService } from '../../core/prisma.service.js';
@@ -42,11 +42,14 @@ export class BrandingService {
     return count ? true : null;
   }
   /** Upload and activate a font, retaining the current colours and logos. */
-  async uploadFont(input: { name: string; body: Buffer; variable: boolean }, actorId: string, expectedUpdatedAt: string | null): Promise<BrandFontAsset | null> {
+  async uploadFont(input: { name: string; body: Buffer; variable: boolean; weight?: BrandFontWeight; reset?: boolean }, actorId: string, expectedUpdatedAt: string | null): Promise<BrandFontAsset | null> {
     const current = await this.row();
     if ((current?.updatedAt.toISOString() ?? null) !== expectedUpdatedAt) return null;
     const file = await this.files.storeBrandFont({ name: input.name, body: input.body, actorId });
-    const asset = { ...file, variable: input.variable };
+    const previous = current?.tokens.customFont;
+    const asset: BrandFontAsset = input.variable
+      ? { ...file, variable: true }
+      : { ...file, variable: false, weights: { ...(previous && !input.reset ? staticBrandFontWeights(previous) : {}), [input.weight ?? '400']: file } };
     try {
       const result = await this.save({ ...(current?.tokens ?? DEFAULT_BRAND_TOKENS), fontFamily: CUSTOM_BRAND_FONT }, actorId, expectedUpdatedAt, asset);
       if (result) return asset;
@@ -94,7 +97,8 @@ export class BrandingService {
   /** Only the currently configured brand asset is public, never arbitrary stored files. */
   async font(id: string) {
     const tokens = await this.tokens();
-    if (tokens?.customFont?.id !== id) throw new NotFoundException('قلم پیدا نشد.');
+    const font = tokens?.customFont;
+    if (!font || (font.variable ? font.id !== id : !Object.values(staticBrandFontWeights(font)).some(face => face?.id === id))) throw new NotFoundException('قلم پیدا نشد.');
     return this.files.openBrandFont(id);
   }
 }

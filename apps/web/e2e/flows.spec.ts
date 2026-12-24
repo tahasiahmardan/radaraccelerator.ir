@@ -496,6 +496,66 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
   }
 });
 
+test('static brand font weight uploads retain the other faces and render their CSS', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const dir = path.resolve(import.meta.dirname, '../node_modules/@fontsource-variable/vazirmatn/files');
+  const fixture = readdirSync(dir).find(name => name.includes('arabic') && name.endsWith('.woff2'))!;
+  // Reuse a real font fixture with two declared static weights; verify the mapping and serving.
+  const bytes = readFileSync(path.join(dir, fixture));
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
+  const guest = await visitor.newPage();
+  try {
+    await page.goto('/admin/content/brand');
+    const input = page.locator('#brand-font-file');
+    await expect(input).toBeEnabled({ timeout: 15_000 });
+    const variable = page.getByRole('checkbox', { name: 'قلم متغیر (Variable) با چند وزن در یک فایل' });
+    await variable.uncheck();
+    if (before.tokens.customFont && !before.tokens.customFont.variable) {
+      await page.getByRole('checkbox', { name: 'شروع خانواده قلم جدید (جایگزینی وزن‌های قبلی)' }).check();
+    }
+    if (before.tokens.customFont) page.once('dialog', dialog => dialog.accept());
+    for (const weight of ['400', '700']) {
+      await page.locator('#brand-font-weight').selectOption(weight);
+      await expect(input).toBeEnabled();
+      const name = 'test-static-' + weight + '.woff2';
+      await input.setInputFiles({ name, mimeType: 'font/woff2', buffer: bytes });
+      await expect(page.locator('p').filter({ hasText: name })).toBeVisible();
+      await page.getByRole('button', { name: 'بارگذاری و اعمال قلم' }).click();
+      await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+      await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+    }
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    const font = current.tokens.customFont!;
+    expect(font.variable).toBe(false);
+    expect(current.tokens.fontFamily).toBe('RadarCustom');
+    expect(font.weights?.['400']?.id).toBeTruthy();
+    expect(font.weights?.['700']?.id).toBeTruthy();
+    expect(font.weights?.['400']?.id).not.toBe(font.weights?.['700']?.id);
+    expect(current.tokens.logo).toEqual(before.tokens.logo);
+    for (const weight of ['400', '700'] as const) {
+      const asset = await visitor.request.get('/api/branding/font/' + font.weights![weight]!.id, { timeout: 20_000 });
+      expect(asset.status()).toBe(200);
+      expect(await asset.body()).toEqual(bytes);
+    }
+    if (before.tokens.customFont?.variable) {
+      expect((await visitor.request.get('/api/branding/font/' + before.tokens.customFont.id)).status()).toBe(404);
+    }
+    await guest.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(guest.locator('html')).toHaveCSS('font-family', /RadarCustom/);
+    const css = await guest.locator('#brand-tokens').textContent();
+    for (const weight of ['400', '700'] as const) {
+      expect(css).toContain(`url('/api/branding/font/${font.weights![weight]!.id}');font-style:normal;font-weight:${weight};`);
+    }
+  } finally {
+    await visitor.close();
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    await brandCall(req, 'put', '/admin/content/brand', { brand: { ...before.tokens, fontFamily: 'Vazirmatn' }, expectedUpdatedAt: current.updatedAt });
+  }
+});
+
 test('uploaded official logo slots render in the intended locations', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
@@ -562,6 +622,7 @@ test('featured images upload in the create form and respect publication', async 
     expect(bad.status()).toBe(400);
     await page.goto('/admin/programs/new');
     await page.getByLabel('نام برنامه').fill('[آزمایشی] برنامه با تصویر شاخص');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
     await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
     await page.getByRole('button', { name: 'ساخت پیش‌نویس و ادامه' }).click();
@@ -586,6 +647,7 @@ test('featured images upload in the create form and respect publication', async 
     await page.getByRole('link', { name: 'دوره‌ی جدید' }).first().click();
     await page.getByLabel('عنوان دوره').fill('[آزمایشی] دوره با تصویر شاخص');
     await page.getByLabel('معرفی دوره').fill('معرفی دوره آموزشی آزمایشی');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'course.png', mimeType: 'image/png', buffer: png });
     await page.getByRole('button', { name: 'ساختن دوره' }).click();
     await expect(page.getByRole('heading', { name: '[آزمایشی] دوره با تصویر شاخص', level: 1 })).toBeVisible();
@@ -642,6 +704,7 @@ test('news and blog featured images upload directly and follow publication', asy
     await page.locator('#slug').fill(slug);
     await page.locator('#excerpt').fill('خلاصه خبر برای آزمون تصویر شاخص');
     await page.locator('#body').fill('متن آزمایشی خبر دارای تصویر شاخص.');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
     await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
     await page.getByRole('button', { name: 'ساخت مطلب' }).click();

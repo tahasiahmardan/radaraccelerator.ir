@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import type { BrandSettingsView } from '@radar/contracts';
+import path from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
 import { ACCOUNTS, signIn, TEST_CODE } from './helpers';
 
 test('visitor is sent to login when opening a workspace', async ({ page }) => {
@@ -439,3 +442,95 @@ test('public header shows login and signup together on small screens', async ({ 
     }
   }
 });
+
+const BRAND_ORIGIN = { origin: 'http://localhost:3000' };
+async function brandCall<T>(req: APIRequestContext, method: 'get' | 'put', url: string, data?: unknown): Promise<T> {
+  const res = await req[method](`/api${url}`, { data, headers: BRAND_ORIGIN });
+  expect(res.status(), `${method} ${url}: ${await res.text()}`).toBeLessThan(300);
+  return await res.json() as T;
+}
+
+test('admin uploads an actual font and it is served to anonymous visitors', async ({ page, browser }) => {
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const dir = path.resolve(import.meta.dirname, '../node_modules/@fontsource-variable/vazirmatn/files');
+  const file = readdirSync(dir).find((name) => name.includes('arabic') && name.endsWith('.woff2'));
+  expect(file).toBeDefined();
+  const bytes = readFileSync(path.join(dir, file!));
+  const visitor = await browser.newPage();
+  try {
+    await page.goto('/admin/content/brand');
+    await page.locator('#brand-font-file').setInputFiles({ name: file!, mimeType: 'font/woff2', buffer: bytes });
+    await page.getByText('قلم متغیر (Variable) با چند وزن در یک فایل', { exact: true }).click();
+    await page.getByRole('button', { name: 'بارگذاری و اعمال قلم' }).click();
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await expect(page.locator('#brand-font')).toHaveValue('RadarCustom');
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    expect(current.tokens.fontFamily).toBe('RadarCustom');
+    expect(current.tokens.customFont?.variable).toBe(true);
+    expect(current.tokens.logo).toEqual(before.tokens.logo);
+    const asset = await visitor.request.get('/api/branding/font/' + current.tokens.customFont!.id);
+    expect(asset.status()).toBe(200);
+    expect(asset.headers()['content-type']).toContain('font/woff2');
+    expect(await asset.body()).toEqual(bytes);
+    await visitor.goto('/');
+    expect(await visitor.evaluate(async () => (await document.fonts.load('400 16px RadarCustom', 'رادار')).length)).toBeGreaterThan(0);
+    await expect(visitor.locator('html')).toHaveCSS('font-family', /RadarCustom/);
+    await page.locator('#brand-font').selectOption('Vazirmatn');
+    await page.getByRole('button', { name: 'ذخیره برای همه' }).click();
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.locator('html')).not.toHaveCSS('font-family', /RadarCustom/);
+  } finally {
+    await visitor.close();
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    await brandCall(req, 'put', '/admin/content/brand', { brand: { ...before.tokens, fontFamily: 'Vazirmatn' }, expectedUpdatedAt: current.updatedAt });
+  }
+});
+
+test('uploaded official logo slots render in the intended locations', async ({ page, browser }) => {
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const slots = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const visitor = await browser.newPage();
+  const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#35BDD1"/></svg>');
+  try {
+    await page.goto('/admin/content/brand');
+    for (const slot of slots) {
+      const field = page.locator('#logo-' + slot);
+      await field.setInputFiles({ name: slot + '.svg', mimeType: 'image/svg+xml', buffer: bytes });
+      const card = field.locator('xpath=ancestor::li');
+      await card.getByRole('button', { name: /بارگذاری لوگو|جایگزینی لوگو/ }).click();
+      await expect(card.locator('img')).toBeVisible();
+      await expect(card.locator('img')).toHaveJSProperty('complete', true);
+      expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    expect(current.tokens.fontFamily).toBe(before.tokens.fontFamily);
+    const logos = current.tokens.logo;
+    await visitor.setViewportSize({ width: 320, height: 844 });
+    await visitor.goto('/');
+    await expect(visitor.locator('header img')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('footer img').first()).toHaveAttribute('src', logos.logotype!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
+    await expect(visitor.locator('header').getByRole('link', { name: 'ورود', exact: true })).toBeVisible();
+    await visitor.setViewportSize({ width: 1280, height: 844 });
+    await visitor.goto('/login');
+    await expect(visitor.locator('aside img')).toHaveAttribute('src', logos.vertical!);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin');
+    await expect(page.locator('header img').first()).toHaveAttribute('src', logos.symbol!);
+  } finally {
+    await visitor.close();
+    for (const slot of slots) {
+      const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+      if (current.tokens.logo[slot] && current.tokens.logo[slot] !== before.tokens.logo[slot]) {
+        const res = await req.delete('/api/admin/content/brand/logo/' + slot + '?' + new URLSearchParams({ expectedUpdatedAt: current.updatedAt ?? 'none' }), { headers: BRAND_ORIGIN });
+        expect(res.status()).toBe(200);
+      }
+    }
+  }
+});
+

@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND_FONT_MAX_MB, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
+import { BRAND_LOGO_MAX_MB, safeBrandLogoUrl, type BrandLogoSlot, BRAND_FONT_MAX_MB, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
 import { Alert, Button, Card, Field, Input, Select, cn } from '@radar/ui';
 import { Check, ImageOff, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -45,7 +45,9 @@ const ratio = (a: string, b: string) => (HEX.test(a) && HEX.test(b) ? contrastRa
  */
 export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdit: boolean }) {
   const router = useRouter();
-  const initial = useMemo(() => pick(view.tokens), [view]);
+  const [assetView, setAssetView] = useState<BrandSettingsView | null>(null);
+  const activeView = assetView && (assetView.updatedAt ?? '') >= (view.updatedAt ?? '') ? assetView : view;
+  const initial = useMemo(() => pick(activeView.tokens), [activeView]);
   const [b, setB] = useState<BrandInput>(initial);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +57,8 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
   const [fontInputKey, setFontInputKey] = useState(0);
   const [variable, setVariable] = useState(false);
   const [fontError, setFontError] = useState<string | null>(null);
+  const [logoFiles, setLogoFiles] = useState<Partial<Record<BrandLogoSlot, File>>>({});
+  const [logoError, setLogoError] = useState<string | null>(null);
   const dirty = JSON.stringify(b) !== JSON.stringify(initial);
   const def = pick(DEFAULT_BRAND_TOKENS);
   const isDefault = JSON.stringify(b) === JSON.stringify(def);
@@ -90,7 +94,9 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
     setErrors({});
     setBusy(true);
     try {
-      await api(`/admin/content/brand`, { method: 'PUT', body: { brand: parsed.data, expectedUpdatedAt: view.updatedAt } });
+      const result = await api<BrandSettingsView>(`/admin/content/brand`, { method: 'PUT', body: { brand: parsed.data, expectedUpdatedAt: activeView.updatedAt } });
+      setAssetView(result);
+      setB(pick(result.tokens));
       setSaved(true);
       // The new tokens are written into every page's <head>; reload so this page uses them too.
       router.refresh();
@@ -112,8 +118,9 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
     setError(null);
     setBusy(true);
     try {
-      const q = new URLSearchParams({ name: fontFile.name, variable: String(variable), expectedUpdatedAt: view.updatedAt ?? 'none' });
+      const q = new URLSearchParams({ name: fontFile.name, variable: String(variable), expectedUpdatedAt: activeView.updatedAt ?? 'none' });
       const result = await apiUpload<BrandSettingsView>(`/admin/content/brand/font?${q}`, fontFile);
+      setAssetView(result);
       setB(pick(result.tokens));
       setFontFile(null);
       setFontInputKey((key) => key + 1);
@@ -123,6 +130,33 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
     } catch (err) {
       const x = err as ClientApiError;
       setFontError(x.status === 409 ? 'هویت بصری تغییر کرده است. صفحه را دوباره باز کنید.' : x.message);
+    } finally { setBusy(false); }
+  }
+
+  async function changeLogo(slot: BrandLogoSlot, remove = false) {
+    if (busy || dirty || !canEdit) return;
+    const file = logoFiles[slot];
+    if (!remove && (!file || !file.size || file.size > BRAND_LOGO_MAX_MB * 1024 * 1024)) {
+      setLogoError('فایل لوگو را انتخاب کنید؛ حداکثر ۲ مگابایت.');
+      return;
+    }
+    setBusy(true);
+    setLogoError(null);
+    setError(null);
+    try {
+      const q = new URLSearchParams({ expectedUpdatedAt: activeView.updatedAt ?? 'none' });
+      if (file && !remove) q.set('name', file.name);
+      const endpoint = `/admin/content/brand/logo/${slot}?${q}`;
+      const result = remove ? await api<BrandSettingsView>(endpoint, { method: 'DELETE' }) :
+        await apiUpload<BrandSettingsView>(endpoint, file!);
+      setAssetView(result);
+      setB(pick(result.tokens));
+      setLogoFiles((prev) => ({ ...prev, [slot]: undefined }));
+      setSaved(true);
+      router.refresh();
+    } catch (err) {
+      const x = err as ClientApiError;
+      setLogoError(x.status === 409 ? 'هویت بصری تغییر کرده است. صفحه را دوباره باز کنید.' : x.message);
     } finally { setBusy(false); }
   }
 
@@ -187,7 +221,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
           <div className="mt-4 grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)] sm:items-end">
             <Field id="brand-font" label="قلم همه‌ی صفحه‌ها">
               <Select id="brand-font" value={b.fontFamily} disabled={disabled} onChange={(e) => set('fontFamily', e.target.value)}>
-                {BRAND_FONTS.filter((f) => f !== CUSTOM_BRAND_FONT || !!view.tokens.customFont || b.fontFamily === CUSTOM_BRAND_FONT).map((f) => <option key={f} value={f}>{f === 'Vazirmatn' ? 'وزیرمتن (Vazirmatn)' : view.tokens.customFont?.name ?? 'قلم سفارشی'}</option>)}
+                {BRAND_FONTS.filter((f) => f !== CUSTOM_BRAND_FONT || !!activeView.tokens.customFont || b.fontFamily === CUSTOM_BRAND_FONT).map((f) => <option key={f} value={f}>{f === 'Vazirmatn' ? 'وزیرمتن (Vazirmatn)' : activeView.tokens.customFont?.name ?? 'قلم سفارشی'}</option>)}
               </Select>
             </Field>
             <p className="text-xs leading-6 text-muted">قلم سفارشی روی همه‌ی بخش‌های رادار اعمال می‌شود. از قلمی استفاده کنید که مجوز استفاده در وب دارد.</p>
@@ -205,27 +239,43 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
               {dirty ? <p className="text-xs text-muted">ابتدا تغییرات فعلی را ذخیره کنید.</p> : null}
               {fontError ? <p role="alert" className="text-sm text-danger">{fontError}</p> : null}
               <Button type="button" variant="secondary" disabled={disabled || dirty || !fontFile} onClick={() => void uploadFont()}>بارگذاری و اعمال قلم</Button>
-              {view.tokens.customFont ? <p className="break-all text-xs text-muted">قلم بارگذاری‌شده: {view.tokens.customFont.name}</p> : null}
+              {activeView.tokens.customFont ? <p className="break-all text-xs text-muted">قلم بارگذاری‌شده: {activeView.tokens.customFont.name}</p> : null}
             </div>
           ) : null}
         </Card>
 
         <Card className="p-5 md:p-6">
           <h2 className="text-lg font-semibold">لوگوها</h2>
-          <p className="mt-1 text-sm text-muted">فایل‌های رسمی لوگو همان‌طور که هستند استفاده می‌شوند و هرگز دوباره ساخته، کشیده، چرخانده یا رنگ‌عوض نمی‌شوند. بارگذاری فایل با بخش «فایل‌ها» فعال می‌شود.</p>
+          <p className="mt-1 text-sm text-muted">فایل رسمی هر جایگاه را بارگذاری کنید؛ بدون تغییر رنگ یا برش. SVG ساده، PNG، JPEG یا WebP؛ حداکثر ۲ مگابایت. برای SVG از مسیرهای برداری و بدون استایل یا منابع خارجی استفاده کنید.</p>
+          {dirty && canEdit ? <p className="mt-2 text-xs text-muted">ابتدا تغییرات فعلی را ذخیره کنید.</p> : null}
+          {logoError ? <p role="alert" className="mt-2 text-sm text-danger">{logoError}</p> : null}
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {LOGOS.map((l) => {
-              const url = view.tokens.logo[l.key];
+              const url = safeBrandLogoUrl(activeView.tokens.logo[l.key]);
               return (
-                <li key={l.key} className="flex items-center gap-3 rounded-control border border-border p-3">
-                  <span className="grid size-14 shrink-0 place-items-center rounded-control border border-dashed border-border-strong bg-surface-2/50 text-muted">
-                    {url ? <img src={url} alt="" className="max-h-10 max-w-12 object-contain" /> : <ImageOff className="size-5" aria-hidden />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-medium text-text-strong">{`نسخه‌ی ${l.label}`}</span>
-                    <span className="block text-xs text-muted">{l.use}</span>
-                    <span className="block text-xs text-muted">{url ? 'فایل رسمی' : 'فایل SVG رسمی هنوز نرسیده'}</span>
-                  </span>
+                <li key={l.key} className="min-w-0 space-y-3 rounded-control border border-border p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-14 shrink-0 place-items-center rounded-control border border-dashed border-border-strong bg-surface-2/50 text-muted">
+                      {url ? <img src={url} alt={`لوگوی ${l.label}`} className="max-h-10 max-w-12 object-contain" /> : <ImageOff className="size-5" aria-hidden />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-medium text-text-strong">{`نسخه‌ی ${l.label}`}</span>
+                      <span className="block text-xs text-muted">{l.use}</span>
+                      <span className="block text-xs text-muted">{url ? 'فایل رسمی' : 'هنوز بارگذاری نشده'}</span>
+                    </span>
+                  </div>
+                  {canEdit ? <>
+                    <Field id={`logo-${l.key}`} label={`فایل لوگوی ${l.label}`}>
+                      <Input key={url ?? l.key} id={`logo-${l.key}`} type="file" accept=".svg,.png,.jpg,.jpeg,.webp" disabled={disabled || dirty} onChange={(event) => {
+                        setLogoFiles((prev) => ({ ...prev, [l.key]: event.target.files?.[0] }));
+                        setLogoError(null);
+                      }} />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="secondary" disabled={disabled || dirty || !logoFiles[l.key]} onClick={() => void changeLogo(l.key)}>{url ? 'جایگزینی لوگو' : 'بارگذاری لوگو'}</Button>
+                      {url ? <Button type="button" size="sm" variant="ghost" disabled={disabled || dirty} onClick={() => { if (window.confirm('لوگو از این جایگاه برداشته شود؟')) void changeLogo(l.key, true); }}>حذف لوگو</Button> : null}
+                    </div>
+                  </> : null}
                 </li>
               );
             })}
@@ -235,7 +285,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
         {canEdit ? (
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-card md:border md:px-5">
             <div className={cn('text-sm', error ? 'text-danger' : 'text-muted')} role="status" aria-live="polite">
-              {error ?? (saved ? <span className="text-success">ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.</span> : dirty ? 'تغییرات ذخیره نشده‌اند.' : view.updatedBy ? `آخرین تغییر: ${view.updatedBy.fullName}، ${formatSince(new Date(view.updatedAt!))}` : 'رنگ‌های برندبوک.')}
+              {error ?? (saved ? <span className="text-success">ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.</span> : dirty ? 'تغییرات ذخیره نشده‌اند.' : activeView.updatedBy ? `آخرین تغییر: ${activeView.updatedBy.fullName}، ${formatSince(new Date(activeView.updatedAt!))}` : 'رنگ‌های برندبوک.')}
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" disabled={isDefault} onClick={() => { setB(def); setSaved(false); }}>

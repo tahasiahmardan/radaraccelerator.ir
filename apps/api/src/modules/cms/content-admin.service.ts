@@ -16,6 +16,7 @@ import {
   type ArticleInput,
   type ArticleType,
   type BrandInput,
+  type BrandLogoSlot,
   type BrandSettingsView,
   type ContactTopic,
   type ContentBlockDetail,
@@ -336,6 +337,21 @@ export class ContentAdminService {
     const row = await this.branding.row();
     const people = await this.people([row?.updatedBy]);
     return { tokens: row?.tokens ?? this.branding.fallback(), updatedAt: row?.updatedAt.toISOString() ?? null, updatedBy: row?.updatedBy ? (people.get(row.updatedBy) ?? null) : null };
+  }
+
+  async uploadLogo(actor: Actor, slot: BrandLogoSlot, input: { name: string; body: Buffer }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    const url = await this.branding.uploadLogo(slot, input, actor.id, expectedUpdatedAt);
+    if (!url) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['logo'], slot, url, size: input.body.length } });
+    return this.brand();
+  }
+
+  async removeLogo(actor: Actor, slot: BrandLogoSlot, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    if (!await this.branding.removeLogo(slot, actor.id, expectedUpdatedAt)) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['logo'], slot, removed: true } });
+    return this.brand();
   }
 
   async uploadFont(actor: Actor, input: { name: string; body: Buffer; variable: boolean }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {

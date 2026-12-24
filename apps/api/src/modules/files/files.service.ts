@@ -5,12 +5,13 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { BRAND_FONT_MAX_MB, BRAND_FONT_MIMES, cleanFileName, FILE_KIND_LABELS, kindOfMime, type FileKind, type FileMeta } from '@radar/contracts';
+import { BRAND_FONT_MAX_MB, BRAND_FONT_MIMES, BRAND_LOGO_MAX_MB, cleanFileName, FILE_KIND_LABELS, kindOfMime, type FileKind, type FileMeta } from '@radar/contracts';
 import type { Prisma } from '@radar/db';
 import { fileTypeFromBuffer } from 'file-type';
 import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 import { PrismaService } from '../../core/prisma.service.js';
 import { createStorage, type ByteRange, type FileStorage } from './storage.js';
+import { isStaticLogoSvg } from './logo-svg.js';
 
 /** Company files belong to one company; library files to the shared educational library (6.2a, P-45). */
 export type FileOwner = { type: 'company'; id: string } | { type: 'library'; id: typeof LIBRARY_OWNER_ID } | { type: 'partners'; id: typeof PARTNERS_OWNER_ID } | { type: 'crm'; id: string } | { type: 'brand'; id: typeof BRAND_OWNER_ID };
@@ -86,6 +87,27 @@ export class FilesService {
     }
     const row = await this.persist({ ...input, owner: BRAND_OWNER, purpose: 'brand_font' }, type.mime);
     return { id: row.id, name: row.name };
+  }
+
+  async storeBrandLogo(input: { name: string; body: Buffer; actorId: string }): Promise<{ id: string; name: string }> {
+    if (!input.body.length || input.body.length > BRAND_LOGO_MAX_MB * 1024 * 1024) {
+      throw new BadRequestException('حجم لوگو باید حداکثر ۲ مگابایت باشد.');
+    }
+    const type = await fileTypeFromBuffer(input.body).catch(() => undefined);
+    const mime = type && ['image/png', 'image/jpeg', 'image/webp'].includes(type.mime)
+      ? type.mime
+      : isStaticLogoSvg(input.body) ? 'image/svg+xml' : null;
+    if (!mime) throw new BadRequestException('فقط PNG، JPEG، WebP یا SVG ساده و بدون اسکریپت، استایل و منابع خارجی پذیرفته می‌شود.');
+    const row = await this.persist({ ...input, owner: BRAND_OWNER, purpose: 'brand_logo' }, mime);
+    return { id: row.id, name: row.name };
+  }
+
+  async openBrandLogo(id: string): Promise<{ mime: string; size: number; stream: Readable }> {
+    const row = await this.row(BRAND_OWNER, id);
+    if (row.purpose !== 'brand_logo' || !['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(row.mime)) {
+      throw new NotFoundException('لوگو پیدا نشد.');
+    }
+    return { mime: row.mime, size: row.size, stream: await this.storage.get(row.storageKey) };
   }
 
   private async persist(input: { owner: FileOwner; purpose: string; name: string; body: Buffer; actorId: string }, mime: string): Promise<Row> {

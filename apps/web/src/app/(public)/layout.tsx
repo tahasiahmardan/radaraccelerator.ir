@@ -7,7 +7,7 @@ import { getBranding, getMe, getPageBlock } from '@/lib/server-api';
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const [brand, me, jar, site, contact] = await Promise.all([getBranding(), getMe().catch(() => null), cookies(), getPageBlock('site'), getPageBlock('contact')]);
-  const b = { name: brand?.name ?? 'رادار', tagline: brand?.tagline ?? '' };
+  const b = { name: brand?.name ?? 'رادار', tagline: brand?.tagline ?? '', logo: brand?.logo };
   const home = me?.workspaces[0];
   const theme = (me?.preferences.theme ?? jar.get('radar_theme')?.value ?? 'system') as 'light' | 'dark' | 'system';
   return (

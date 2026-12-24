@@ -1,5 +1,6 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import {
+  BRAND_LOGO_SLOTS,
   CONTENT_BLOCK_KEYS,
   articleQuerySchema,
   contactMessageSchema,
@@ -27,6 +28,15 @@ const actor = (user: SessionUser, req: RadarRequest): Actor => ({ id: user.id, i
 const blockKey = (key: string): ContentBlockKey => {
   if (!(CONTENT_BLOCK_KEYS as string[]).includes(key)) throw new NotFoundException('این بخش محتوا وجود ندارد.');
   return key as ContentBlockKey;
+};
+const logoVersion = z.union([z.literal('none'), z.iso.datetime({ offset: true })]);
+const logoUploadQuery = z.object({ name: z.string().min(1).max(200), expectedUpdatedAt: logoVersion });
+const logoRemoveQuery = z.object({ expectedUpdatedAt: logoVersion });
+const logoSlot = z.enum(BRAND_LOGO_SLOTS);
+const parseSlot = (slot: string) => {
+  const v = logoSlot.safeParse(slot);
+  if (!v.success) throw new NotFoundException('جایگاه لوگو وجود ندارد.');
+  return v.data;
 };
 const fontQuery = z.object({ name: z.string().min(1).max(200), variable: z.enum(['true', 'false']), expectedUpdatedAt: z.union([z.literal('none'), z.iso.datetime({ offset: true })]) });
 const versionQuery = z.object({ version: z.coerce.number().int().min(1).optional() });
@@ -128,6 +138,17 @@ export class ContentAdminController {
   @Get('brand')
   brand() {
     return this.content.brand();
+  }
+
+  @Post('brand/logo/:slot')
+  uploadLogo(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Param('slot') slot: string, @Query({ schema: logoUploadQuery }) q: z.output<typeof logoUploadQuery>) {
+    if (!Buffer.isBuffer(req.body)) throw new BadRequestException('فایل لوگو را انتخاب کنید.');
+    return this.content.uploadLogo(actor(user, req), parseSlot(slot), { name: q.name, body: req.body }, q.expectedUpdatedAt === 'none' ? null : q.expectedUpdatedAt);
+  }
+
+  @Delete('brand/logo/:slot')
+  removeLogo(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Param('slot') slot: string, @Query({ schema: logoRemoveQuery }) q: z.output<typeof logoRemoveQuery>) {
+    return this.content.removeLogo(actor(user, req), parseSlot(slot), q.expectedUpdatedAt === 'none' ? null : q.expectedUpdatedAt);
   }
 
   @Post('brand/font')

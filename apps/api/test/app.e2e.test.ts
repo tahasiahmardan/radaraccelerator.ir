@@ -812,6 +812,29 @@ describe('website & content admin (Admin spec §7, D-13)', () => {
     expect(after).toEqual(before);
     await http().get('/branding/font/00000000-0000-4000-8000-000000000001').expect(404);
   });
+
+  it('uploads only authorized static brand logos and exposes only the assigned slot', async () => {
+    const cookie = await signIn(SUPER);
+    const before = (await http().get('/admin/content/brand').set('Cookie', cookie).expect(200)).body;
+    const endpoint = '/admin/content/brand/logo/horizontal';
+    const query = '?' + new URLSearchParams({ name: 'mark.svg', expectedUpdatedAt: before.updatedAt ?? 'none' });
+    const good = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#35BDD1"/></svg>');
+    const bad = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    await http().post(endpoint + query).set('Content-Type', 'application/octet-stream').send(good).expect(401);
+    await http().post(endpoint + query).set('Cookie', await signIn(FINANCE)).set('Content-Type', 'application/octet-stream').send(good).expect(403);
+    await http().post(endpoint + query).set('Cookie', cookie).set('Content-Type', 'application/octet-stream').send(bad).expect(400);
+    const saved = (await http().post(endpoint + query).set('Cookie', cookie).set('Content-Type', 'application/octet-stream').send(good).expect(201)).body;
+    expect(saved.tokens.logo.horizontal).toMatch(/^\/api\/branding\/logo\//);
+    expect(saved.tokens.logo.vertical).toBe(before.tokens.logo.vertical);
+    expect(saved.tokens.fontFamily).toBe(before.tokens.fontFamily);
+    const publicPath = saved.tokens.logo.horizontal.replace(/^\/api/, '');
+    const asset = await http().get(publicPath).expect(200);
+    expect(asset.headers['content-type']).toContain('image/svg+xml');
+    expect(asset.headers['content-security-policy']).toContain('sandbox');
+    await http().post(endpoint + query).set('Cookie', cookie).set('Content-Type', 'application/octet-stream').send(good).expect(409);
+    await http().delete(endpoint + '?' + new URLSearchParams({ expectedUpdatedAt: saved.updatedAt })).set('Cookie', cookie).expect(200);
+    await http().get(publicPath).expect(404);
+  });
 });
 
 describe('company workspace: dashboard, profile and team (Company spec §13.1–13.2)', () => {

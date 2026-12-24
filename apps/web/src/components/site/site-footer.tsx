@@ -1,4 +1,4 @@
-import type { ContactContent, SiteContent } from '@radar/contracts';
+import type { BrandTokens, ContactContent, SiteContent } from '@radar/contracts';
 import { ChevronField } from '@radar/ui';
 import Link from 'next/link';
 import { toPersianDigits } from '@/lib/format';
@@ -7,7 +7,7 @@ import { Logo } from '../logo';
 import { ThemeToggle } from '../theme-toggle';
 
 /** Public site footer (approved in checkpoint 1.3): ink block with the chevron field. Text and contact facts come from the cms blocks "site" and "contact". */
-export function SiteFooter({ brand, theme, signedIn, site, contact }: { brand: { name: string; tagline: string }; theme: 'light' | 'dark' | 'system'; signedIn: boolean; site: SiteContent; contact: ContactContent }) {
+export function SiteFooter({ brand, theme, signedIn, site, contact }: { brand: { name: string; tagline: string; logo?: BrandTokens['logo'] }; theme: 'light' | 'dark' | 'system'; signedIn: boolean; site: SiteContent; contact: ContactContent }) {
   const facts = [contact.address, contact.phone ? toPersianDigits(contact.phone) : null, contact.email].filter(Boolean) as string[];
   const half = Math.ceil((PUBLIC_PAGES.length - 1) / 2);
   return (
@@ -15,7 +15,7 @@ export function SiteFooter({ brand, theme, signedIn, site, contact }: { brand: {
       <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 gap-10 overflow-hidden px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <ChevronField className="pointer-events-none absolute -end-20 bottom-0 w-[420px] text-primary opacity-25" />
         <div className="relative">
-          <Logo name={brand.name} tagline={brand.tagline} onInk />
+          <Logo name={brand.name} tagline={brand.tagline} onInk logos={brand.logo} variant="logotype" />
           <p className="mt-4 max-w-[40ch] text-sm leading-7">{site.footerIntro}</p>
         </div>
         <nav aria-label="پیوندهای پانویس" className="relative grid grid-cols-2 gap-6 text-sm md:col-span-1">

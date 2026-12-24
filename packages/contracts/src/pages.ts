@@ -91,6 +91,7 @@ export type ArticleType = (typeof ARTICLE_TYPES)[number];
 export const ARTICLE_TYPE_LABEL: Record<ArticleType, string> = { news: 'خبر', blog: 'بلاگ' };
 
 export interface ArticleSummary {
+  coverImageUrl?: string | null;
   id: string;
   slug: string;
   type: ArticleType;

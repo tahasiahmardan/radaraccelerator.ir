@@ -19,6 +19,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { RichText } from '@/components/site/rich-text';
 import { JalaliDateField } from '@/components/admin/programs/jalali-date-field';
+import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { formatJalaliDateTime, toPersianDigits } from '@/lib/format';
 import { articleHref } from './bits';
@@ -51,7 +52,8 @@ export function ArticleEditor({ article, canManage }: { article: AdminArticle | 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(a) !== JSON.stringify(initial);
+  const [cover, setCover] = useState<FeaturedImageSelection>(undefined);
+  const dirty = cover !== undefined || JSON.stringify(a) !== JSON.stringify(initial);
   const at = split(a.publishedAt);
 
   useEffect(() => {
@@ -95,12 +97,13 @@ export function ArticleEditor({ article, canManage }: { article: AdminArticle | 
     }
     setBusy(true);
     try {
+      const input = { ...parsed.data, coverFileId: await uploadFeaturedImage(cover, 'content') };
       if (article) {
-        await api(`/admin/content/articles/${article.id}`, { method: 'PUT', body: { article: parsed.data, expectedUpdatedAt: article.updatedAt } });
+        await api(`/admin/content/articles/${article.id}`, { method: 'PUT', body: { article: input, expectedUpdatedAt: article.updatedAt } });
         setNotice('ذخیره شد.');
         router.refresh();
       } else {
-        const created = await api<AdminArticle>('/admin/content/articles', { method: 'POST', body: parsed.data });
+        const created = await api<AdminArticle>('/admin/content/articles', { method: 'POST', body: input });
         router.replace(`${articleHref(created.id)}?created=1`);
         router.refresh();
       }
@@ -264,7 +267,7 @@ export function ArticleEditor({ article, canManage }: { article: AdminArticle | 
               ))}
             </ul>
           ) : null}
-          <p className="rounded-control bg-surface-2/60 px-3 py-2 text-xs leading-6 text-muted">تصویر شاخص با بخش «فایل‌ها» اضافه می‌شود؛ تا آن موقع مطلب بدون تصویر منتشر می‌شود.</p>
+          <FeaturedImageField currentId={article?.coverFileId} selection={cover} onChange={(file) => { setCover(file); setNotice(null); }} disabled={disabled || busy} scope="content" />
           {error ? <Alert tone="danger" title={error} /> : null}
           {notice ? <p role="status" className="text-sm text-success">{notice}</p> : null}
           {canManage ? (

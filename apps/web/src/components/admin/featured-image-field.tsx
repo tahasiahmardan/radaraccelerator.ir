@@ -8,13 +8,13 @@ import { apiUpload } from '@/lib/client-api';
 /** undefined keeps the existing image, null removes it, File replaces it. */
 export type FeaturedImageSelection = File | null | undefined;
 
-export async function uploadFeaturedImage(file: FeaturedImageSelection): Promise<string | null | undefined> {
+export async function uploadFeaturedImage(file: FeaturedImageSelection, scope: 'programs' | 'content' = 'programs'): Promise<string | null | undefined> {
   if (!file) return file;
-  const meta = await apiUpload<{ id: string }>('/admin/featured-images?' + new URLSearchParams({ name: file.name }), file);
+  const meta = await apiUpload<{ id: string }>((scope === 'content' ? '/admin/content/featured-images?' : '/admin/featured-images?') + new URLSearchParams({ name: file.name }), file);
   return meta.id;
 }
 
-export function FeaturedImageField({ currentId, selection, onChange, disabled }: { currentId?: string | null; selection: FeaturedImageSelection; onChange: (selection: FeaturedImageSelection) => void; disabled?: boolean }) {
+export function FeaturedImageField({ currentId, selection, onChange, disabled, scope = 'programs' }: { currentId?: string | null; selection: FeaturedImageSelection; onChange: (selection: FeaturedImageSelection) => void; disabled?: boolean; scope?: 'programs' | 'content' }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
   useEffect(() => {
@@ -23,7 +23,7 @@ export function FeaturedImageField({ currentId, selection, onChange, disabled }:
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [selection]);
-  const src = selection === undefined && currentId ? adminFeaturedImageUrl(currentId) : preview;
+  const src = selection === undefined && currentId ? (scope === 'content' ? '/api/admin/content/featured-images/' + currentId : adminFeaturedImageUrl(currentId)) : preview;
   return (
     <Field id="featured-image" label="تصویر شاخص" optional hint="JPG، PNG یا WebP؛ حداکثر ۵ مگابایت. تصویر هنگام ذخیره ثبت می‌شود." error={error}>
       {src ? <img src={src} alt="پیش‌نمایش تصویر شاخص" className="mb-3 aspect-video w-full max-w-sm rounded-card border border-border object-cover" /> : null}

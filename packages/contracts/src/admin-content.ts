@@ -49,6 +49,7 @@ const tags = z.array(z.string().trim().min(1).max(30, 'هر برچسب حداک�
 
 export const articleInputSchema = z
   .object({
+    coverFileId: z.uuid().nullable().optional(),
     type: z.enum(ARTICLE_TYPES),
     title: text(120),
     slug,
@@ -94,6 +95,7 @@ export interface AdminArticlePage {
   counts: Record<ContentStatus | 'scheduled' | 'all', number>;
 }
 export interface AdminArticle extends AdminArticleRow {
+  coverFileId?: string | null;
   excerpt: string;
   body: string;
   createdAt: string;

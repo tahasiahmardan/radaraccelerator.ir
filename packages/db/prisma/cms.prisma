@@ -61,6 +61,7 @@ model Article {
   type        ArticleType
   title       String
   excerpt     String
+  coverFileId String?       @db.Uuid
   body        String
   status      PublishStatus @default(draft)
   publishedAt DateTime?
@@ -72,6 +73,7 @@ model Article {
   updatedBy   String?       @db.Uuid
 
   @@index([status, type, publishedAt])
+  @@index([coverFileId])
   @@map("articles")
 }
 

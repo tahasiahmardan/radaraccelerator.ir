@@ -53,6 +53,7 @@ export default async function ArticlePage({ params }: Props) {
         {a.excerpt}
       </PageHero>
       <article className="mx-auto max-w-[760px] px-5 pt-12 md:px-8 md:pt-16">
+        {a.coverImageUrl ? <img src={a.coverImageUrl} alt={a.title} className="mb-8 aspect-video w-full rounded-hero object-cover" /> : null}
         <RichText source={a.body} />
         <Link href="/news" className="mt-12 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">
           <ArrowLeft className="size-4 rotate-180" aria-hidden /> همه‌ی اخبار و یادداشت‌ها

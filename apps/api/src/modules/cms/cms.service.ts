@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   DEFAULT_HOME_CONTENT,
+  featuredImageUrl,
   DEFAULT_PAGE_BLOCKS,
   homeContentSchema,
   PAGE_BLOCKS,
@@ -32,7 +33,7 @@ export const ARTICLE_PAGE_SIZE = 9;
 const WPM = 200;
 const readingMinutes = (body: string) => Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / WPM));
 
-type ArticleRow = { id: string; slug: string; type: string; title: string; excerpt: string; body: string; publishedAt: Date | null };
+type ArticleRow = { id: string; slug: string; type: string; title: string; excerpt: string; body: string; publishedAt: Date | null; coverFileId?: string | null };
 
 /** Public service of the cms module. Other modules use this, never the cms tables. */
 @Injectable()
@@ -86,7 +87,7 @@ export class CmsService {
 
   // ── News & Blog ─────────────────────────────────────────────────────────────
   private summary(a: ArticleRow): ArticleSummary {
-    return { id: a.id, slug: a.slug, type: a.type as ArticleType, title: a.title, excerpt: a.excerpt, publishedAt: a.publishedAt!.toISOString(), readingMinutes: readingMinutes(a.body) };
+    return { id: a.id, slug: a.slug, type: a.type as ArticleType, title: a.title, excerpt: a.excerpt, ...(a.coverFileId ? { coverImageUrl: featuredImageUrl(a.coverFileId) } : {}), publishedAt: a.publishedAt!.toISOString(), readingMinutes: readingMinutes(a.body) };
   }
 
   /** Published and not scheduled for later. */

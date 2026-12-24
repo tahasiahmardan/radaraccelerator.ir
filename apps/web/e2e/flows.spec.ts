@@ -471,12 +471,12 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
     expect(current.tokens.fontFamily).toBe('RadarCustom');
     expect(current.tokens.customFont?.variable).toBe(true);
     expect(current.tokens.logo).toEqual(before.tokens.logo);
-    const asset = await visitor.request.get('/api/branding/font/' + current.tokens.customFont!.id);
+    const asset = await visitor.request.get('/api/branding/font/' + current.tokens.customFont!.id, { timeout: 20_000 });
     expect(asset.status()).toBe(200);
     expect(asset.headers()['content-type']).toContain('font/woff2');
     expect(await asset.body()).toEqual(bytes);
     await visitor.goto('/', { waitUntil: 'domcontentloaded' });
-    expect(await visitor.evaluate(async () => (await document.fonts.load('400 16px RadarCustom', 'رادار')).length)).toBeGreaterThan(0);
+    expect(await visitor.evaluate(async () => Promise.race([document.fonts.load('400 16px RadarCustom', 'رادار').then((fonts) => fonts.length), new Promise<number>((_, reject) => setTimeout(() => reject(new Error('Custom font load did not finish in 20 seconds')), 20_000))]))).toBeGreaterThan(0);
     await expect(visitor.locator('html')).toHaveCSS('font-family', /RadarCustom/);
     await page.locator('#brand-font').selectOption('Vazirmatn');
     await page.getByRole('button', { name: 'ذخیره برای همه' }).click();
@@ -543,7 +543,7 @@ test('featured images upload in the create form and respect publication', async 
   test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
   const req = page.request;
-  const visitor = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rWQAAAAASUVORK5CYII=', 'base64');
   const headers = { origin: 'http://localhost:3000', 'content-type': 'application/octet-stream' };
   try {
@@ -613,6 +613,59 @@ test('featured images upload in the create form and respect publication', async 
     expect(classImage.status()).toBe(200);
     expect(await classImage.body()).toEqual(png);
     expect([401, 403]).toContain((await visitor.request.get('/api/admin/calendar/events/' + event.id + '/cover')).status());
+  } finally {
+    await visitor.close();
+  }
+});
+
+
+// Content-only editors use their own upload route, and scheduled covers stay private until publication.
+test('news and blog featured images upload directly and follow publication', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rWQAAAAASUVORK5CYII=', 'base64');
+  const headers = { origin: 'http://localhost:3000', 'content-type': 'application/octet-stream' };
+  try {
+    expect([401, 403]).toContain((await visitor.request.post('/api/admin/content/featured-images?name=cover.png', { data: png, headers })).status());
+    const slug = 'cover-test-' + Date.now();
+    await page.goto('/admin/content/news/new');
+    await page.locator('#title').fill('[آزمایشی] خبر تصویردار');
+    await page.locator('#slug').fill(slug);
+    await page.locator('#excerpt').fill('خلاصه خبر برای آزمون تصویر شاخص');
+    await page.locator('#body').fill('متن آزمایشی خبر دارای تصویر شاخص.');
+    await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
+    await page.getByRole('button', { name: 'ساخت مطلب' }).click();
+    await expect(page.getByText('مطلب ساخته شد')).toBeVisible();
+    const id = new URL(page.url()).pathname.split('/').pop()!;
+    const path = '/admin/content/articles/' + id;
+    const a = await brandCall<import('@radar/contracts').AdminArticle>(req, 'get', path);
+    expect(a.coverFileId).toBeTruthy();
+    const coverUrl = '/api/featured-images/' + a.coverFileId;
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    const preview = await req.get('/api/admin/content/featured-images/' + a.coverFileId);
+    expect(preview.status()).toBe(200);
+    expect(await preview.body()).toEqual(png);
+    expect((await req.get('/api/admin/featured-images/' + a.coverFileId)).status()).toBe(404);
+    const scheduled = await brandCall<typeof a>(req, 'put', path, { article: { ...a, type: 'blog', status: 'published', publishedAt: new Date(Date.now() + 86400000).toISOString() }, expectedUpdatedAt: a.updatedAt });
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    await brandCall<typeof a>(req, 'put', path, { article: { ...scheduled, status: 'published', publishedAt: new Date(Date.now() - 60000).toISOString() }, expectedUpdatedAt: scheduled.updatedAt });
+    const asset = await visitor.request.get(coverUrl);
+    expect(asset.status()).toBe(200);
+    expect(await asset.body()).toEqual(png);
+    const publicPage = await visitor.newPage();
+    await publicPage.goto('/news/' + slug);
+    await expect(publicPage.locator('article img')).toHaveAttribute('src', coverUrl);
+    await page.goto('/admin/content/news/' + id);
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toHaveAttribute('src', '/api/admin/content/featured-images/' + a.coverFileId);
+    await page.getByRole('button', { name: 'حذف تصویر' }).click();
+    await page.getByRole('button', { name: 'ذخیره', exact: true }).click();
+    await expect.poll(async () => (await brandCall<typeof a>(req, 'get', path)).coverFileId ?? null).toBeNull();
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    const cleared = await brandCall<typeof a>(req, 'get', path);
+    await brandCall(req, 'put', path, { article: { ...cleared, status: 'archived' }, expectedUpdatedAt: cleared.updatedAt });
   } finally {
     await visitor.close();
   }

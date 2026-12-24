@@ -462,9 +462,15 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
   const visitor = await browser.newPage();
   try {
     await page.goto('/admin/content/brand');
-    await page.locator('#brand-font-file').setInputFiles({ name: file!, mimeType: 'font/woff2', buffer: bytes });
-    await page.getByText('قلم متغیر (Variable) با چند وزن در یک فایل', { exact: true }).click();
-    await page.getByRole('button', { name: 'بارگذاری و اعمال قلم' }).click();
+    const fontInput = page.locator('#brand-font-file');
+    await expect(fontInput).toBeEnabled({ timeout: 15_000 });
+    await page.getByRole('checkbox', { name: 'قلم متغیر (Variable) با چند وزن در یک فایل' }).check({ timeout: 15_000 });
+    await fontInput.setInputFiles({ name: file!, mimeType: 'font/woff2', buffer: bytes }, { timeout: 15_000 });
+    // Assert that React received the selection rather than waiting on a disabled button.
+    await expect(page.getByText(file!, { exact: true })).toBeVisible();
+    const upload = page.getByRole('button', { name: 'بارگذاری و اعمال قلم' });
+    await expect(upload).toBeEnabled();
+    await upload.click({ timeout: 15_000 });
     await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
     await expect(page.locator('#brand-font')).toHaveValue('RadarCustom');
     const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
@@ -502,6 +508,7 @@ test('uploaded official logo slots render in the intended locations', async ({ p
     await page.goto('/admin/content/brand');
     for (const slot of slots) {
       const field = page.locator('#logo-' + slot);
+      await expect(field).toBeEnabled({ timeout: 15_000 });
       await field.setInputFiles({ name: slot + '.svg', mimeType: 'image/svg+xml', buffer: bytes });
       const card = field.locator('xpath=ancestor::li');
       await card.getByRole('button', { name: /بارگذاری لوگو|جایگزینی لوگو/ }).click();

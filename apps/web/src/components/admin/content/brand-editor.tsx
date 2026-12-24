@@ -53,6 +53,9 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  // File input change events can be lost before React attaches its handlers.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [fontFile, setFontFile] = useState<File | null>(null);
   const [fontInputKey, setFontInputKey] = useState(0);
   const [variable, setVariable] = useState(false);
@@ -160,7 +163,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
     } finally { setBusy(false); }
   }
 
-  const disabled = !canEdit || busy;
+  const disabled = !ready || !canEdit || busy;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -169,7 +172,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
         className="min-w-0 space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
-          void save();
+          if (!disabled) void save();
         }}
       >
         {!canEdit ? <Alert tone="info" title="فقط دیدن">تغییر هویت بصری مجوز جداگانه‌ی «تغییر هویت بصری» لازم دارد.</Alert> : null}

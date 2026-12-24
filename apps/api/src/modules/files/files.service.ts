@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { cleanFileName, FILE_KIND_LABELS, kindOfMime, type FileKind, type FileMeta } from '@radar/contracts';
+import { BRAND_FONT_MAX_MB, BRAND_FONT_MIMES, cleanFileName, FILE_KIND_LABELS, kindOfMime, type FileKind, type FileMeta } from '@radar/contracts';
 import type { Prisma } from '@radar/db';
 import { fileTypeFromBuffer } from 'file-type';
 import { APP_CONFIG, type AppConfig } from '../../core/config.js';
@@ -13,7 +13,9 @@ import { PrismaService } from '../../core/prisma.service.js';
 import { createStorage, type ByteRange, type FileStorage } from './storage.js';
 
 /** Company files belong to one company; library files to the shared educational library (6.2a, P-45). */
-export type FileOwner = { type: 'company'; id: string } | { type: 'library'; id: typeof LIBRARY_OWNER_ID } | { type: 'partners'; id: typeof PARTNERS_OWNER_ID } | { type: 'crm'; id: string };
+export type FileOwner = { type: 'company'; id: string } | { type: 'library'; id: typeof LIBRARY_OWNER_ID } | { type: 'partners'; id: typeof PARTNERS_OWNER_ID } | { type: 'crm'; id: string } | { type: 'brand'; id: typeof BRAND_OWNER_ID };
+export const BRAND_OWNER_ID = '00000000-0000-4000-8000-00000000000c';
+export const BRAND_OWNER = { type: 'brand', id: BRAND_OWNER_ID } as const;
 export const LIBRARY_OWNER_ID = '00000000-0000-4000-8000-00000000000a';
 export const LIBRARY_OWNER = { type: 'library', id: LIBRARY_OWNER_ID } as const;
 /** Partner logos (6.4b, P-50). */
@@ -70,11 +72,28 @@ export class FilesService {
     if (!type || !kind || !input.kinds.includes(kind)) {
       throw new BadRequestException({ message: `این نوع فایل پذیرفته نیست. فقط ${input.kinds.map((k) => FILE_KIND_LABELS[k]).join('، ')}.`, code: 'type' });
     }
-    const scan = await this.scanner.scan(input.body, type.mime);
+    return toMeta(await this.persist(input, type.mime));
+  }
+
+  /** Font uploads are only reachable from the authorized brand editor, never general company uploads. */
+  async storeBrandFont(input: { name: string; body: Buffer; actorId: string }): Promise<{ id: string; name: string }> {
+    if (!input.body.length || input.body.length > BRAND_FONT_MAX_MB * 1024 * 1024) {
+      throw new BadRequestException('حجم قلم باید بین صفر و ۲ مگابایت باشد.');
+    }
+    const type = await fileTypeFromBuffer(input.body).catch(() => undefined);
+    if (!type || !(BRAND_FONT_MIMES as readonly string[]).includes(type.mime)) {
+      throw new BadRequestException('فقط فایل قلم WOFF2، WOFF، TTF یا OTF پذیرفته می‌شود.');
+    }
+    const row = await this.persist({ ...input, owner: BRAND_OWNER, purpose: 'brand_font' }, type.mime);
+    return { id: row.id, name: row.name };
+  }
+
+  private async persist(input: { owner: FileOwner; purpose: string; name: string; body: Buffer; actorId: string }, mime: string): Promise<Row> {
+    const scan = await this.scanner.scan(input.body, mime);
     if (scan === 'infected') throw new BadRequestException({ message: 'این فایل پذیرفته نشد.', code: 'infected' });
     const id = randomUUID();
     const storageKey = `${input.owner.type}/${input.owner.id}/${id}`;
-    await this.storage.put(storageKey, input.body, type.mime);
+    await this.storage.put(storageKey, input.body, mime);
     const row = await this.prisma.client.storedFile.create({
       data: {
         id,
@@ -82,7 +101,7 @@ export class FilesService {
         ownerId: input.owner.id,
         purpose: input.purpose,
         name: cleanFileName(input.name),
-        mime: type.mime,
+        mime,
         size: input.body.length,
         sha256: createHash('sha256').update(input.body).digest('hex'),
         storageKey,
@@ -90,7 +109,15 @@ export class FilesService {
         uploadedById: input.actorId,
       },
     });
-    return toMeta(row);
+    return row;
+  }
+
+  async openBrandFont(id: string): Promise<{ mime: string; size: number; stream: Readable }> {
+    const row = await this.row(BRAND_OWNER, id);
+    if (row.purpose !== 'brand_font' || !(BRAND_FONT_MIMES as readonly string[]).includes(row.mime)) {
+      throw new NotFoundException('قلم پیدا نشد.');
+    }
+    return { mime: row.mime, size: row.size, stream: await this.storage.get(row.storageKey) };
   }
 
   /** Metadata of files that belong to this owner (deleted ones left out unless linked to a final record). */

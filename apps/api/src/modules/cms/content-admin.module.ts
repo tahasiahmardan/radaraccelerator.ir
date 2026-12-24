@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import {
   CONTENT_BLOCK_KEYS,
   articleQuerySchema,
@@ -28,6 +28,7 @@ const blockKey = (key: string): ContentBlockKey => {
   if (!(CONTENT_BLOCK_KEYS as string[]).includes(key)) throw new NotFoundException('این بخش محتوا وجود ندارد.');
   return key as ContentBlockKey;
 };
+const fontQuery = z.object({ name: z.string().min(1).max(200), variable: z.enum(['true', 'false']), expectedUpdatedAt: z.union([z.literal('none'), z.iso.datetime({ offset: true })]) });
 const versionQuery = z.object({ version: z.coerce.number().int().min(1).optional() });
 
 /** Admin › Website & Content. Reads need content.view (the nav item); the service checks every change. */
@@ -127,6 +128,12 @@ export class ContentAdminController {
   @Get('brand')
   brand() {
     return this.content.brand();
+  }
+
+  @Post('brand/font')
+  uploadFont(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Query({ schema: fontQuery }) q: z.output<typeof fontQuery>) {
+    if (!Buffer.isBuffer(req.body)) throw new BadRequestException('فایل قلم را انتخاب کنید.');
+    return this.content.uploadFont(actor(user, req), { name: q.name, body: req.body, variable: q.variable === 'true' }, q.expectedUpdatedAt === 'none' ? null : q.expectedUpdatedAt);
   }
 
   @Put('brand')

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { BrandTokens } from './branding.js';
+import { CUSTOM_BRAND_FONT, type BrandTokens } from './branding.js';
 import { href, text } from './content.js';
 import { ARTICLE_TYPES, RESOURCE_KINDS, type ArticleType, type PageBlockKey, type ResourceKind } from './pages.js';
 
@@ -220,7 +220,7 @@ export interface AdminMessagePage {
 
 // ── Visual identity (§7.4) ────────────────────────────────────────────────────
 /** Fonts the platform ships (self-hosted, OFL). Others are added with their files, never by name only. */
-export const BRAND_FONTS = ['Vazirmatn'] as const;
+export const BRAND_FONTS = ['Vazirmatn', CUSTOM_BRAND_FONT] as const;
 const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'رنگ را به‌صورت #RRGGBB بنویسید.').transform((v) => v.toUpperCase());
 export const brandInputSchema = z.object({
   name: text(40),

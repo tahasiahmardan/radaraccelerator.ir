@@ -1,11 +1,11 @@
 'use client';
 
-import { BRAND_FONTS, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
+import { BRAND_FONT_MAX_MB, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
 import { Alert, Button, Card, Field, Input, Select, cn } from '@radar/ui';
 import { Check, ImageOff, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { api, type ClientApiError } from '@/lib/client-api';
+import { api, apiUpload, type ClientApiError } from '@/lib/client-api';
 import { formatSince, toPersianDigits } from '@/lib/format';
 
 const COLORS: { key: keyof BrandInput; label: string; role: string }[] = [
@@ -51,6 +51,10 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fontFile, setFontFile] = useState<File | null>(null);
+  const [fontInputKey, setFontInputKey] = useState(0);
+  const [variable, setVariable] = useState(false);
+  const [fontError, setFontError] = useState<string | null>(null);
   const dirty = JSON.stringify(b) !== JSON.stringify(initial);
   const def = pick(DEFAULT_BRAND_TOKENS);
   const isDefault = JSON.stringify(b) === JSON.stringify(def);
@@ -98,7 +102,31 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
     }
   }
 
-  const disabled = !canEdit;
+  async function uploadFont() {
+    if (!fontFile || dirty || busy) return;
+    if (fontFile.size > BRAND_FONT_MAX_MB * 1024 * 1024 || !fontFile.size) {
+      setFontError('حجم فایل قلم باید حداکثر ۲ مگابایت باشد.');
+      return;
+    }
+    setFontError(null);
+    setError(null);
+    setBusy(true);
+    try {
+      const q = new URLSearchParams({ name: fontFile.name, variable: String(variable), expectedUpdatedAt: view.updatedAt ?? 'none' });
+      const result = await apiUpload<BrandSettingsView>(`/admin/content/brand/font?${q}`, fontFile);
+      setB(pick(result.tokens));
+      setFontFile(null);
+      setFontInputKey((key) => key + 1);
+      setVariable(false);
+      setSaved(true);
+      router.refresh();
+    } catch (err) {
+      const x = err as ClientApiError;
+      setFontError(x.status === 409 ? 'هویت بصری تغییر کرده است. صفحه را دوباره باز کنید.' : x.message);
+    } finally { setBusy(false); }
+  }
+
+  const disabled = !canEdit || busy;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -159,11 +187,27 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
           <div className="mt-4 grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)] sm:items-end">
             <Field id="brand-font" label="قلم همه‌ی صفحه‌ها">
               <Select id="brand-font" value={b.fontFamily} disabled={disabled} onChange={(e) => set('fontFamily', e.target.value)}>
-                {BRAND_FONTS.map((f) => <option key={f} value={f}>{f === 'Vazirmatn' ? 'وزیرمتن (Vazirmatn)' : f}</option>)}
+                {BRAND_FONTS.filter((f) => f !== CUSTOM_BRAND_FONT || !!view.tokens.customFont || b.fontFamily === CUSTOM_BRAND_FONT).map((f) => <option key={f} value={f}>{f === 'Vazirmatn' ? 'وزیرمتن (Vazirmatn)' : view.tokens.customFont?.name ?? 'قلم سفارشی'}</option>)}
               </Select>
             </Field>
-            <p className="text-xs leading-6 text-muted">قلم‌ها روی خود سرور نگه داشته می‌شوند. قلم تازه (مثلاً ایران‌سنس با مجوز) با فایل‌هایش اضافه می‌شود، نه فقط با نام.</p>
+            <p className="text-xs leading-6 text-muted">قلم سفارشی روی همه‌ی بخش‌های رادار اعمال می‌شود. از قلمی استفاده کنید که مجوز استفاده در وب دارد.</p>
           </div>
+          {canEdit ? (
+            <div className="mt-5 space-y-3 border-t border-border pt-5">
+              <Field id="brand-font-file" label="فایل قلم سفارشی" hint="WOFF2، WOFF، TTF یا OTF؛ حداکثر ۲ مگابایت.">
+                <Input key={fontInputKey} id="brand-font-file" type="file" accept=".woff2,.woff,.ttf,.otf" disabled={disabled || dirty} onChange={(event) => { setFontFile(event.target.files?.[0] ?? null); setFontError(null); }} />
+              </Field>
+              {fontFile ? <p className="break-all text-sm text-muted" dir="auto">{fontFile.name}</p> : null}
+              <label className="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={variable} disabled={disabled || dirty} onChange={(event) => setVariable(event.target.checked)} />
+                قلم متغیر (Variable) با چند وزن در یک فایل
+              </label>
+              {dirty ? <p className="text-xs text-muted">ابتدا تغییرات فعلی را ذخیره کنید.</p> : null}
+              {fontError ? <p role="alert" className="text-sm text-danger">{fontError}</p> : null}
+              <Button type="button" variant="secondary" disabled={disabled || dirty || !fontFile} onClick={() => void uploadFont()}>بارگذاری و اعمال قلم</Button>
+              {view.tokens.customFont ? <p className="break-all text-xs text-muted">قلم بارگذاری‌شده: {view.tokens.customFont.name}</p> : null}
+            </div>
+          ) : null}
         </Card>
 
         <Card className="p-5 md:p-6">
@@ -191,7 +235,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
         {canEdit ? (
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-card md:border md:px-5">
             <div className={cn('text-sm', error ? 'text-danger' : 'text-muted')} role="status" aria-live="polite">
-              {error ?? (saved ? <span className="text-success">ذخیره شد و همه‌ی بخش‌ها با این رنگ‌ها نشان داده می‌شوند.</span> : dirty ? 'تغییرات ذخیره نشده‌اند.' : view.updatedBy ? `آخرین تغییر: ${view.updatedBy.fullName}، ${formatSince(new Date(view.updatedAt!))}` : 'رنگ‌های برندبوک.')}
+              {error ?? (saved ? <span className="text-success">ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.</span> : dirty ? 'تغییرات ذخیره نشده‌اند.' : view.updatedBy ? `آخرین تغییر: ${view.updatedBy.fullName}، ${formatSince(new Date(view.updatedAt!))}` : 'رنگ‌های برندبوک.')}
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" disabled={isDefault} onClick={() => { setB(def); setSaved(false); }}>
@@ -206,7 +250,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
       <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
         <Card className="p-5">
           <h2 className="font-semibold">پیش‌نمایش</h2>
-          <div className="mt-4 overflow-hidden rounded-card border border-border" style={{ background: HEX.test(b.background) ? b.background : undefined, color: HEX.test(b.ink) ? b.ink : undefined }} aria-hidden>
+          <div className="mt-4 overflow-hidden rounded-card border border-border" style={{ background: HEX.test(b.background) ? b.background : undefined, color: HEX.test(b.ink) ? b.ink : undefined, fontFamily: b.fontFamily === CUSTOM_BRAND_FONT ? "'RadarCustom','Vazirmatn Variable',Tahoma,sans-serif" : "'Vazirmatn Variable',Tahoma,sans-serif" }} aria-hidden>
             <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
               <div>
                 <div className="text-[15px] font-bold">{b.name || '—'}</div>

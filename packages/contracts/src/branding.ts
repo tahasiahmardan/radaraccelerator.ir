@@ -1,3 +1,12 @@
+export const CUSTOM_BRAND_FONT = 'RadarCustom' as const;
+export const BRAND_FONT_MAX_MB = 2;
+export const BRAND_FONT_MIMES = ['font/woff2', 'font/woff', 'font/ttf', 'font/otf'] as const;
+export interface BrandFontAsset {
+  id: string;
+  name: string;
+  variable: boolean;
+}
+
 /** Brand tokens editable by Admin (Brand & Appearance settings). Never hardcode these in UI code. */
 export interface BrandTokens {
   primary: string;
@@ -8,6 +17,7 @@ export interface BrandTokens {
   ink: string;
   background: string;
   fontFamily: string;
+  customFont?: BrandFontAsset;
   logo: { horizontal: string | null; vertical: string | null; logotype: string | null; symbol: string | null };
   name: string;
   tagline: string;

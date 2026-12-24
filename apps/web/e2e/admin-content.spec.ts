@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import type { BrandSettingsView } from '@radar/contracts';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { ACCOUNTS, signIn } from './helpers';
 
@@ -145,6 +147,45 @@ test.describe('website & content', () => {
     await expect(other.getByText('این صفحه پیدا نشد')).toBeVisible();
     await other.close();
   });
+});
+
+test('admin uploads an actual font and it is served to anonymous visitors', async ({ page, browser }) => {
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const before = await call<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const dir = path.resolve(import.meta.dirname, '../node_modules/@fontsource-variable/vazirmatn/files');
+  const file = readdirSync(dir).find((name) => name.includes('arabic') && name.endsWith('.woff2'));
+  expect(file).toBeDefined();
+  const bytes = readFileSync(path.join(dir, file!));
+  const visitor = await browser.newPage();
+  try {
+    await page.goto('/admin/content/brand');
+    await page.locator('#brand-font-file').setInputFiles({ name: file!, mimeType: 'font/woff2', buffer: bytes });
+    await page.getByText('قلم متغیر (Variable) با چند وزن در یک فایل', { exact: true }).click();
+    await page.getByRole('button', { name: 'بارگذاری و اعمال قلم' }).click();
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await expect(page.locator('#brand-font')).toHaveValue('RadarCustom');
+    const current = await call<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    expect(current.tokens.fontFamily).toBe('RadarCustom');
+    expect(current.tokens.customFont?.variable).toBe(true);
+    expect(current.tokens.logo).toEqual(before.tokens.logo);
+    const asset = await visitor.request.get('/api/branding/font/' + current.tokens.customFont!.id);
+    expect(asset.status()).toBe(200);
+    expect(asset.headers()['content-type']).toContain('font/woff2');
+    expect(await asset.body()).toEqual(bytes);
+    await visitor.goto('/');
+    expect(await visitor.evaluate(async () => (await document.fonts.load('400 16px RadarCustom', 'رادار')).length)).toBeGreaterThan(0);
+    await expect(visitor.locator('html')).toHaveCSS('font-family', /RadarCustom/);
+    await page.locator('#brand-font').selectOption('Vazirmatn');
+    await page.getByRole('button', { name: 'ذخیره برای همه' }).click();
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.locator('html')).not.toHaveCSS('font-family', /RadarCustom/);
+  } finally {
+    await visitor.close();
+    const current = await call<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    await call(req, 'put', '/admin/content/brand', { brand: { ...before.tokens, fontFamily: 'Vazirmatn' }, expectedUpdatedAt: current.updatedAt });
+  }
 });
 
 test('screenshots', async ({ page }) => {

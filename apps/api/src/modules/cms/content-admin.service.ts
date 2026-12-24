@@ -338,6 +338,14 @@ export class ContentAdminService {
     return { tokens: row?.tokens ?? this.branding.fallback(), updatedAt: row?.updatedAt.toISOString() ?? null, updatedBy: row?.updatedBy ? (people.get(row.updatedBy) ?? null) : null };
   }
 
+  async uploadFont(actor: Actor, input: { name: string; body: Buffer; variable: boolean }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    const asset = await this.branding.uploadFont(input, actor.id, expectedUpdatedAt);
+    if (!asset) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['fontFamily', 'customFont'], font: asset.name, size: input.body.length } });
+    return this.brand();
+  }
+
   async saveBrand(actor: Actor, input: BrandInput, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
     await this.manage(actor, 'content.brand');
     const problems = brandProblems(input);

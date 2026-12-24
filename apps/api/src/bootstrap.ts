@@ -1,5 +1,5 @@
 import { BadRequestException, StandardSchemaValidationPipe, type INestApplication } from '@nestjs/common';
-import { MAX_UPLOAD_MB, VIDEO_MAX_MB } from '@radar/contracts';
+import { BRAND_FONT_MAX_MB, MAX_UPLOAD_MB, VIDEO_MAX_MB } from '@radar/contracts';
 import cookieParser from 'cookie-parser';
 import { raw } from 'express';
 
@@ -9,6 +9,7 @@ export function configureApp(app: INestApplication): INestApplication {
   // File uploads arrive as a raw application/octet-stream body (P-35); JSON routes are unaffected.
   // The learning library also takes videos, so its uploads get a larger ceiling (6.2a, P-45).
   app.use('/admin/learning/library', raw({ type: 'application/octet-stream', limit: `${VIDEO_MAX_MB + 1}mb` }));
+  app.use('/admin/content/brand/font', raw({ type: 'application/octet-stream', limit: `${BRAND_FONT_MAX_MB}mb` }));
   app.use(raw({ type: 'application/octet-stream', limit: `${MAX_UPLOAD_MB + 1}mb` }));
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({

@@ -799,6 +799,19 @@ describe('website & content admin (Admin spec §7, D-13)', () => {
     await http().put('/admin/content/brand').set('Cookie', cookie).send({ brand: tokens, expectedUpdatedAt: saved.updatedAt }).expect(200);
     await http().get('/admin/content/brand').set('Cookie', await signIn(FINANCE)).expect(403);
   });
+
+  it('rejects unauthorized and non-font brand uploads; arbitrary file ids are not public', async () => {
+    const cookie = await signIn(SUPER);
+    const before = (await http().get('/admin/content/brand').set('Cookie', cookie).expect(200)).body;
+    const url = '/admin/content/brand/font?' + new URLSearchParams({ name: 'fake.woff2', variable: 'false', expectedUpdatedAt: before.updatedAt ?? 'none' });
+    const data = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    await http().post(url).set('Content-Type', 'application/octet-stream').send(data).expect(401);
+    await http().post(url).set('Cookie', await signIn(FINANCE)).set('Content-Type', 'application/octet-stream').send(data).expect(403);
+    await http().post(url).set('Cookie', cookie).set('Content-Type', 'application/octet-stream').send(data).expect(400);
+    const after = (await http().get('/admin/content/brand').set('Cookie', cookie).expect(200)).body;
+    expect(after).toEqual(before);
+    await http().get('/branding/font/00000000-0000-4000-8000-000000000001').expect(404);
+  });
 });
 
 describe('company workspace: dashboard, profile and team (Company spec §13.1–13.2)', () => {

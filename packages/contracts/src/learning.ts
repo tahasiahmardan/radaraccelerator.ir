@@ -89,6 +89,7 @@ export interface LibraryPick {
 // ── Courses (admin) ──────────────────────────────────────────────────────────
 
 export const courseInfoSchema = z.object({
+  coverFileId: z.uuid().nullable().optional(),
   title: text(LEARNING_LIMITS.titleMax, 'عنوان دوره'),
   summary: text(LEARNING_LIMITS.summaryMax, 'معرفی دوره'),
   objectives: z.array(text(LEARNING_LIMITS.objectiveMax, 'هدف')).max(LEARNING_LIMITS.objectivesMax, `حداکثر ${LEARNING_LIMITS.objectivesMax.toLocaleString('fa-IR')} هدف.`),
@@ -223,6 +224,7 @@ export interface AdminLesson {
 }
 
 export interface AdminCourseView {
+  coverFileId?: string | null;
   id: string;
   title: string;
   summary: string;
@@ -246,6 +248,7 @@ export type CourseProgressStatus = 'not_started' | 'in_progress' | 'completed';
 export const COURSE_PROGRESS_LABELS: Record<CourseProgressStatus, string> = { not_started: 'شروع نشده', in_progress: 'در حال یادگیری', completed: 'تکمیل‌شده' };
 
 export interface CourseCard {
+  coverImageUrl?: string | null;
   id: string;
   title: string;
   summary: string;
@@ -281,7 +284,7 @@ export interface LessonRow {
 export interface CompanyCourseView {
   state: LearningState;
   programTitle: string | null;
-  course: { id: string; title: string; summary: string; objectives: string[] };
+  course: { id: string; title: string; summary: string; objectives: string[]; coverImageUrl?: string | null };
   lessons: LessonRow[];
   done: number;
   status: CourseProgressStatus;

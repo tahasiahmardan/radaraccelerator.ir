@@ -21,6 +21,7 @@ export const EMPTY_PROGRAM_PUBLIC_INFO: ProgramPublicInfo = { description: null,
 export type PublicProgramStatus = 'upcoming' | 'ongoing' | 'completed';
 
 export interface PublicProgram {
+  coverImageUrl?: string | null;
   id: string;
   /** Path segment for /programs/<path>: the slug, or the id when no slug is set. */
   path: string;

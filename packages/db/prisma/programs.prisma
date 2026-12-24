@@ -23,6 +23,7 @@ model Program {
   slug        String?       @unique
   /// One or two sentences for cards and search results.
   summary     String?
+  coverFileId String?       @db.Uuid
   /// Public page content, validated by programPublicInfoSchema (packages/contracts/src/programs.ts).
   publicInfo  Json?
   status      ProgramStatus @default(draft)
@@ -39,6 +40,7 @@ model Program {
   enrollments Enrollment[]
   activations ModuleActivation[]
 
+  @@index([coverFileId])
   @@map("programs")
 }
 

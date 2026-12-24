@@ -23,6 +23,7 @@ model EventType {
 model CalendarEvent {
   id            String    @id @default(uuid()) @db.Uuid
   title         String
+  coverFileId   String?   @db.Uuid
   description   String    @default("")
   typeId        String    @db.Uuid
   startsAt      DateTime

@@ -49,6 +49,7 @@ export default async function ProgramPage({ params }: Props) {
 
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-5 pt-12 md:px-8 md:pt-16 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-12">
+          {p.coverImageUrl ? <img src={p.coverImageUrl} alt={p.title} className="aspect-video w-full rounded-hero object-cover" /> : null}
           {paragraphs.length ? (
             <section aria-labelledby="about-title">
               <h2 id="about-title" className="text-2xl font-bold">درباره‌ی برنامه</h2>

@@ -24,6 +24,7 @@ import { Alert, Avatar, Button, Dialog, Field, Input, Select, Textarea, cn } fro
 import { Check, CircleAlert, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { formatNumber, toPersianDigits } from '@/lib/format';
 import { dayRange, jalaliDay, priceText, programHref, setupHref } from './bits';
@@ -38,7 +39,7 @@ function nextHref(program: AdminProgramDetail, step: ProgramStep) {
 }
 
 /** Validation, saving and the leave-guard shared by every step. */
-function useStep<T extends Record<string, unknown>>(opts: { url: string | null; method: 'PUT' | 'POST'; dirty: boolean; validate: () => { ok: true } | { ok: false; errors: Errors }; body: () => T }) {
+function useStep<T extends Record<string, unknown>>(opts: { url: string | null; method: 'PUT' | 'POST'; dirty: boolean; validate: () => { ok: true } | { ok: false; errors: Errors }; body: () => T | Promise<T> }) {
   const { register } = useWizard();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -58,7 +59,7 @@ function useStep<T extends Record<string, unknown>>(opts: { url: string | null; 
     setErrors({});
     setBusy(true);
     try {
-      return await api<AdminProgramDetail>(opts.url!, { method: opts.method, body: opts.body() });
+      return await api<AdminProgramDetail>(opts.url!, { method: opts.method, body: await opts.body() });
     } catch (err) {
       const e = err as ClientApiError;
       if (e.status === 409 && !e.fields) setStale(true);
@@ -108,10 +109,11 @@ export function GeneralStep({ program }: { program: AdminProgramDetail | null })
   const [summary, setSummary] = useState(program?.summary ?? '');
   const [description, setDescription] = useState(program?.description ?? '');
   const [eligibility, setEligibility] = useState<string[]>(program?.eligibility.length ? program.eligibility : ['']);
+  const [cover, setCover] = useState<FeaturedImageSelection>(undefined);
   const raw = { title, slug, summary, description, eligibility };
-  const dirty = !program
+  const dirty = cover !== undefined || (!program
     ? !!(title || slug || summary || description || eligibility.some(Boolean))
-    : title !== program.title || slug !== (program.slug ?? '') || summary !== (program.summary ?? '') || description !== (program.description ?? '') || JSON.stringify(eligibility.filter(Boolean)) !== JSON.stringify(program.eligibility);
+    : title !== program.title || slug !== (program.slug ?? '') || summary !== (program.summary ?? '') || description !== (program.description ?? '') || JSON.stringify(eligibility.filter(Boolean)) !== JSON.stringify(program.eligibility));
   const s = useStep({
     url: program ? `/admin/programs/${program.id}/general` : '/admin/programs',
     method: program ? 'PUT' : 'POST',
@@ -120,7 +122,7 @@ export function GeneralStep({ program }: { program: AdminProgramDetail | null })
       const r = (program ? programGeneralSchema : createProgramSchema).safeParse({ ...raw, expectedUpdatedAt: program?.updatedAt ?? new Date().toISOString() });
       return r.success ? { ok: true } : { ok: false, errors: issues(r) };
     },
-    body: () => (program ? { ...raw, expectedUpdatedAt: program.updatedAt } : raw),
+    body: async () => ({ ...raw, ...(program ? { expectedUpdatedAt: program.updatedAt } : {}), coverFileId: await uploadFeaturedImage(cover) }),
   });
   const e = s.errors;
 
@@ -158,6 +160,7 @@ export function GeneralStep({ program }: { program: AdminProgramDetail | null })
           <Field id="summary" label="خلاصه" error={e.summary} hint={e.summary ? undefined : `برای کارت برنامه و نتایج جست‌وجو؛ یک یا دو جمله. ${toPersianDigits(String(summary.length))} از ۳۰۰ نویسه.`}>
             <Textarea id="summary" rows={2} value={summary} onChange={(x) => setSummary(x.target.value)} maxLength={300} {...err(e, 'summary')} aria-describedby={e.summary ? 'summary-error' : 'summary-hint'} />
           </Field>
+          <FeaturedImageField currentId={program?.coverFileId} selection={cover} onChange={setCover} disabled={s.busy} />
           <Field id="description" label="توضیح کامل" optional error={e.description} hint={e.description ? undefined : 'متن ساده؛ یک خط خالی بین پاراگراف‌ها.'}>
             <Textarea id="description" rows={8} value={description} onChange={(x) => setDescription(x.target.value)} maxLength={6000} {...err(e, 'description')} aria-describedby={e.description ? 'description-error' : 'description-hint'} />
           </Field>

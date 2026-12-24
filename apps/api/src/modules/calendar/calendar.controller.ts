@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Injectable, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Injectable, Param, ParseUUIDPipe, Post, Put, Query, Req, Res } from '@nestjs/common';
 import {
   calendarQuerySchema,
   eventCancelSchema,
@@ -15,6 +15,7 @@ import {
   type MeetingRecordState,
   type MeetingRecordsView,
 } from '@radar/contracts';
+import type { Response } from 'express';
 import type { z } from 'zod';
 import { clientIp, CurrentUser, type RadarRequest, type SessionUser } from '../../core/http.js';
 import { AccessService } from '../access/access.service.js';
@@ -104,6 +105,11 @@ export class AdminCalendarController {
     return this.calendar.detail(await this.scopes.admin(user.id), id);
   }
 
+  @Get('events/:id/cover')
+  async cover(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: Response) {
+    return this.calendar.cover(await this.scopes.admin(user.id), id, res);
+  }
+
   @Post('events')
   async create(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Body({ schema: eventInputSchema }) body: z.output<typeof eventInputSchema>): Promise<CalendarEventDetail> {
     return this.calendar.create(await this.scopes.admin(user.id), actor(user, req), body);
@@ -182,6 +188,11 @@ abstract class WorkspaceCalendar {
   @Get('events/:id')
   async detail(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string): Promise<CalendarEventDetail> {
     return this.calendar.detail(await this.scope(user.id), id);
+  }
+
+  @Get('events/:id/cover')
+  async cover(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: Response) {
+    return this.calendar.cover(await this.scope(user.id), id, res);
   }
 
   @Post('events')

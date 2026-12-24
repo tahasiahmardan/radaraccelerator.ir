@@ -123,6 +123,7 @@ const url = z
 
 export const eventInputSchema = z
   .object({
+    coverFileId: z.uuid().nullable().optional(),
     title: text('عنوان رویداد', 3, CALENDAR_LIMITS.titleMax),
     description: optionalText('شرح', CALENDAR_LIMITS.textMax),
     typeId: z.uuid('نوع رویداد را انتخاب کنید.'),
@@ -261,6 +262,7 @@ export interface EventConflictView {
 }
 
 export interface CalendarEventDetail extends CalendarEventItem {
+  coverFileId?: string | null;
   description: string;
   notes: string;
   relatedLabel: string;

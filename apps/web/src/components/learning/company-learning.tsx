@@ -74,6 +74,7 @@ function CourseTile({ c, preview, archived }: { c: CourseCard; preview: boolean;
   const cta = c.status === 'completed' || archived ? 'مرور دوره' : c.status === 'in_progress' ? 'ادامه‌ی یادگیری' : 'شروع دوره';
   return (
     <Card className="flex h-full min-w-0 flex-col p-5">
+      {c.coverImageUrl ? <img src={c.coverImageUrl} alt="" className="mb-4 aspect-video w-full rounded-card object-cover" loading="lazy" /> : null}
       <div className="flex items-start justify-between gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary-soft text-link"><GraduationCap className="size-5" aria-hidden /></span>
         {preview ? <Badge tone="neutral"><Lock className="size-3.5" aria-hidden /> بعد از پذیرش</Badge> : <ProgressBadge status={c.status} />}
@@ -102,6 +103,7 @@ export function CompanyCourse({ v }: { v: CompanyCourseView }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <Card className="min-w-0 p-5 md:p-6">
+            {v.course.coverImageUrl ? <img src={v.course.coverImageUrl} alt="" className="mb-4 aspect-video w-full rounded-card object-cover" /> : null}
             <p className="text-[15px] leading-8 text-text">{v.course.summary}</p>
             {v.course.objectives.length ? (
               <>

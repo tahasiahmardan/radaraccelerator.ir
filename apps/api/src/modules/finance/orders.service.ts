@@ -113,14 +113,14 @@ export class OrdersService {
       if (!c || c.status !== 'published') continue;
       seen.add(c.id);
       const state = owned.has(c.id) ? 'owned' : included.has(c.id) ? 'included' : awaiting.has(c.id) ? 'awaiting_payment' : 'available';
-      shop.push({ courseId: c.id, title: c.title, summary: c.summary, lessons: c.lessons, minutes: c.minutes, priceIrr: num(o.priceIrr!), state, orderId: awaiting.get(c.id) ?? null });
+      shop.push({ courseId: c.id, title: c.title, summary: c.summary, ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}), lessons: c.lessons, minutes: c.minutes, priceIrr: num(o.priceIrr!), state, orderId: awaiting.get(c.id) ?? null });
     }
     // Courses bought earlier stay listed even when no longer on sale.
     for (const id of owned) {
       const c = cards.get(id);
       if (!c || seen.has(id)) continue;
       const paid = orders.find((o) => o.courseId === id && o.status === 'paid');
-      shop.push({ courseId: id, title: c.title, summary: c.summary, lessons: c.lessons, minutes: c.minutes, priceIrr: paid ? num(paid.totalIrr) : 0, state: 'owned', orderId: null });
+      shop.push({ courseId: id, title: c.title, summary: c.summary, ...(c.coverImageUrl ? { coverImageUrl: c.coverImageUrl } : {}), lessons: c.lessons, minutes: c.minutes, priceIrr: paid ? num(paid.totalIrr) : 0, state: 'owned', orderId: null });
     }
     return {
       companyName: b.companyName,

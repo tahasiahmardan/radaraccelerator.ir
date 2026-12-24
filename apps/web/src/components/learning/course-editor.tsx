@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, BookOpen, Film, Plus, Save, Trash2, Users } from 'l
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { CourseStatusBadge, fileLine, minutesText, n } from './bits';
 import { ADMIN_LIBRARY, adminCourseHref } from './paths';
@@ -24,6 +25,7 @@ const infoOf = (v: AdminCourseView | null): Info => (v ? { title: v.title, summa
 export function CourseInfoForm({ view, programs, onSaved, readOnly }: { view: AdminCourseView | null; programs: { id: string; title: string }[]; onSaved?: (v: AdminCourseView) => void; readOnly?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<Info>(() => infoOf(view));
+  const [cover, setCover] = useState<FeaturedImageSelection>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -38,13 +40,14 @@ export function CourseInfoForm({ view, programs, onSaved, readOnly }: { view: Ad
     setError(null);
     setErrors({});
     try {
-      const body = { ...d, objectives: d.objectives.map((o) => o.trim()).filter(Boolean), version: view ? view.version : null };
+      const body = { ...d, coverFileId: await uploadFeaturedImage(cover), objectives: d.objectives.map((o) => o.trim()).filter(Boolean), version: view ? view.version : null };
       const v = await api<AdminCourseView>(view ? `/admin/learning/courses/${view.id}` : '/admin/learning/courses', { method: view ? 'PUT' : 'POST', body });
       if (!view) {
         router.push(adminCourseHref(v.id));
         return;
       }
       setD(infoOf(v));
+      setCover(undefined);
       setSaved(true);
       onSaved?.(v);
     } catch (e) {
@@ -69,6 +72,7 @@ export function CourseInfoForm({ view, programs, onSaved, readOnly }: { view: Ad
         <Field id="c-summary" label="معرفی دوره" required hint="شرکت‌ها پیش از پذیرش هم این معرفی را می‌بینند." error={errors.summary}>
           <Textarea id="c-summary" rows={3} value={d.summary} maxLength={LEARNING_LIMITS.summaryMax} disabled={ro} onChange={(e) => patch({ summary: e.target.value })} />
         </Field>
+        <FeaturedImageField currentId={view?.coverFileId} selection={cover} onChange={(file) => { setCover(file); setSaved(false); }} disabled={ro || busy} />
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-text-strong">اهداف دوره <span className="font-normal text-muted">(اختیاری)</span></legend>
           {d.objectives.map((o, i) => (

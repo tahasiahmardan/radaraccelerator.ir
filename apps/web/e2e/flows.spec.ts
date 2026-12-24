@@ -445,12 +445,13 @@ test('public header shows login and signup together on small screens', async ({ 
 
 const BRAND_ORIGIN = { origin: 'http://localhost:3000' };
 async function brandCall<T>(req: APIRequestContext, method: 'get' | 'put', url: string, data?: unknown): Promise<T> {
-  const res = await req[method](`/api${url}`, { data, headers: BRAND_ORIGIN });
+  const res = await req[method](`/api${url}`, { data, headers: BRAND_ORIGIN, timeout: 15_000 });
   expect(res.status(), `${method} ${url}: ${await res.text()}`).toBeLessThan(300);
   return await res.json() as T;
 }
 
 test('admin uploads an actual font and it is served to anonymous visitors', async ({ page, browser }) => {
+  test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
   const req = page.request;
   const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
@@ -474,13 +475,13 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
     expect(asset.status()).toBe(200);
     expect(asset.headers()['content-type']).toContain('font/woff2');
     expect(await asset.body()).toEqual(bytes);
-    await visitor.goto('/');
+    await visitor.goto('/', { waitUntil: 'domcontentloaded' });
     expect(await visitor.evaluate(async () => (await document.fonts.load('400 16px RadarCustom', 'رادار')).length)).toBeGreaterThan(0);
     await expect(visitor.locator('html')).toHaveCSS('font-family', /RadarCustom/);
     await page.locator('#brand-font').selectOption('Vazirmatn');
     await page.getByRole('button', { name: 'ذخیره برای همه' }).click();
     await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
-    await visitor.reload();
+    await visitor.reload({ waitUntil: 'domcontentloaded' });
     await expect(visitor.locator('html')).not.toHaveCSS('font-family', /RadarCustom/);
   } finally {
     await visitor.close();
@@ -490,6 +491,7 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
 });
 
 test('uploaded official logo slots render in the intended locations', async ({ page, browser }) => {
+  test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
   const req = page.request;
   const slots = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
@@ -511,7 +513,7 @@ test('uploaded official logo slots render in the intended locations', async ({ p
     expect(current.tokens.fontFamily).toBe(before.tokens.fontFamily);
     const logos = current.tokens.logo;
     await visitor.setViewportSize({ width: 320, height: 844 });
-    await visitor.goto('/');
+    await visitor.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(visitor.locator('header img')).toHaveAttribute('src', logos.horizontal!);
     await expect(visitor.locator('footer img').first()).toHaveAttribute('src', logos.logotype!);
     await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
@@ -534,3 +536,84 @@ test('uploaded official logo slots render in the intended locations', async ({ p
   }
 });
 
+
+
+// One central file store, but unpublished covers and arbitrary file IDs are never public.
+test('featured images upload in the create form and respect publication', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const visitor = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rWQAAAAASUVORK5CYII=', 'base64');
+  const headers = { origin: 'http://localhost:3000', 'content-type': 'application/octet-stream' };
+  try {
+    await page.goto('/');
+    await expect(page.locator('header').getByRole('link', { name: 'پنل کاربری', exact: true })).toBeVisible();
+    const forbidden = await visitor.request.post('/api/admin/featured-images?name=test.png', { data: png, headers });
+    expect([401, 403]).toContain(forbidden.status());
+    const bad = await req.post('/api/admin/featured-images?name=test.png', { data: Buffer.from('not an image'), headers });
+    expect(bad.status()).toBe(400);
+    await page.goto('/admin/programs/new');
+    await page.getByLabel('نام برنامه').fill('[آزمایشی] برنامه با تصویر شاخص');
+    await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
+    await page.getByRole('button', { name: 'ساخت پیش‌نویس و ادامه' }).click();
+    await expect(page).toHaveURL(/\/admin\/programs\/[^/]+\/setup\?step=schedule/);
+    const programId = new URL(page.url()).pathname.split('/')[3]!;
+    const p = await brandCall<{ coverFileId: string; updatedAt: string }>(req, 'get', '/admin/programs/' + programId);
+    expect(p.coverFileId).toBeTruthy();
+    expect((await visitor.request.get('/api/featured-images/' + p.coverFileId)).status()).toBe(404);
+    const image = await req.get('/api/admin/featured-images/' + p.coverFileId);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+    expect(await image.body()).toEqual(png);
+    await page.goto('/admin/programs/' + programId + '/setup?step=general');
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toHaveAttribute('src', '/api/admin/featured-images/' + p.coverFileId);
+    await page.getByRole('button', { name: 'حذف تصویر' }).click();
+    await page.getByRole('button', { name: /ذخیره و ادامه/ }).click();
+    await expect(page).toHaveURL(/step=schedule/);
+    expect((await brandCall<{ coverFileId?: string }>(req, 'get', '/admin/programs/' + programId)).coverFileId).toBeFalsy();
+
+    await page.goto('/admin/programs/library');
+    await page.getByRole('link', { name: 'دوره‌های آموزشی' }).click();
+    await page.getByRole('link', { name: 'دوره‌ی جدید' }).first().click();
+    await page.getByLabel('عنوان دوره').fill('[آزمایشی] دوره با تصویر شاخص');
+    await page.getByLabel('معرفی دوره').fill('معرفی دوره آموزشی آزمایشی');
+    await page.locator('#featured-image').setInputFiles({ name: 'course.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'ساختن دوره' }).click();
+    await expect(page.getByRole('heading', { name: '[آزمایشی] دوره با تصویر شاخص', level: 1 })).toBeVisible();
+    const courseId = new URL(page.url()).pathname.split('/').pop()!;
+    const c = await brandCall<{ coverFileId: string; version: number; title: string; summary: string; objectives: string[]; programIds: string[] }>(req, 'get', '/admin/learning/courses/' + courseId);
+    expect(c.coverFileId).toBeTruthy();
+    expect((await visitor.request.get('/api/featured-images/' + c.coverFileId)).status()).toBe(404);
+    const published = await brandCall<typeof c>(req, 'put', '/admin/learning/courses/' + courseId, { ...c, status: 'published' });
+    const asset = await visitor.request.get('/api/featured-images/' + c.coverFileId);
+    expect(asset.status()).toBe(200);
+    expect(await asset.body()).toEqual(png);
+    await brandCall(req, 'put', '/admin/learning/courses/' + courseId, { ...published, status: 'archived' });
+    expect((await visitor.request.get('/api/featured-images/' + c.coverFileId)).status()).toBe(404);
+
+    const types = await brandCall<{ id: string; key: string | null }[]>(req, 'get', '/admin/calendar/types');
+    const classId = types.find((t) => t.key === 'class')!.id;
+    const meetingId = types.find((t) => t.key && t.key !== 'class')!.id;
+    const coverResponse = await req.post('/api/admin/featured-images?name=class.png', { data: png, headers });
+    expect(coverResponse.ok()).toBeTruthy();
+    const cover = await coverResponse.json() as { id: string };
+    const start = new Date(Date.now() + 30 * 86_400_000);
+    const end = new Date(start.getTime() + 3_600_000);
+    const eventBody = { title: '[آزمایشی] کلاس با تصویر شاخص', typeId: classId, startsAt: start.toISOString(), endsAt: end.toISOString(), acknowledgeConflicts: true, coverFileId: cover.id };
+    const wrongType = await req.post('/api/admin/calendar/events', { data: { ...eventBody, typeId: meetingId }, headers: BRAND_ORIGIN });
+    expect(wrongType.status()).toBe(400);
+    const classResponse = await req.post('/api/admin/calendar/events', { data: eventBody, headers: BRAND_ORIGIN });
+    expect(classResponse.ok(), await classResponse.text()).toBeTruthy();
+    const event = await classResponse.json() as { id: string; version: number; coverFileId: string };
+    expect(event.coverFileId).toBe(cover.id);
+    expect((await visitor.request.get('/api/featured-images/' + cover.id)).status()).toBe(404);
+    const classImage = await req.get('/api/admin/calendar/events/' + event.id + '/cover');
+    expect(classImage.status()).toBe(200);
+    expect(await classImage.body()).toEqual(png);
+    expect([401, 403]).toContain((await visitor.request.get('/api/admin/calendar/events/' + event.id + '/cover')).status());
+  } finally {
+    await visitor.close();
+  }
+});

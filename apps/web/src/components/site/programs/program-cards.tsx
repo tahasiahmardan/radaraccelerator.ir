@@ -51,6 +51,7 @@ function OpenCard({ p }: { p: PublicProgram }) {
     <Link href={programHref(p)} className="group relative flex h-full min-h-[240px] flex-col overflow-hidden rounded-hero border border-primary/30 bg-ink-block p-7 text-on-ink outline-offset-4 md:p-8">
       <ChevronField className="pointer-events-none absolute -end-16 -top-10 w-[360px] text-primary opacity-30" />
       <div className="relative flex flex-1 flex-col">
+        {p.coverImageUrl ? <img src={p.coverImageUrl} alt="" className="mb-4 aspect-video w-full rounded-card object-cover" loading="lazy" /> : null}
         <Badge dot className="self-start bg-primary text-black">در حال ثبت‌نام</Badge>
         <h3 className="mt-auto pt-10 text-2xl font-black leading-snug text-on-ink">{p.title}</h3>
         {p.summary ? <p className="mt-2 max-w-[52ch] leading-7 text-on-ink/75">{p.summary}</p> : null}
@@ -68,6 +69,7 @@ function PlainCard({ p }: { p: PublicProgram }) {
   const ongoing = tone === 'ongoing';
   return (
     <Link href={programHref(p)} className="group flex h-full min-h-[240px] flex-col rounded-hero border border-border bg-surface p-7 transition-colors duration-150 hover:border-border-strong md:p-8">
+      {p.coverImageUrl ? <img src={p.coverImageUrl} alt="" className="mb-4 aspect-video w-full rounded-card object-cover" loading="lazy" /> : null}
       <Badge dot tone={ongoing ? 'success' : undefined} className="self-start">{label}</Badge>
       <h3 className="mt-auto pt-10 text-2xl font-black leading-snug">{p.title}</h3>
       {p.summary ? <p className="mt-2 max-w-[52ch] leading-7 text-muted">{p.summary}</p> : null}

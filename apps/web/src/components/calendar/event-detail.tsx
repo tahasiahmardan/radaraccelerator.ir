@@ -70,6 +70,7 @@ export function EventDetail({ kind, event, cal }: { kind: CalendarKind; event: C
         ) : null}
       </div>
 
+      {e.coverFileId ? <img src={`/api${CALENDAR_API[kind]}/events/${e.id}/cover?v=${e.coverFileId}`} alt="" className="aspect-video w-full max-w-2xl rounded-card border border-border object-cover" /> : null}
       {e.status === 'cancelled' ? <Alert tone="danger" title="این رویداد لغو شده است">{e.cancelReason ? `دلیل: ${e.cancelReason}` : null}</Alert> : null}
       {e.conflicts.length ? (
         <Alert tone="warning" icon={<TriangleAlert aria-hidden />} title={`با ${e.conflicts.length.toLocaleString('fa-IR')} رویداد دیگر هم‌پوشانی دارد`}>

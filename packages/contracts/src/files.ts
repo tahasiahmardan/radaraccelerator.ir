@@ -95,3 +95,8 @@ export interface CompanyDocumentsView {
   /** False for a graduated company: its documents stay readable but nothing new is added (P-36). */
   canUpload: boolean;
 }
+
+/** Featured images are promotional artwork, not lesson files. */
+export const FEATURED_IMAGE_MAX_MB = 5;
+export const featuredImageUrl = (id: string) => '/api/featured-images/' + id;
+export const adminFeaturedImageUrl = (id: string) => '/api/admin/featured-images/' + id;

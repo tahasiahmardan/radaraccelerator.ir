@@ -21,6 +21,9 @@ import {
   type ProgramStaffRole,
   type TimeZone,
 } from '@radar/contracts';
+import type { Response } from 'express';
+import { FilesService } from '../files/files.service.js';
+import { streamImage, validateFeaturedImage } from '../files/featured-images.module.js';
 import type { Prisma } from '@radar/db';
 import { DomainEvents } from '../../core/events.js';
 import { PrismaService } from '../../core/prisma.service.js';
@@ -85,6 +88,7 @@ export class CalendarService implements OnModuleInit {
     private readonly tasks: TaskService,
     private readonly audit: AuditService,
     private readonly events: DomainEvents,
+    private readonly files: FilesService,
   ) {}
 
   /** System types from the spec exist in every environment; their labels and tones stay as admins left them. */
@@ -374,6 +378,7 @@ export class CalendarService implements OnModuleInit {
     const ref = (id: string | null): NamedRef | null => (id ? { id, name: names.users.get(id) ?? '—' } : null);
     return {
       ...this.item(scope, r, conflicts.length > 0, names),
+      ...(r.type.key === 'class' && r.coverFileId ? { coverFileId: r.coverFileId } : {}),
       description: r.description,
       notes: own ? '' : r.notes,
       relatedLabel: r.relatedLabel,
@@ -462,6 +467,10 @@ export class CalendarService implements OnModuleInit {
     const opts = await this.options(scope);
     const type = (await this.types()).find((t) => t.id === input.typeId);
     if (!type || (type.archived && type.id !== currentTypeId)) errors.typeId = 'این نوع رویداد در دسترس نیست.';
+    if (input.coverFileId) {
+      if (type?.key !== 'class' || scope.kind !== 'admin' || !scope.manage) errors.coverFileId = 'تصویر شاخص فقط برای کلاس آموزشی و توسط مدیر مجاز است.';
+      else await validateFeaturedImage(this.prisma, input.coverFileId);
+    }
     if (input.programId && !opts.programs.some((p) => p.id === input.programId)) errors.programId = 'این برنامه در دسترس شما نیست.';
     if (!input.programId && opts.programRequired) errors.programId = 'برنامه‌ی رویداد را انتخاب کنید.';
     const inProgram = (programIds: string[]) => !input.programId || programIds.includes(input.programId);
@@ -492,6 +501,12 @@ export class CalendarService implements OnModuleInit {
   }
 
   // ─── Writing ───────────────────────────────────────────────────────────────
+
+  async cover(scope: CalendarScope, id: string, res: Response) {
+    const event = await this.prisma.client.calendarEvent.findFirst({ where: { AND: [this.visible(scope), { id, type: { key: 'class' } }] }, select: { coverFileId: true } });
+    if (!event?.coverFileId) throw new NotFoundException('تصویر پیدا نشد.');
+    return streamImage(this.prisma, this.files, event.coverFileId, res);
+  }
 
   async create(scope: CalendarScope, actor: Actor, input: EventInput): Promise<CalendarEventDetail> {
     if (!this.canCreate(scope)) throw new ForbiddenException('اجازه‌ی ساختن رویداد ندارید.');
@@ -546,6 +561,8 @@ export class CalendarService implements OnModuleInit {
 
   async update(scope: CalendarScope, actor: Actor, id: string, input: EventInput): Promise<CalendarEventDetail> {
     const r = await this.managed(scope, id, input.version);
+    // Switching out of the educational class type must clear its cover, even for an older client.
+    if (r.coverFileId && input.typeId !== r.typeId && input.coverFileId === undefined) input = { ...input, coverFileId: null };
     const errors = await this.check(scope, input, r.typeId);
     if (Object.keys(errors).length) throw new BadRequestException({ message: 'چند مورد را بررسی کنید.', code: 'invalid', fields: errors });
     const s = new Date(input.startsAt);
@@ -618,6 +635,7 @@ export class CalendarService implements OnModuleInit {
   private fields(input: EventInput) {
     return {
       title: input.title,
+      ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}),
       description: input.description,
       typeId: input.typeId,
       startsAt: new Date(input.startsAt),
@@ -647,6 +665,7 @@ export class CalendarService implements OnModuleInit {
     };
     const list = (xs: string[], m: Map<string, string>) => xs.map((x) => m.get(x) ?? '—').sort().join('، ');
     add('عنوان', r.title, input.title);
+    if (input.coverFileId !== undefined && input.coverFileId !== r.coverFileId) out.push({ label: 'تصویر شاخص', before: r.coverFileId ? 'دارای تصویر' : '—', after: input.coverFileId ? 'تصویر جدید' : '—' });
     add('نوع', r.type.label, types.find((t) => t.id === input.typeId)?.label ?? '—');
     const time = (s: Date | string, e: Date | string) => `${new Date(s).toISOString()}|${new Date(e).toISOString()}`;
     if (time(r.startsAt, r.endsAt) !== time(input.startsAt, input.endsAt)) out.push({ label: 'زمان', before: time(r.startsAt, r.endsAt), after: time(input.startsAt, input.endsAt), time: true });

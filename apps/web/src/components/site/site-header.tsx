@@ -18,7 +18,7 @@ export function SiteHeader({ brand, signedInHref }: { brand: { name: string; tag
         </nav>
         <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:ms-0">
           {signedInHref ? (
-            <Link href={signedInHref} className={strong}>ورود به فضای کاری</Link>
+            <Link href={signedInHref} className={strong}>پنل کاربری</Link>
           ) : (
             <>
               <Link href="/login" className="inline-flex h-10 items-center whitespace-nowrap rounded-control px-2 text-sm transition-colors hover:bg-surface-2 sm:px-3 sm:text-[14.5px]">ورود</Link>

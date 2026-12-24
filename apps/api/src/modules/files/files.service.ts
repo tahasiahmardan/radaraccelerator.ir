@@ -14,7 +14,9 @@ import { createStorage, type ByteRange, type FileStorage } from './storage.js';
 import { isStaticLogoSvg } from './logo-svg.js';
 
 /** Company files belong to one company; library files to the shared educational library (6.2a, P-45). */
-export type FileOwner = { type: 'company'; id: string } | { type: 'library'; id: typeof LIBRARY_OWNER_ID } | { type: 'partners'; id: typeof PARTNERS_OWNER_ID } | { type: 'crm'; id: string } | { type: 'brand'; id: typeof BRAND_OWNER_ID };
+export type FileOwner = { type: 'company'; id: string } | { type: 'library'; id: typeof LIBRARY_OWNER_ID } | { type: 'partners'; id: typeof PARTNERS_OWNER_ID } | { type: 'crm'; id: string } | { type: 'brand'; id: typeof BRAND_OWNER_ID } | { type: 'featured'; id: typeof FEATURED_OWNER_ID };
+export const FEATURED_OWNER_ID = '00000000-0000-4000-8000-00000000000d';
+export const FEATURED_OWNER = { type: 'featured', id: FEATURED_OWNER_ID } as const;
 export const BRAND_OWNER_ID = '00000000-0000-4000-8000-00000000000c';
 export const BRAND_OWNER = { type: 'brand', id: BRAND_OWNER_ID } as const;
 export const LIBRARY_OWNER_ID = '00000000-0000-4000-8000-00000000000a';

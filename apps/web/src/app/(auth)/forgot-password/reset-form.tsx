@@ -5,7 +5,7 @@ import { Button, buttonVariants, cn } from '@radar/ui';
 import { KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { CodeStep, useCountdown } from '@/components/auth/code-step';
+import { CodeStep, useCodeRequest } from '@/components/auth/code-step';
 import { FormError } from '@/components/auth/form-bits';
 import { MobileField } from '@/components/auth/mobile-field';
 import { PasswordField } from '@/components/auth/password-field';
@@ -19,26 +19,27 @@ export function ResetForm() {
   const [step, setStep] = useState<'mobile' | 'code' | 'password' | 'done'>('mobile');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [left, setLeft] = useCountdown();
+  const cooldown = useCodeRequest();
   async function request(e?: FormEvent) {
     e?.preventDefault(); setError(null);
     const normalized = normalizeMobile(mobile);
     if (!normalized) { setError('شماره‌ی موبایل معتبر نیست.'); return; }
+    if (cooldown.resume(normalized)) { setMobile(normalized); setProof(null); setStep('code'); return; }
     setBusy(true);
     try {
       const r = await api<RequestOtpResult>('/auth/otp/request', { method: 'POST', body: { mobile: normalized, purpose: 'password_reset' } });
-      setMobile(normalized); setProof(null); setStep('code'); setLeft(r.resendAfter);
+      setMobile(normalized); setProof(null); setStep('code'); cooldown.record(normalized, r.resendAfter, true);
     } catch (e) {
       const err = e as ClientApiError;
-      setError(err.message);
-      if (err.retryAfter) { setMobile(normalized); setStep('code'); setLeft(err.retryAfter); }
+      if (err.status === 429 && err.retryAfter && err.retryAfter > 0) { setMobile(normalized); setStep('code'); cooldown.record(normalized, err.retryAfter, false); }
+      else { setError(err.message); }
     } finally { setBusy(false); }
   }
   async function verify(code: string) {
     setBusy(true); setError(null);
     try {
       const r = await api<{ proof: string }>('/auth/password/reset-verify', { method: 'POST', body: { mobile, code } });
-      setProof(r.proof); setStep('password');
+      cooldown.forget(mobile); setProof(r.proof); setStep('password');
     } catch (e) { setError((e as ClientApiError).message); }
     finally { setBusy(false); }
   }
@@ -60,7 +61,7 @@ export function ResetForm() {
   }
   return (
     <div>
-      {step === 'code' ? <CodeStep mobile={mobile} title="تأیید شماره موبایل" submitLabel="تأیید کد و ادامه" busy={busy} error={error} resendIn={left}
+      {step === 'code' ? <CodeStep mobile={mobile} title="تأیید شماره موبایل" submitLabel="تأیید کد و ادامه" busy={busy} error={error} resendIn={cooldown.left} sent={cooldown.sent}
         onBack={() => { setStep('mobile'); setError(null); }} onResend={() => void request()} onSubmit={verify} /> : <>
         <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span>
         <h1 className="mt-6 text-[26px] font-bold">{step === 'password' ? 'تعیین رمز عبور جدید' : 'بازیابی دسترسی'}</h1>

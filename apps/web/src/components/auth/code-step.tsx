@@ -3,20 +3,55 @@
 import { OTP_LENGTH } from '@radar/contracts';
 import { Button } from '@radar/ui';
 import { ArrowRight, MessageSquareText } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toPersianDigits } from '@/lib/format';
 import { FormError } from './form-bits';
 import { OtpInput } from './otp-input';
 
 /** Counts down the seconds until a new code may be requested. */
 export function useCountdown() {
-  const [left, setLeft] = useState(0);
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(0);
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const active = left > 0;
   useEffect(() => {
-    if (left <= 0) return;
-    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]);
+    if (!active) return;
+    const tick = () => setNow(Date.now());
+    const t = setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
+  }, [deadline, active]);
+  function setLeft(seconds: number) {
+    const at = Date.now();
+    setNow(at);
+    setDeadline(at + Math.max(0, seconds) * 1000);
+  }
   return [left, setLeft] as const;
+}
+
+/** Keep cooldowns per normalized number within this form. The API remains authoritative. */
+export function useCodeRequest() {
+  const [left, setLeft] = useCountdown();
+  const [sent, setSent] = useState(true);
+  const attempts = useRef(new Map<string, { until: number; sent: boolean }>());
+  function record(mobile: string, seconds: number, delivered: boolean) {
+    const now = Date.now();
+    const previous = attempts.current.get(mobile);
+    const known = delivered || !!(previous?.sent && previous.until > now);
+    attempts.current.set(mobile, { until: now + seconds * 1000, sent: known });
+    setSent(known);
+    setLeft(seconds);
+  }
+  function resume(mobile: string) {
+    const previous = attempts.current.get(mobile);
+    const seconds = previous ? Math.ceil((previous.until - Date.now()) / 1000) : 0;
+    if (!previous || seconds <= 0) return false;
+    setSent(previous.sent);
+    setLeft(seconds);
+    return true;
+  }
+  function forget(mobile: string) { attempts.current.delete(mobile); }
+  return { left, sent, record, resume, forget };
 }
 
 const clock = (s: number) => toPersianDigits(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -29,6 +64,7 @@ export function CodeStep({
   busy,
   error,
   resendIn,
+  sent = true,
   onBack,
   onResend,
   onSubmit,
@@ -39,6 +75,7 @@ export function CodeStep({
   busy: boolean;
   error: string | null;
   resendIn: number;
+  sent?: boolean;
   onBack: () => void;
   onResend: () => void;
   onSubmit: (code: string) => void;
@@ -69,10 +106,12 @@ export function CodeStep({
       </span>
       <h1 className="mt-6 text-[26px] font-bold">{title}</h1>
       <p className="mt-2 leading-7 text-muted">
-        کد {toPersianDigits(String(OTP_LENGTH))} رقمی به{' '}
-        <span dir="ltr" className="font-semibold text-text-strong">{toPersianDigits(mobile)}</span> پیامک شد.
+        {sent ? <>کد {toPersianDigits(String(OTP_LENGTH))} رقمی به{' '}
+          <span dir="ltr" className="font-semibold text-text-strong">{toPersianDigits(mobile)}</span> پیامک شد.</> :
+          <>تأیید شماره‌ی <span dir="ltr" className="font-semibold text-text-strong">{toPersianDigits(mobile)}</span>.
+            {' '}اگر کد قبلی را دریافت کرده‌اید، آن را وارد کنید؛ در غیر این صورت از گزینه‌ی ارسال دوباره استفاده کنید.</>}
       </p>
-      <button type="button" onClick={onBack} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link hover:underline">
+      <button type="button" onClick={onBack} disabled={busy} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link hover:underline">
         <ArrowRight className="size-4" aria-hidden />
         ویرایش شماره
       </button>
@@ -97,7 +136,7 @@ export function CodeStep({
             ارسال دوباره تا <span className="tabular font-semibold text-text-strong">{clock(resendIn)}</span>
           </span>
         ) : (
-          <button type="button" onClick={onResend} disabled={busy} className="inline-flex min-h-11 items-center font-medium text-link hover:underline disabled:opacity-50">
+          <button type="button" onClick={() => { setLocal(null); onResend(); }} disabled={busy} className="inline-flex min-h-11 items-center font-medium text-link hover:underline disabled:opacity-50">
             ارسال دوباره‌ی کد
           </button>
         )}

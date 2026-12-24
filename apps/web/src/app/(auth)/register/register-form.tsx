@@ -12,7 +12,7 @@ import { BadgeCheck, Building2, Rocket, UserRoundCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { CodeStep, useCountdown } from '@/components/auth/code-step';
+import { CodeStep, useCodeRequest } from '@/components/auth/code-step';
 import { FormError, TestCodeHint } from '@/components/auth/form-bits';
 import { PasswordSetup } from '@/components/auth/password-setup';
 import { MobileField } from '@/components/auth/mobile-field';
@@ -31,7 +31,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [resendIn, setResendIn] = useCountdown();
+  const cooldown = useCodeRequest();
 
   const set = (key: keyof Details) => (value: string) => {
     setDetails((d) => ({ ...d, [key]: value }));
@@ -40,17 +40,19 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
 
   async function sendCode(data: Details) {
     setError(null);
+    if (cooldown.resume(data.mobile)) { setStep('code'); return; }
     setBusy(true);
     try {
       const r = await api<RequestOtpResult>('/auth/otp/request', { method: 'POST', body: { mobile: data.mobile, purpose: 'register' } });
       setStep('code');
-      setResendIn(r.resendAfter);
+      cooldown.record(data.mobile, r.resendAfter, true);
     } catch (err) {
       const e2 = err as ClientApiError;
-      setError(e2.message);
-      if (e2.retryAfter) {
-        setResendIn(e2.retryAfter);
+      if (e2.status === 429 && e2.retryAfter && e2.retryAfter > 0) {
+        cooldown.record(data.mobile, e2.retryAfter, false);
         setStep('code');
+      } else {
+        setError(e2.message);
       }
     } finally {
       setBusy(false);
@@ -191,7 +193,8 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
           submitLabel="ساخت حساب"
           busy={busy}
           error={error}
-          resendIn={resendIn}
+          resendIn={cooldown.left}
+          sent={cooldown.sent}
           onBack={() => { setStep('details'); setError(null); }}
           onResend={() => clean && sendCode(clean)}
           onSubmit={register}

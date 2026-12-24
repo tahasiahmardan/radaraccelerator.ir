@@ -355,3 +355,87 @@ test('new company can set a password right after OTP and sign in without SMS', a
   await page.getByRole('button', { name: 'ذخیره رمز جدید' }).click();
   await expect(page.getByRole('status')).toContainText('رمز جدید ذخیره شد');
 });
+
+
+test('OTP cooldown follows the corrected mobile and never marks a rate limit as an invalid code', async ({ page }) => {
+  for (const [path, submit, title] of [
+    ['/register', 'دریافت کد تأیید', 'تأیید شماره‌ی موبایل'],
+    ['/login', 'دریافت کد ورود', 'کد ورود را وارد کنید'],
+    ['/forgot-password', 'دریافت کد تأیید', 'تأیید شماره موبایل'],
+  ]) {
+    const requested: string[] = [];
+    let blocked = true;
+    const endpoint = '**/api/auth/otp/request';
+    await page.route(endpoint, async (route) => {
+      const { mobile } = route.request().postDataJSON() as { mobile: string };
+      requested.push(mobile);
+      if (mobile === '09123456783' && blocked) {
+        blocked = false;
+        await route.fulfill({ status: 429, json: { message: 'لطفاً دوباره تلاش کنید.', retryAfter: 2 } });
+      } else {
+        await route.fulfill({ status: 200, json: { resendAfter: 60 } });
+      }
+    });
+    try {
+      await page.goto(path);
+      if (path === '/register') {
+        await page.getByLabel('نام و نام خانوادگی').fill('کاربر آزمایشی');
+        await page.getByLabel('نام شرکت یا تیم').fill('شرکت آزمایشی');
+      }
+      const mobile = page.getByLabel('شماره‌ی موبایل');
+      const send = page.getByRole('button', { name: submit, exact: true });
+      const back = page.getByRole('button', { name: 'ویرایش شماره' });
+      const heading = page.getByRole('heading', { name: title, exact: true });
+      await mobile.fill('09123456781');
+      await send.click();
+      await expect(heading).toBeVisible();
+      await expect(page.getByText('ارسال دوباره تا')).toBeVisible();
+      await back.click();
+      await mobile.fill('۰۹۱۲۳۴۵۶۷۸۱');
+      await send.click();
+      await expect(heading).toBeVisible();
+      expect(requested).toEqual(['09123456781']);
+      await back.click();
+      await mobile.fill('09123456782');
+      await send.click();
+      await expect(heading).toBeVisible();
+      expect(requested).toEqual(['09123456781', '09123456782']);
+      await back.click();
+      await mobile.fill('09123456783');
+      await send.click();
+      await expect(heading).toBeVisible();
+      await expect(page.getByText(/اگر کد قبلی را دریافت کرده‌اید/)).toBeVisible();
+      await expect(page.locator('#auth-error')).toHaveCount(0);
+      await page.getByRole('button', { name: 'ارسال دوباره‌ی کد' }).click();
+      await expect(page.getByText(/پیامک شد/)).toBeVisible();
+      expect(requested).toEqual(['09123456781', '09123456782', '09123456783', '09123456783']);
+    } finally {
+      await page.unroute(endpoint);
+    }
+  }
+});
+
+test('public header shows login and signup together on small screens', async ({ page }) => {
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const header = page.locator('header').first();
+    const login = header.getByRole('link', { name: 'ورود', exact: true });
+    const register = header.getByRole('link', { name: 'ثبت نام', exact: true });
+    await expect(login).toBeVisible();
+    await expect(register).toBeVisible();
+    for (const link of [login, register]) {
+      const box = await link.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    const a = (await login.boundingBox())!;
+    const b = (await register.boundingBox())!;
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+    expect(Math.min(Math.abs(a.x + a.width - b.x), Math.abs(b.x + b.width - a.x))).toBeLessThanOrEqual(12);
+    if (width < 768) {
+      await header.getByRole('button', { name: 'باز کردن منو' }).click();
+      await expect(page.locator('#site-menu').getByRole('link', { name: 'ورود', exact: true })).toHaveCount(0);
+    }
+  }
+});

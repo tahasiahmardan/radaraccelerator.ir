@@ -1,4 +1,4 @@
-import type { BrandTokens } from '@radar/contracts';
+import { CUSTOM_BRAND_FONT, type BrandTokens } from '@radar/contracts';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FONT = /^[\p{L}\p{N} _-]{1,40}$/u;
@@ -19,8 +19,15 @@ export function brandCss(tokens: BrandTokens | null): string {
     ['--brand-bg', tokens.background],
   ];
   const lines = vars.filter(([, v]) => v && HEX.test(v)).map(([k, v]) => `${k}:${v}`);
-  if (tokens.fontFamily && FONT.test(tokens.fontFamily)) {
+  const custom = tokens.customFont;
+  let face = '';
+  if (custom && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(custom.id)) {
+      face = `@font-face{font-family:'RadarCustom';src:url('/api/branding/font/${custom.id}');font-style:normal;font-weight:${custom.variable === true ? '100 900' : '400'};font-display:swap}`;
+  }
+  if (tokens.fontFamily === CUSTOM_BRAND_FONT) {
+    if (face) lines.push("--brand-font:'RadarCustom','Vazirmatn Variable','Vazirmatn'");
+  } else if (tokens.fontFamily && FONT.test(tokens.fontFamily)) {
     lines.push(`--brand-font:'${tokens.fontFamily} Variable','${tokens.fontFamily}'`);
   }
-  return lines.length ? `:root{${lines.join(';')}}` : '';
+  return face + (lines.length ? `:root{${lines.join(';')}}` : '');
 }

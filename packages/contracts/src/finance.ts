@@ -401,6 +401,7 @@ export interface OrderQuote {
 
 export type ShopCourseState = 'available' | 'included' | 'owned' | 'awaiting_payment';
 export interface ShopCourse {
+  coverImageUrl?: string;
   courseId: string;
   title: string;
   summary: string;

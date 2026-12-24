@@ -21,7 +21,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
       <aside className="relative hidden overflow-hidden bg-primary p-12 text-black lg:flex lg:flex-col" aria-label={`درباره‌ی ${name}`}>
         <ChevronField className="pointer-events-none absolute -start-10 bottom-0 w-[640px] text-black opacity-20" rows={8} cols={10} />
         <Link href="/" className="relative w-fit [&_.text-muted]:text-black/70 [&_.text-text-strong]:text-black [&_span.border-dashed]:border-black/40 [&_span.border-dashed]:text-black/60">
-          <Logo name={name} tagline={tagline} />
+          <Logo name={name} tagline={tagline} logos={brand?.logo} variant="vertical" />
         </Link>
         <div className="relative mt-auto">
           <p className="text-[40px] font-black leading-tight text-black">
@@ -37,7 +37,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
       <div className="flex min-w-0 flex-col px-5 py-5 md:px-10 md:py-8">
         <header className="flex items-center justify-between gap-3">
           <Link href="/" className="rounded-control lg:invisible" aria-label={`${name}، صفحه‌ی اصلی`}>
-            <Logo name={name} />
+            <Logo name={name} logos={brand?.logo} />
           </Link>
           <div className="flex items-center gap-1">
             <Link href="/" className="hidden min-h-11 items-center rounded-control px-3 text-sm font-medium text-link hover:underline sm:inline-flex">

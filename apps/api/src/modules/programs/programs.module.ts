@@ -1,6 +1,7 @@
 import { Controller, Get, Injectable, Module, NotFoundException, Param, Query } from '@nestjs/common';
 import {
   EMPTY_PROGRAM_PUBLIC_INFO,
+  featuredImageUrl,
   programPublicInfoSchema,
   type PublicProgram,
   type PublicProgramDetail,
@@ -34,6 +35,7 @@ type ProgramRow = {
   applyUntil: Date | null;
   capacity: number | null;
   publicInfo: unknown;
+  coverFileId?: string | null;
 };
 
 /** Public service of the programs module. */
@@ -46,6 +48,7 @@ export class ProgramsService {
       id: p.id,
       path: p.slug ?? p.id,
       title: p.title,
+      ...(p.coverFileId ? { coverImageUrl: featuredImageUrl(p.coverFileId) } : {}),
       summary: p.summary,
       status: p.status as PublicProgramStatus,
       startsOn: day(p.startsOn),

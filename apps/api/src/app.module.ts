@@ -9,6 +9,7 @@ import { CapabilityGuard } from './modules/access/capability.guard.js';
 import { AuditModule } from './modules/audit/audit.service.js';
 import { ReportingModule } from './modules/reporting/reporting.module.js';
 import { ReportSourcesModule } from './modules/reporting/report-sources.js';
+import { FeaturedImagesModule } from './modules/files/featured-images.module.js';
 import { BrandingModule } from './modules/branding/branding.module.js';
 import { CmsModule } from './modules/cms/cms.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
@@ -44,7 +45,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [CoreModule, AuditModule, ReportSourcesModule, RegistryModule, IdentityModule, AccessModule, BrandingModule, CmsModule, ProgramsModule, FormsModule, AdmissionModule, AccelerationModule, LearningModule, CalendarModule, MentorshipModule, PartnersModule, CrmModule, BackupModule, NotificationsModule, FinanceModule, SupportModule, ReportingModule, CompaniesAdminModule, CompanyWorkspaceModule, ContentAdminModule],
+  imports: [CoreModule, AuditModule, ReportSourcesModule, RegistryModule, IdentityModule, AccessModule, BrandingModule, FeaturedImagesModule, CmsModule, ProgramsModule, FormsModule, AdmissionModule, AccelerationModule, LearningModule, CalendarModule, MentorshipModule, PartnersModule, CrmModule, BackupModule, NotificationsModule, FinanceModule, SupportModule, ReportingModule, CompaniesAdminModule, CompanyWorkspaceModule, ContentAdminModule],
   controllers: [HealthController],
   providers: [
     // Order matters: origin check, then session, then module capability.

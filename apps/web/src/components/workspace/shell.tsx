@@ -1,6 +1,6 @@
 'use client';
 
-import { WORKSPACE_LABEL, type Me, type WorkspaceNavigation } from '@radar/contracts';
+import { WORKSPACE_LABEL, type BrandTokens, type Me, type WorkspaceNavigation } from '@radar/contracts';
 import { cn } from '@radar/ui';
 import { Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -14,7 +14,7 @@ import { UserMenu } from './user-menu';
 interface Props {
   me: Me;
   nav: WorkspaceNavigation;
-  brand: { name: string; tagline: string };
+  brand: { name: string; tagline: string; logo?: BrandTokens['logo'] };
   today: string;
   children: ReactNode;
 }
@@ -30,7 +30,7 @@ export function WorkspaceShell({ me, nav, brand, today, children }: Props) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-[var(--header-h)] items-center justify-between px-5">
-        <Logo name={brand.name} tagline={brand.tagline} />
+        <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} />
         <button type="button" className="grid size-10 place-items-center rounded-control hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(false)} aria-label="بستن منو">
           <X className="size-5" aria-hidden />
         </button>
@@ -76,7 +76,7 @@ export function WorkspaceShell({ me, nav, brand, today, children }: Props) {
             <Menu className="size-5" aria-hidden />
           </button>
           <div className="lg:hidden">
-            <Logo compact />
+            <Logo name={brand.name} logos={brand.logo} compact />
           </div>
           <div className="hidden text-sm text-muted md:block">{today}</div>
           <div className="ms-auto flex items-center gap-2">

@@ -104,6 +104,7 @@ export const programQuerySchema = z.object({
 export type ProgramQuery = z.output<typeof programQuerySchema>;
 
 const generalFields = {
+  coverFileId: z.uuid().nullable().optional(),
   title: text(3, 120, 'نام برنامه'),
   slug: z
     .string()
@@ -230,6 +231,7 @@ export interface ProgramActivity {
 }
 
 export interface AdminProgramDetail extends AdminProgramRow {
+  coverFileId?: string | null;
   summary: string | null;
   description: string | null;
   eligibility: string[];

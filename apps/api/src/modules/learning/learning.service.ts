@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   courseStatus,
+  featuredImageUrl,
   scoreQuiz,
   type LearningSummary,
   type Quiz,
@@ -29,6 +30,7 @@ import { Prisma } from '@radar/db';
 import type { z } from 'zod';
 import type { courseInfoSchema, courseLessonsSchema, libraryResourceSchema } from '@radar/contracts';
 import { PrismaService } from '../../core/prisma.service.js';
+import { validateFeaturedImage } from '../files/featured-images.module.js';
 import { FilesService, LIBRARY_OWNER } from '../files/files.service.js';
 import { UserDirectoryService } from '../identity/user-directory.service.js';
 
@@ -195,6 +197,7 @@ export class LearningService {
     return {
       id: c.id,
       title: c.title,
+      ...(c.coverFileId ? { coverFileId: c.coverFileId } : {}),
       summary: c.summary,
       objectives: (c.objectives as string[]) ?? [],
       status: c.status,
@@ -209,8 +212,9 @@ export class LearningService {
   }
 
   async createCourse(input: Info): Promise<string> {
+    await validateFeaturedImage(this.prisma, input.coverFileId);
     const c = await this.prisma.client.course.create({
-      data: { title: input.title, summary: input.summary, objectives: input.objectives, status: input.status, programs: { create: input.programIds.map((programId) => ({ programId })) } },
+      data: { title: input.title, summary: input.summary, ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}), objectives: input.objectives, status: input.status, programs: { create: input.programIds.map((programId) => ({ programId })) } },
     });
     return c.id;
   }
@@ -219,15 +223,16 @@ export class LearningService {
     const before = await this.prisma.client.course.findUnique({ where: { id }, include: { programs: true } });
     if (!before) throw new NotFoundException('این دوره پیدا نشد.');
     if (input.version !== before.version) throw stale();
+    await validateFeaturedImage(this.prisma, input.coverFileId);
     await this.prisma.client.$transaction(async (tx) => {
-      const n = await tx.course.updateMany({ where: { id, version: before.version }, data: { title: input.title, summary: input.summary, objectives: input.objectives, status: input.status, version: { increment: 1 } } });
+      const n = await tx.course.updateMany({ where: { id, version: before.version }, data: { title: input.title, summary: input.summary, ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}), objectives: input.objectives, status: input.status, version: { increment: 1 } } });
       if (!n.count) throw stale();
       await tx.courseProgram.deleteMany({ where: { courseId: id, programId: { notIn: input.programIds } } });
       await tx.courseProgram.createMany({ data: input.programIds.map((programId) => ({ courseId: id, programId })), skipDuplicates: true });
     });
     return {
-      before: { title: before.title, summary: before.summary, objectives: before.objectives, status: before.status, programIds: before.programs.map((p) => p.programId) },
-      after: { title: input.title, summary: input.summary, objectives: input.objectives, status: input.status, programIds: input.programIds },
+      before: { title: before.title, summary: before.summary, ...(input.coverFileId !== undefined ? { coverFileId: before.coverFileId } : {}), objectives: before.objectives, status: before.status, programIds: before.programs.map((p) => p.programId) },
+      after: { title: input.title, summary: input.summary, ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}), objectives: input.objectives, status: input.status, programIds: input.programIds },
     };
   }
 
@@ -302,10 +307,10 @@ export class LearningService {
   }
 
   /** Shop cards: title, summary, lesson count and minutes of the given courses. */
-  async courseCards(ids: readonly string[]): Promise<{ id: string; title: string; summary: string; status: CourseStatus; lessons: number; minutes: number }[]> {
+  async courseCards(ids: readonly string[]): Promise<{ id: string; title: string; summary: string; status: CourseStatus; lessons: number; minutes: number; coverImageUrl?: string }[]> {
     if (!ids.length) return [];
     const rows = await this.prisma.client.course.findMany({ where: { id: { in: [...ids] } }, include: { lessons: { where: { archivedAt: null }, select: { minutes: true } } }, orderBy: { createdAt: 'asc' } });
-    return rows.map((c) => ({ id: c.id, title: c.title, summary: c.summary, status: c.status, lessons: c.lessons.length, minutes: c.lessons.reduce((s, l) => s + (l.minutes ?? 0), 0) }));
+    return rows.map((c) => ({ id: c.id, title: c.title, summary: c.summary, ...(c.status === 'published' && c.coverFileId ? { coverImageUrl: featuredImageUrl(c.coverFileId) } : {}), status: c.status, lessons: c.lessons.length, minutes: c.lessons.reduce((s, l) => s + (l.minutes ?? 0), 0) }));
   }
 
   async courseStatusOf(id: string): Promise<{ title: string; status: CourseStatus } | null> {
@@ -340,6 +345,7 @@ export class LearningService {
     return {
       id: c.id,
       title: c.title,
+      ...(c.status === 'published' && c.coverFileId ? { coverImageUrl: featuredImageUrl(c.coverFileId) } : {}),
       summary: c.summary,
       lessons: c.lessons.length,
       done: doneCount,
@@ -384,7 +390,7 @@ export class LearningService {
     return {
       state: l.state,
       programTitle: l.programTitle,
-      course: { id: c.id, title: c.title, summary: c.summary, objectives: (c.objectives as string[]) ?? [] },
+      course: { id: c.id, title: c.title, ...(c.status === 'published' && c.coverFileId ? { coverImageUrl: featuredImageUrl(c.coverFileId) } : {}), summary: c.summary, objectives: (c.objectives as string[]) ?? [] },
       lessons: c.lessons.map((x) => {
         const d = done.get(x.id);
         return { id: x.id, title: x.title, minutes: x.minutes, hasVideo: !!x.videoResourceId, resources: x._count.resources, hasQuiz: !!x.quiz, done: d ? { at: d.at.toISOString(), by: names.get(d.userId)?.fullName ?? '—' } : null };

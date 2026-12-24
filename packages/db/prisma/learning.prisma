@@ -33,6 +33,7 @@ model Course {
   id         String       @id @default(uuid()) @db.Uuid
   title      String
   summary    String
+  coverFileId String?      @db.Uuid
   /// string[]
   objectives Json         @default("[]")
   status     CourseStatus @default(draft)
@@ -45,6 +46,7 @@ model Course {
   lessons  Lesson[]
 
   @@index([status])
+  @@index([coverFileId])
   @@map("courses")
 }
 

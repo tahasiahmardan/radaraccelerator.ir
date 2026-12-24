@@ -100,6 +100,7 @@ function ShopCard({ c }: { c: ShopCourse }) {
   return (
     <li>
       <Card className="flex h-full flex-col gap-3 p-5">
+        {c.coverImageUrl ? <img src={c.coverImageUrl} alt="" className="aspect-video w-full rounded-card object-cover" loading="lazy" /> : null}
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-soft text-link"><BookOpen className="size-5" aria-hidden /></span>
           {c.state === 'owned' ? <Badge dot tone="success">خریداری شد</Badge> : c.state === 'included' ? <Badge dot tone="primary">رایگان در برنامه</Badge> : c.state === 'awaiting_payment' ? <Badge dot tone="warning">در انتظار پرداخت</Badge> : null}

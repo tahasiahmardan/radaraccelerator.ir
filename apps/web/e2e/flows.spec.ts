@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import type { BrandSettingsView } from '@radar/contracts';
+import path from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
 import { ACCOUNTS, signIn, TEST_CODE } from './helpers';
 
 test('visitor is sent to login when opening a workspace', async ({ page }) => {
@@ -354,4 +357,323 @@ test('new company can set a password right after OTP and sign in without SMS', a
   await page.locator('#reset-confirm-password').fill('Efgh5678');
   await page.getByRole('button', { name: 'ذخیره رمز جدید' }).click();
   await expect(page.getByRole('status')).toContainText('رمز جدید ذخیره شد');
+});
+
+
+test('OTP cooldown follows the corrected mobile and never marks a rate limit as an invalid code', async ({ page }) => {
+  for (const [path, submit, title] of [
+    ['/register', 'دریافت کد تأیید', 'تأیید شماره‌ی موبایل'],
+    ['/login', 'دریافت کد ورود', 'کد ورود را وارد کنید'],
+    ['/forgot-password', 'دریافت کد تأیید', 'تأیید شماره موبایل'],
+  ]) {
+    const requested: string[] = [];
+    let blocked = true;
+    const endpoint = '**/api/auth/otp/request';
+    await page.route(endpoint, async (route) => {
+      const { mobile } = route.request().postDataJSON() as { mobile: string };
+      requested.push(mobile);
+      if (mobile === '09123456783' && blocked) {
+        blocked = false;
+        await route.fulfill({ status: 429, json: { message: 'لطفاً دوباره تلاش کنید.', retryAfter: 2 } });
+      } else {
+        await route.fulfill({ status: 200, json: { resendAfter: 60 } });
+      }
+    });
+    try {
+      await page.goto(path);
+      if (path === '/register') {
+        await page.getByLabel('نام و نام خانوادگی').fill('کاربر آزمایشی');
+        await page.getByLabel('نام شرکت یا تیم').fill('شرکت آزمایشی');
+      }
+      const mobile = page.getByLabel('شماره‌ی موبایل');
+      const send = page.getByRole('button', { name: submit, exact: true });
+      const back = page.getByRole('button', { name: 'ویرایش شماره' });
+      const heading = page.getByRole('heading', { name: title, exact: true });
+      await mobile.fill('09123456781');
+      await send.click();
+      await expect(heading).toBeVisible();
+      await expect(page.getByText('ارسال دوباره تا')).toBeVisible();
+      await back.click();
+      await mobile.fill('۰۹۱۲۳۴۵۶۷۸۱');
+      await send.click();
+      await expect(heading).toBeVisible();
+      expect(requested).toEqual(['09123456781']);
+      await back.click();
+      await mobile.fill('09123456782');
+      await send.click();
+      await expect(heading).toBeVisible();
+      expect(requested).toEqual(['09123456781', '09123456782']);
+      await back.click();
+      await mobile.fill('09123456783');
+      await send.click();
+      await expect(heading).toBeVisible();
+      await expect(page.getByText(/اگر کد قبلی را دریافت کرده‌اید/)).toBeVisible();
+      await expect(page.locator('#auth-error')).toHaveCount(0);
+      await page.getByRole('button', { name: 'ارسال دوباره‌ی کد' }).click();
+      await expect(page.getByText(/پیامک شد/)).toBeVisible();
+      expect(requested).toEqual(['09123456781', '09123456782', '09123456783', '09123456783']);
+    } finally {
+      await page.unroute(endpoint);
+    }
+  }
+});
+
+test('public header shows login and signup together on small screens', async ({ page }) => {
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const header = page.locator('header').first();
+    const login = header.getByRole('link', { name: 'ورود', exact: true });
+    const register = header.getByRole('link', { name: 'ثبت نام', exact: true });
+    await expect(login).toBeVisible();
+    await expect(register).toBeVisible();
+    for (const link of [login, register]) {
+      const box = await link.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    const a = (await login.boundingBox())!;
+    const b = (await register.boundingBox())!;
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+    expect(Math.min(Math.abs(a.x + a.width - b.x), Math.abs(b.x + b.width - a.x))).toBeLessThanOrEqual(12);
+    if (width < 768) {
+      await header.getByRole('button', { name: 'باز کردن منو' }).click();
+      await expect(page.locator('#site-menu').getByRole('link', { name: 'ورود', exact: true })).toHaveCount(0);
+    }
+  }
+});
+
+const BRAND_ORIGIN = { origin: 'http://localhost:3000' };
+async function brandCall<T>(req: APIRequestContext, method: 'get' | 'put', url: string, data?: unknown): Promise<T> {
+  const res = await req[method](`/api${url}`, { data, headers: BRAND_ORIGIN, timeout: 15_000 });
+  expect(res.status(), `${method} ${url}: ${await res.text()}`).toBeLessThan(300);
+  return await res.json() as T;
+}
+
+test('admin uploads an actual font and it is served to anonymous visitors', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const dir = path.resolve(import.meta.dirname, '../node_modules/@fontsource-variable/vazirmatn/files');
+  const file = readdirSync(dir).find((name) => name.includes('arabic') && name.endsWith('.woff2'));
+  expect(file).toBeDefined();
+  const bytes = readFileSync(path.join(dir, file!));
+  const visitor = await browser.newPage();
+  try {
+    await page.goto('/admin/content/brand');
+    const fontInput = page.locator('#brand-font-file');
+    await expect(fontInput).toBeEnabled({ timeout: 15_000 });
+    await page.getByRole('checkbox', { name: 'قلم متغیر (Variable) با چند وزن در یک فایل' }).check({ timeout: 15_000 });
+    await fontInput.setInputFiles({ name: file!, mimeType: 'font/woff2', buffer: bytes }, { timeout: 15_000 });
+    // Assert that React received the selection rather than waiting on a disabled button.
+    await expect(page.getByText(file!, { exact: true })).toBeVisible();
+    const upload = page.getByRole('button', { name: 'بارگذاری و اعمال قلم' });
+    await expect(upload).toBeEnabled();
+    await upload.click({ timeout: 15_000 });
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await expect(page.locator('#brand-font')).toHaveValue('RadarCustom');
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    expect(current.tokens.fontFamily).toBe('RadarCustom');
+    expect(current.tokens.customFont?.variable).toBe(true);
+    expect(current.tokens.logo).toEqual(before.tokens.logo);
+    const asset = await visitor.request.get('/api/branding/font/' + current.tokens.customFont!.id, { timeout: 20_000 });
+    expect(asset.status()).toBe(200);
+    expect(asset.headers()['content-type']).toContain('font/woff2');
+    expect(await asset.body()).toEqual(bytes);
+    await visitor.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await visitor.evaluate(async () => Promise.race([document.fonts.load('400 16px RadarCustom', 'رادار').then((fonts) => fonts.length), new Promise<number>((_, reject) => setTimeout(() => reject(new Error('Custom font load did not finish in 20 seconds')), 20_000))]))).toBeGreaterThan(0);
+    await expect(visitor.locator('html')).toHaveCSS('font-family', /RadarCustom/);
+    await page.locator('#brand-font').selectOption('Vazirmatn');
+    await page.getByRole('button', { name: 'ذخیره برای همه' }).click();
+    await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+    await visitor.reload({ waitUntil: 'domcontentloaded' });
+    await expect(visitor.locator('html')).not.toHaveCSS('font-family', /RadarCustom/);
+  } finally {
+    await visitor.close();
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    await brandCall(req, 'put', '/admin/content/brand', { brand: { ...before.tokens, fontFamily: 'Vazirmatn' }, expectedUpdatedAt: current.updatedAt });
+  }
+});
+
+test('uploaded official logo slots render in the intended locations', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const slots = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const visitor = await browser.newPage();
+  const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#35BDD1"/></svg>');
+  try {
+    await page.goto('/admin/content/brand');
+    for (const slot of slots) {
+      const field = page.locator('#logo-' + slot);
+      await expect(field).toBeEnabled({ timeout: 15_000 });
+      await field.setInputFiles({ name: slot + '.svg', mimeType: 'image/svg+xml', buffer: bytes });
+      const card = field.locator('xpath=ancestor::li');
+      await card.getByRole('button', { name: /بارگذاری لوگو|جایگزینی لوگو/ }).click();
+      await expect(card.locator('img')).toBeVisible();
+      await expect(card.locator('img')).toHaveJSProperty('complete', true);
+      expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    expect(current.tokens.fontFamily).toBe(before.tokens.fontFamily);
+    const logos = current.tokens.logo;
+    await visitor.setViewportSize({ width: 320, height: 844 });
+    await visitor.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(visitor.locator('header img')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('footer img').first()).toHaveAttribute('src', logos.logotype!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
+    await expect(visitor.locator('header').getByRole('link', { name: 'ورود', exact: true })).toBeVisible();
+    await visitor.setViewportSize({ width: 1280, height: 844 });
+    await visitor.goto('/login');
+    await expect(visitor.locator('aside img')).toHaveAttribute('src', logos.vertical!);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin');
+    await expect(page.locator('header img').first()).toHaveAttribute('src', logos.symbol!);
+  } finally {
+    await visitor.close();
+    for (const slot of slots) {
+      const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+      if (current.tokens.logo[slot] && current.tokens.logo[slot] !== before.tokens.logo[slot]) {
+        const res = await req.delete('/api/admin/content/brand/logo/' + slot + '?' + new URLSearchParams({ expectedUpdatedAt: current.updatedAt ?? 'none' }), { headers: BRAND_ORIGIN });
+        expect(res.status()).toBe(200);
+      }
+    }
+  }
+});
+
+
+
+// One central file store, but unpublished covers and arbitrary file IDs are never public.
+test('featured images upload in the create form and respect publication', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rWQAAAAASUVORK5CYII=', 'base64');
+  const headers = { origin: 'http://localhost:3000', 'content-type': 'application/octet-stream' };
+  try {
+    await page.goto('/');
+    await expect(page.locator('header').getByRole('link', { name: 'پنل کاربری', exact: true })).toBeVisible();
+    const forbidden = await visitor.request.post('/api/admin/featured-images?name=test.png', { data: png, headers });
+    expect([401, 403]).toContain(forbidden.status());
+    const bad = await req.post('/api/admin/featured-images?name=test.png', { data: Buffer.from('not an image'), headers });
+    expect(bad.status()).toBe(400);
+    await page.goto('/admin/programs/new');
+    await page.getByLabel('نام برنامه').fill('[آزمایشی] برنامه با تصویر شاخص');
+    await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
+    await page.getByRole('button', { name: 'ساخت پیش‌نویس و ادامه' }).click();
+    await expect(page).toHaveURL(/\/admin\/programs\/[^/]+\/setup\?step=schedule/);
+    const programId = new URL(page.url()).pathname.split('/')[3]!;
+    const p = await brandCall<{ coverFileId: string; updatedAt: string }>(req, 'get', '/admin/programs/' + programId);
+    expect(p.coverFileId).toBeTruthy();
+    expect((await visitor.request.get('/api/featured-images/' + p.coverFileId)).status()).toBe(404);
+    const image = await req.get('/api/admin/featured-images/' + p.coverFileId);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+    expect(await image.body()).toEqual(png);
+    await page.goto('/admin/programs/' + programId + '/setup?step=general');
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toHaveAttribute('src', '/api/admin/featured-images/' + p.coverFileId);
+    await page.getByRole('button', { name: 'حذف تصویر' }).click();
+    await page.getByRole('button', { name: /ذخیره و ادامه/ }).click();
+    await expect(page).toHaveURL(/step=schedule/);
+    expect((await brandCall<{ coverFileId?: string }>(req, 'get', '/admin/programs/' + programId)).coverFileId).toBeFalsy();
+
+    await page.goto('/admin/programs/library');
+    await page.getByRole('link', { name: 'دوره‌های آموزشی' }).click();
+    await page.getByRole('link', { name: 'دوره‌ی جدید' }).first().click();
+    await page.getByLabel('عنوان دوره').fill('[آزمایشی] دوره با تصویر شاخص');
+    await page.getByLabel('معرفی دوره').fill('معرفی دوره آموزشی آزمایشی');
+    await page.locator('#featured-image').setInputFiles({ name: 'course.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'ساختن دوره' }).click();
+    await expect(page.getByRole('heading', { name: '[آزمایشی] دوره با تصویر شاخص', level: 1 })).toBeVisible();
+    const courseId = new URL(page.url()).pathname.split('/').pop()!;
+    const c = await brandCall<{ coverFileId: string; version: number; title: string; summary: string; objectives: string[]; programIds: string[] }>(req, 'get', '/admin/learning/courses/' + courseId);
+    expect(c.coverFileId).toBeTruthy();
+    expect((await visitor.request.get('/api/featured-images/' + c.coverFileId)).status()).toBe(404);
+    const published = await brandCall<typeof c>(req, 'put', '/admin/learning/courses/' + courseId, { ...c, status: 'published' });
+    const asset = await visitor.request.get('/api/featured-images/' + c.coverFileId);
+    expect(asset.status()).toBe(200);
+    expect(await asset.body()).toEqual(png);
+    await brandCall(req, 'put', '/admin/learning/courses/' + courseId, { ...published, status: 'archived' });
+    expect((await visitor.request.get('/api/featured-images/' + c.coverFileId)).status()).toBe(404);
+
+    const types = await brandCall<{ id: string; key: string | null }[]>(req, 'get', '/admin/calendar/types');
+    const classId = types.find((t) => t.key === 'class')!.id;
+    const meetingId = types.find((t) => t.key && t.key !== 'class')!.id;
+    const coverResponse = await req.post('/api/admin/featured-images?name=class.png', { data: png, headers });
+    expect(coverResponse.ok()).toBeTruthy();
+    const cover = await coverResponse.json() as { id: string };
+    const start = new Date(Date.now() + 30 * 86_400_000);
+    const end = new Date(start.getTime() + 3_600_000);
+    const eventBody = { title: '[آزمایشی] کلاس با تصویر شاخص', typeId: classId, startsAt: start.toISOString(), endsAt: end.toISOString(), acknowledgeConflicts: true, coverFileId: cover.id };
+    const wrongType = await req.post('/api/admin/calendar/events', { data: { ...eventBody, typeId: meetingId }, headers: BRAND_ORIGIN });
+    expect(wrongType.status()).toBe(400);
+    const classResponse = await req.post('/api/admin/calendar/events', { data: eventBody, headers: BRAND_ORIGIN });
+    expect(classResponse.ok(), await classResponse.text()).toBeTruthy();
+    const event = await classResponse.json() as { id: string; version: number; coverFileId: string };
+    expect(event.coverFileId).toBe(cover.id);
+    expect((await visitor.request.get('/api/featured-images/' + cover.id)).status()).toBe(404);
+    const classImage = await req.get('/api/admin/calendar/events/' + event.id + '/cover');
+    expect(classImage.status()).toBe(200);
+    expect(await classImage.body()).toEqual(png);
+    expect([401, 403]).toContain((await visitor.request.get('/api/admin/calendar/events/' + event.id + '/cover')).status());
+  } finally {
+    await visitor.close();
+  }
+});
+
+
+// Content-only editors use their own upload route, and scheduled covers stay private until publication.
+test('news and blog featured images upload directly and follow publication', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rWQAAAAASUVORK5CYII=', 'base64');
+  const headers = { origin: 'http://localhost:3000', 'content-type': 'application/octet-stream' };
+  try {
+    expect([401, 403]).toContain((await visitor.request.post('/api/admin/content/featured-images?name=cover.png', { data: png, headers })).status());
+    const slug = 'cover-test-' + Date.now();
+    await page.goto('/admin/content/news/new');
+    await page.locator('#title').fill('[آزمایشی] خبر تصویردار');
+    await page.locator('#slug').fill(slug);
+    await page.locator('#excerpt').fill('خلاصه خبر برای آزمون تصویر شاخص');
+    await page.locator('#body').fill('متن آزمایشی خبر دارای تصویر شاخص.');
+    await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
+    await page.getByRole('button', { name: 'ساخت مطلب' }).click();
+    await expect(page.getByText('مطلب ساخته شد')).toBeVisible();
+    const id = new URL(page.url()).pathname.split('/').pop()!;
+    const path = '/admin/content/articles/' + id;
+    const a = await brandCall<import('@radar/contracts').AdminArticle>(req, 'get', path);
+    expect(a.coverFileId).toBeTruthy();
+    const coverUrl = '/api/featured-images/' + a.coverFileId;
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    const preview = await req.get('/api/admin/content/featured-images/' + a.coverFileId);
+    expect(preview.status()).toBe(200);
+    expect(await preview.body()).toEqual(png);
+    expect((await req.get('/api/admin/featured-images/' + a.coverFileId)).status()).toBe(404);
+    const scheduled = await brandCall<typeof a>(req, 'put', path, { article: { ...a, type: 'blog', status: 'published', publishedAt: new Date(Date.now() + 86400000).toISOString() }, expectedUpdatedAt: a.updatedAt });
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    await brandCall<typeof a>(req, 'put', path, { article: { ...scheduled, status: 'published', publishedAt: new Date(Date.now() - 60000).toISOString() }, expectedUpdatedAt: scheduled.updatedAt });
+    const asset = await visitor.request.get(coverUrl);
+    expect(asset.status()).toBe(200);
+    expect(await asset.body()).toEqual(png);
+    const publicPage = await visitor.newPage();
+    await publicPage.goto('/news/' + slug);
+    await expect(publicPage.locator('article img')).toHaveAttribute('src', coverUrl);
+    await page.goto('/admin/content/news/' + id);
+    await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toHaveAttribute('src', '/api/admin/content/featured-images/' + a.coverFileId);
+    await page.getByRole('button', { name: 'حذف تصویر' }).click();
+    await page.getByRole('button', { name: 'ذخیره', exact: true }).click();
+    await expect.poll(async () => (await brandCall<typeof a>(req, 'get', path)).coverFileId ?? null).toBeNull();
+    expect((await visitor.request.get(coverUrl)).status()).toBe(404);
+    const cleared = await brandCall<typeof a>(req, 'get', path);
+    await brandCall(req, 'put', path, { article: { ...cleared, status: 'archived' }, expectedUpdatedAt: cleared.updatedAt });
+  } finally {
+    await visitor.close();
+  }
 });

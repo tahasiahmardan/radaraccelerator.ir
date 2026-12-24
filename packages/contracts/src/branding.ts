@@ -1,3 +1,25 @@
+export const BRAND_LOGO_SLOTS = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
+export type BrandLogoSlot = (typeof BRAND_LOGO_SLOTS)[number];
+export const BRAND_LOGO_MAX_MB = 2;
+
+export function brandLogoUrl(id: string): string {
+  return `/api/branding/logo/${id}`;
+}
+
+/** Only server-generated, same-origin brand asset paths may be rendered. */
+export function safeBrandLogoUrl(value: string | null | undefined): string | null {
+  return value && /^\/api\/branding\/logo\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value) ? value : null;
+}
+
+export const CUSTOM_BRAND_FONT = 'RadarCustom' as const;
+export const BRAND_FONT_MAX_MB = 2;
+export const BRAND_FONT_MIMES = ['font/woff2', 'font/woff', 'font/ttf', 'font/otf'] as const;
+export interface BrandFontAsset {
+  id: string;
+  name: string;
+  variable: boolean;
+}
+
 /** Brand tokens editable by Admin (Brand & Appearance settings). Never hardcode these in UI code. */
 export interface BrandTokens {
   primary: string;
@@ -8,6 +30,7 @@ export interface BrandTokens {
   ink: string;
   background: string;
   fontFamily: string;
+  customFont?: BrandFontAsset;
   logo: { horizontal: string | null; vertical: string | null; logotype: string | null; symbol: string | null };
   name: string;
   tagline: string;

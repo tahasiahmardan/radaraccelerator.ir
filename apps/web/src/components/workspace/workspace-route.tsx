@@ -18,7 +18,7 @@ export async function WorkspaceLayout({ ws, children }: { ws: WorkspaceKey; chil
   }
   const [nav, brand] = await Promise.all([getNavigation(ws), getBranding()]);
   return (
-    <WorkspaceShell me={me} nav={nav} brand={{ name: brand?.name ?? 'رادار', tagline: brand?.tagline ?? '' }} today={formatJalaliDate(new Date())}>
+    <WorkspaceShell me={me} nav={nav} brand={{ name: brand?.name ?? 'رادار', tagline: brand?.tagline ?? '', logo: brand?.logo }} today={formatJalaliDate(new Date())}>
       {children}
     </WorkspaceShell>
   );

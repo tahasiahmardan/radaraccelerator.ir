@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PUBLIC_PAGES } from '@/lib/site';
 
 /** Menu sheet for tablet and mobile. Closes on navigation, Escape, or a click outside. */
-export function MobileSiteNav({ signedIn }: { signedIn: boolean }) {
+export function MobileSiteNav() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const root = useRef<HTMLDivElement>(null);
@@ -52,11 +52,6 @@ export function MobileSiteNav({ signedIn }: { signedIn: boolean }) {
                 </li>
               );
             })}
-            {signedIn ? null : (
-              <li className="mt-1 border-t border-border pt-1">
-                <Link href="/login" className="flex h-11 items-center rounded-control px-3 text-[14.5px] font-semibold text-link hover:bg-surface-2">ورود</Link>
-              </li>
-            )}
           </ul>
         </nav>
       ) : null}

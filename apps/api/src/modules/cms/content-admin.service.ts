@@ -16,6 +16,7 @@ import {
   type ArticleInput,
   type ArticleType,
   type BrandInput,
+  type BrandLogoSlot,
   type BrandSettingsView,
   type ContactTopic,
   type ContentBlockDetail,
@@ -36,6 +37,7 @@ import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AccessService } from '../access/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { ARTICLE_IMAGE_PURPOSE, validateFeaturedImage } from '../files/featured-images.module.js';
 import { BrandingService } from '../branding/branding.module.js';
 import { UserDirectoryService } from '../identity/user-directory.service.js';
 import { CmsService } from './cms.service.js';
@@ -139,7 +141,7 @@ export class ContentAdminService {
   async article(id: string): Promise<AdminArticle> {
     const a = await this.prisma.client.article.findUnique({ where: { id } });
     if (!a) throw new NotFoundException('این مطلب پیدا نشد.');
-    return { ...this.articleRow(a), excerpt: a.excerpt, body: a.body, createdAt: a.createdAt.toISOString() };
+    return { ...this.articleRow(a), ...(a.coverFileId ? { coverFileId: a.coverFileId } : {}), excerpt: a.excerpt, body: a.body, createdAt: a.createdAt.toISOString() };
   }
 
   private articleData(input: ArticleInput) {
@@ -148,6 +150,7 @@ export class ContentAdminService {
       title: input.title,
       slug: input.slug,
       excerpt: input.excerpt,
+      ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}),
       body: input.body,
       tags: [...new Set(input.tags)],
       featured: input.featured,
@@ -164,8 +167,9 @@ export class ContentAdminService {
   async createArticle(actor: Actor, input: ArticleInput): Promise<AdminArticle> {
     await this.manage(actor);
     await this.slugFree(input.slug);
+    await validateFeaturedImage(this.prisma, input.coverFileId, ARTICLE_IMAGE_PURPOSE);
     const a = await this.prisma.client.article.create({ data: { ...this.articleData(input), updatedBy: actor.id } });
-    await this.audit.record({ actorId: actor.id, action: 'article.created', entityType: 'article', entityId: a.id, ip: actor.ip, data: { title: a.title, status: a.status } });
+    await this.audit.record({ actorId: actor.id, action: 'article.created', entityType: 'article', entityId: a.id, ip: actor.ip, data: { title: a.title, status: a.status, ...(a.coverFileId ? { coverFileId: a.coverFileId } : {}) } });
     return this.article(a.id);
   }
 
@@ -173,10 +177,11 @@ export class ContentAdminService {
     await this.manage(actor);
     const before = await this.article(id);
     await this.slugFree(input.slug, id);
+    await validateFeaturedImage(this.prisma, input.coverFileId, ARTICLE_IMAGE_PURPOSE);
     const { count } = await this.prisma.client.article.updateMany({ where: { id, updatedAt: new Date(expectedUpdatedAt) }, data: { ...this.articleData(input), updatedBy: actor.id } });
     if (count === 0) throw stale();
     const after = await this.article(id);
-    const changed = (['type', 'title', 'slug', 'excerpt', 'body', 'status', 'publishedAt', 'featured', 'tags'] as const).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+    const changed = (['type', 'title', 'slug', 'excerpt', 'body', 'status', 'publishedAt', 'featured', 'tags', 'coverFileId'] as const).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
     // The body itself is not copied into the log (it can be long); the log says it changed.
     const pick = (a: AdminArticle) => Object.fromEntries(changed.filter((k) => k !== 'body').map((k) => [k, a[k]]));
     await this.audit.record({ actorId: actor.id, action: before.status !== after.status ? `article.${after.status}` : 'article.updated', entityType: 'article', entityId: id, ip: actor.ip, data: { changed, before: pick(before), after: pick(after) } });
@@ -336,6 +341,29 @@ export class ContentAdminService {
     const row = await this.branding.row();
     const people = await this.people([row?.updatedBy]);
     return { tokens: row?.tokens ?? this.branding.fallback(), updatedAt: row?.updatedAt.toISOString() ?? null, updatedBy: row?.updatedBy ? (people.get(row.updatedBy) ?? null) : null };
+  }
+
+  async uploadLogo(actor: Actor, slot: BrandLogoSlot, input: { name: string; body: Buffer }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    const url = await this.branding.uploadLogo(slot, input, actor.id, expectedUpdatedAt);
+    if (!url) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['logo'], slot, url, size: input.body.length } });
+    return this.brand();
+  }
+
+  async removeLogo(actor: Actor, slot: BrandLogoSlot, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    if (!await this.branding.removeLogo(slot, actor.id, expectedUpdatedAt)) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['logo'], slot, removed: true } });
+    return this.brand();
+  }
+
+  async uploadFont(actor: Actor, input: { name: string; body: Buffer; variable: boolean }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+    await this.manage(actor, 'content.brand');
+    const asset = await this.branding.uploadFont(input, actor.id, expectedUpdatedAt);
+    if (!asset) throw stale();
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['fontFamily', 'customFont'], font: asset.name, size: input.body.length } });
+    return this.brand();
   }
 
   async saveBrand(actor: Actor, input: BrandInput, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {

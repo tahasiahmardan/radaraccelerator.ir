@@ -98,7 +98,6 @@ export function AdminDashboard({ name, d }: { name: string; d: AdminDashboardVie
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold md:text-[28px]">سلام، {name}</h1>
-        <p className="mt-1 text-muted">نمای کلی سامانه. هر بخش فقط در صورت داشتن مجوز همان بخش نمایش داده می‌شود.</p>
       </div>
 
       {d.failed.length ? (

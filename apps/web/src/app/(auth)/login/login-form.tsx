@@ -6,7 +6,7 @@ import { Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { CodeStep, useCountdown } from '@/components/auth/code-step';
+import { CodeStep, useCodeRequest } from '@/components/auth/code-step';
 import { FormError, TestCodeHint } from '@/components/auth/form-bits';
 import { PasswordField } from '@/components/auth/password-field';
 import { PasswordSetup } from '@/components/auth/password-setup';
@@ -27,7 +27,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [resendIn, setResendIn] = useCountdown();
+  const cooldown = useCodeRequest();
 
   async function requestCode(e?: FormEvent) {
     e?.preventDefault();
@@ -38,6 +38,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
       return;
     }
     setFieldError(undefined);
+    if (method === 'otp' && cooldown.resume(normalized)) { setMobile(normalized); setStep('code'); return; }
     setBusy(true);
     try {
       if (method === 'password') {
@@ -48,20 +49,21 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
           return;
         }
         setStep('code');
-        setResendIn(r.resendAfter);
+        cooldown.record(`password:${normalized}`, r.resendAfter, true);
         return;
       }
       const r = await api<RequestOtpResult>('/auth/otp/request', { method: 'POST', body: { mobile: normalized } });
       setMobile(normalized);
       setStep('code');
-      setResendIn(r.resendAfter);
+      cooldown.record(normalized, r.resendAfter, true);
     } catch (err) {
       const e2 = err as ClientApiError;
-      setError(e2.message);
-      if (e2.retryAfter && (method === 'otp' || step === 'code')) {
+      if (e2.status === 429 && e2.retryAfter && e2.retryAfter > 0 && (method === 'otp' || step === 'code')) {
         setMobile(normalized);
-        setResendIn(e2.retryAfter);
+        cooldown.record(method === 'otp' ? normalized : `password:${normalized}`, e2.retryAfter, false);
         setStep('code');
+      } else {
+        setError(e2.message);
       }
     } finally {
       setBusy(false);
@@ -77,6 +79,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
         if (!r.ok) throw { message: 'کد را دوباره دریافت کنید.' };
       } else {
         const r = await api<OtpSignInResult>('/auth/otp/verify', { method: 'POST', body: { mobile, code } });
+        cooldown.forget(mobile);
         if (!r.ok) { setProof(r.proof); setPassword(''); setStep('existing-password'); setBusy(false); return; }
       }
       await finish(method === 'otp');
@@ -165,7 +168,8 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
           submitLabel="ورود"
           busy={busy}
           error={error}
-          resendIn={resendIn}
+          resendIn={cooldown.left}
+          sent={cooldown.sent}
           onBack={() => { setStep('mobile'); setError(null); }}
           onResend={() => requestCode()}
           onSubmit={verify}

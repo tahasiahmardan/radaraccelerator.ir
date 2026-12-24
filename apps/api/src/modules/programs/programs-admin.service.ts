@@ -26,6 +26,7 @@ import {
 import { Prisma } from '@radar/db';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AccessService } from '../access/access.service.js';
+import { validateFeaturedImage } from '../files/featured-images.module.js';
 import { AuditService } from '../audit/audit.service.js';
 import { UserDirectoryService } from '../identity/user-directory.service.js';
 
@@ -100,6 +101,7 @@ export class ProgramsAdminService {
     return {
       ...this.row(p, people),
       summary: p.summary,
+      ...(p.coverFileId ? { coverFileId: p.coverFileId } : {}),
       description,
       eligibility,
       priceIrr,
@@ -129,9 +131,10 @@ export class ProgramsAdminService {
 
   // ── writes ───────────────────────────────────────────────────────────────
 
-  async create(actor: Actor, input: { title: string; slug: string | null; summary: string | null; description: string | null; eligibility: string[] }) {
+  async create(actor: Actor, input: { title: string; slug: string | null; summary: string | null; description: string | null; eligibility: string[]; coverFileId?: string | null }) {
     await this.access.require(actor.id, 'programs.manage');
     this.checkSlug(input.slug);
+    await validateFeaturedImage(this.prisma, input.coverFileId);
     let id: string;
     try {
       const created = await this.prisma.client.program.create({
@@ -139,6 +142,7 @@ export class ProgramsAdminService {
           title: input.title,
           slug: input.slug,
           summary: input.summary,
+          ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}),
           publicInfo: { description: input.description, eligibility: input.eligibility },
           // The creator becomes the first responsible admin; it can be changed in the staff step.
           staff: { create: { userId: actor.id, staffRole: 'admin' } },
@@ -149,25 +153,27 @@ export class ProgramsAdminService {
     } catch (e) {
       throw this.mapUnique(e);
     }
-    await this.audit.record({ actorId: actor.id, action: 'program.created', entityType: 'program', entityId: id, ip: actor.ip, data: { title: input.title } });
+    await this.audit.record({ actorId: actor.id, action: 'program.created', entityType: 'program', entityId: id, ip: actor.ip, data: { title: input.title, ...(input.coverFileId ? { coverFileId: input.coverFileId } : {}) } });
     return this.detail(id);
   }
 
-  async updateGeneral(actor: Actor, id: string, input: { title: string; slug: string | null; summary: string | null; description: string | null; eligibility: string[]; expectedUpdatedAt: string }) {
+  async updateGeneral(actor: Actor, id: string, input: { title: string; slug: string | null; summary: string | null; description: string | null; eligibility: string[]; coverFileId?: string | null; expectedUpdatedAt: string }) {
     const before = await this.writable(actor, id);
     this.checkSlug(input.slug);
+    await validateFeaturedImage(this.prisma, input.coverFileId);
     const next = { ...before, title: input.title, slug: input.slug, summary: input.summary };
     await this.guardPublished(next, before.staff, { description: input.description, eligibility: input.eligibility });
     await this.save(id, input.expectedUpdatedAt, {
       title: input.title,
       slug: input.slug,
       summary: input.summary,
+      ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}),
       publicInfo: { description: input.description, eligibility: input.eligibility },
     });
     const info = programPublicInfoSchema.safeParse(before.publicInfo ?? EMPTY_PROGRAM_PUBLIC_INFO);
     await this.record(actor, id, 'program.general_updated', {
-      before: { title: before.title, slug: before.slug, summary: before.summary, ...(info.success ? info.data : {}) },
-      after: { title: input.title, slug: input.slug, summary: input.summary, description: input.description, eligibility: input.eligibility },
+      before: { title: before.title, slug: before.slug, summary: before.summary, ...(input.coverFileId !== undefined ? { coverFileId: before.coverFileId } : {}), ...(info.success ? info.data : {}) },
+      after: { title: input.title, slug: input.slug, summary: input.summary, ...(input.coverFileId !== undefined ? { coverFileId: input.coverFileId } : {}), description: input.description, eligibility: input.eligibility },
     });
     return this.detail(id);
   }

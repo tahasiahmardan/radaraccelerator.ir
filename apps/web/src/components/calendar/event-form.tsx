@@ -6,6 +6,7 @@ import { LoaderCircle, Save, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { JalaliDateField } from '@/components/admin/programs/jalali-date-field';
+import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { toPersianDigits } from '@/lib/format';
 import { addDays, isYmd, partsOf, spanText, today, type CalendarSystem } from './dates';
@@ -96,6 +97,8 @@ export function EventForm({ kind, options, event, cal, defaultDay, me }: { kind:
   const [error, setError] = useState('');
   const [conflicts, setConflicts] = useState<EventConflictView[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cover, setCover] = useState<FeaturedImageSelection>(undefined);
+  const classCover = kind === 'admin' && options.types.some((t) => t.id === d.typeId && t.key === 'class');
   const set = (p: Partial<Draft>) => {
     setD((x) => ({ ...x, ...p }));
     setConflicts(null);
@@ -155,6 +158,7 @@ export function EventForm({ kind, options, event, cal, defaultDay, me }: { kind:
     try {
       const body = {
         title: d.title,
+        ...(classCover ? { coverFileId: await uploadFeaturedImage(cover) } : {}),
         typeId: d.typeId,
         startsAt,
         endsAt,
@@ -214,6 +218,7 @@ export function EventForm({ kind, options, event, cal, defaultDay, me }: { kind:
             {event && !options.types.some((t) => t.id === event.typeId) ? <option value={event.typeId}>{event.type.label} (بایگانی)</option> : null}
           </Select>
         </Field>
+        {classCover ? <FeaturedImageField currentId={event?.coverFileId} selection={cover} onChange={setCover} disabled={busy} /> : null}
         <Field id="ev-day" label={d.multiDay ? 'تاریخ شروع' : 'تاریخ'} required error={errors.day}>
           <DateInput id="ev-day" value={d.day} cal={cal} label="تاریخ" onChange={(v) => set({ day: v, endDay: d.multiDay && d.endDay >= v ? d.endDay : v })} />
         </Field>

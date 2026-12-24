@@ -1,4 +1,5 @@
 import '@fontsource-variable/vazirmatn';
+import { safeBrandLogoUrl } from '@radar/contracts';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -9,9 +10,11 @@ import { cookies } from 'next/headers';
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding();
   const name = brand?.name ?? 'رادار';
+  const symbol = safeBrandLogoUrl(brand?.logo?.symbol);
   return {
     title: { default: `${name} | ${brand?.tagline ?? ''}`, template: `%s | ${name}` },
     description: brand?.tagline,
+    ...(symbol ? { icons: { icon: symbol } } : {}),
   };
 }
 

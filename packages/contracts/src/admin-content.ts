@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { BrandTokens } from './branding.js';
+import { CUSTOM_BRAND_FONT, type BrandTokens } from './branding.js';
 import { href, text } from './content.js';
 import { ARTICLE_TYPES, RESOURCE_KINDS, type ArticleType, type PageBlockKey, type ResourceKind } from './pages.js';
 
@@ -49,6 +49,7 @@ const tags = z.array(z.string().trim().min(1).max(30, 'هر برچسب حداک�
 
 export const articleInputSchema = z
   .object({
+    coverFileId: z.uuid().nullable().optional(),
     type: z.enum(ARTICLE_TYPES),
     title: text(120),
     slug,
@@ -94,6 +95,7 @@ export interface AdminArticlePage {
   counts: Record<ContentStatus | 'scheduled' | 'all', number>;
 }
 export interface AdminArticle extends AdminArticleRow {
+  coverFileId?: string | null;
   excerpt: string;
   body: string;
   createdAt: string;
@@ -220,7 +222,7 @@ export interface AdminMessagePage {
 
 // ── Visual identity (§7.4) ────────────────────────────────────────────────────
 /** Fonts the platform ships (self-hosted, OFL). Others are added with their files, never by name only. */
-export const BRAND_FONTS = ['Vazirmatn'] as const;
+export const BRAND_FONTS = ['Vazirmatn', CUSTOM_BRAND_FONT] as const;
 const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'رنگ را به‌صورت #RRGGBB بنویسید.').transform((v) => v.toUpperCase());
 export const brandInputSchema = z.object({
   name: text(40),

@@ -5,6 +5,22 @@ describe('home content schema', () => {
   it('accepts the default content', () => {
     expect(homeContentSchema.safeParse(DEFAULT_HOME_CONTENT).success).toBe(true);
   });
+  it('keeps old home versions and validates responsive journey images', () => {
+    const home = DEFAULT_HOME_CONTENT;
+    const steps = home.journey.steps;
+    expect(homeContentSchema.parse(home).journey.steps).toEqual(steps);
+    const desktopFileId = 'c5760163-28bd-47ea-be39-2bf23da066ae';
+    const mobileFileId = '56541c38-9107-4f85-87dc-e76061f4e691';
+    const valid = { title: home.journey.title, desktopFileId, alt: 'از ثبت‌نام تا بازار هدف' };
+    const accepts = (journey: unknown) => homeContentSchema.safeParse({ ...home, journey }).success;
+    expect(accepts(valid)).toBe(true);
+    expect(accepts({ ...valid, mobileFileId })).toBe(true);
+    expect(accepts({ ...valid, desktopFileId: null, mobileFileId })).toBe(false);
+    expect(accepts({ ...valid, alt: '   ' })).toBe(false);
+    expect(accepts({ ...valid, desktopFileId: 'https://example.com/file.jpg' })).toBe(false);
+    expect(accepts({ ...valid, desktopFileId: null, mobileFileId: null, alt: null })).toBe(true);
+  });
+
   it('rejects unsafe links', () => {
     for (const href of ['javascript:alert(1)', '//evil.example', 'http://plain.example', ' ']) {
       const c = structuredClone(DEFAULT_HOME_CONTENT);

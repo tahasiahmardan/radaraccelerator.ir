@@ -7,6 +7,7 @@ import {
   PAGE_BLOCKS,
   type ContentBlockDetail,
   type ContentBlockKey,
+  type HomeContent,
   type OfferingIcon,
 } from '@radar/contracts';
 import { Alert, Button, Card, Checkbox, Field, Input, Select, Textarea, cn } from '@radar/ui';
@@ -14,6 +15,7 @@ import { ArrowDown, ArrowUp, ExternalLink, FileText, Globe, GraduationCap, Hands
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { formatNumber, toPersianDigits } from '@/lib/format';
 import { pageEditHref } from './bits';
@@ -160,8 +162,32 @@ function Seo() {
   );
 }
 
-const FORMS: Record<ContentBlockKey, () => ReactNode> = {
-  home: () => (
+type JourneyFiles = Partial<Record<'desktopFileId' | 'mobileFileId', FeaturedImageSelection>>;
+
+function JourneyFields({ files, change }: { files: JourneyFiles; change: (key: keyof JourneyFiles, file: FeaturedImageSelection) => void }) {
+  const { doc, disabled, errors } = useDoc();
+  const current = doc.journey as HomeContent['journey'];
+  const hasDesktop = files.desktopFileId === undefined ? !!current.desktopFileId : !!files.desktopFileId;
+  return (
+    <>
+      <FeaturedImageField id="journey-desktop" label="تصویر اصلی نقشهٔ راه" scope="content"
+        currentId={current.desktopFileId} selection={files.desktopFileId} disabled={disabled}
+        onChange={(file) => change('desktopFileId', file)} />
+      {errors['journey.desktopFileId'] ? <p role="alert" className="text-sm text-danger">{errors['journey.desktopFileId']}</p> : null}
+      {hasDesktop ? (
+        <>
+          <FeaturedImageField id="journey-mobile" label="تصویر موبایل نقشهٔ راه" scope="content"
+            currentId={current.mobileFileId} selection={files.mobileFileId} disabled={disabled}
+            onChange={(file) => change('mobileFileId', file)} />
+          <TextF path={['journey', 'alt']} label="متن جایگزین تصویر" max={600} rows={3} hint="مراحل نقشه را به‌ترتیب بنویسید. این متن برای هر دو تصویر استفاده می‌شود." />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+const FORMS: Record<ContentBlockKey, (journeyFields: ReactNode) => ReactNode> = {
+  home: (journeyFields) => (
     <>
       <Section title="بالای صفحه" description="اولین چیزی که بازدیدکننده می‌بیند.">
         <TextF path={['hero', 'badge']} label="برچسب کوچک بالای عنوان" max={60} nullable hint="خالی بماند، برچسب برنامه‌ی باز نشان داده می‌شود." />
@@ -184,18 +210,11 @@ const FORMS: Record<ContentBlockKey, () => ReactNode> = {
           )}
         </ListF>
       </Section>
-      <Section title="مسیر شرکت">
+      <Section title="نقشهٔ راه" description="بدون تصویر، طرح چهارمرحله‌ای رادار نمایش داده می‌شود. در صورت انتخاب تصویر اصلی، می‌توانید نسخهٔ عمودی همان مسیر را هم برای موبایل بگذارید.">
         <TextF path={['journey', 'title']} label="عنوان بخش" max={60} />
-        <ListF path={['journey', 'steps']} title="مرحله‌ها" itemLabel="مرحله" min={2} max={6} make={() => ({ title: '', text: '' })}>
-          {(p) => (
-            <>
-              <TextF path={[...p, 'title']} label="عنوان" max={50} />
-              <TextF path={[...p, 'text']} label="متن" max={180} rows={2} />
-            </>
-          )}
-        </ListF>
+        {journeyFields}
       </Section>
-      <Section title="برنامه‌ها و سؤالات" description="کارت برنامه‌ها و سؤالات از بخش‌های خودشان خوانده می‌شوند؛ این‌جا فقط عنوان‌ها.">
+      <Section title="برنامه‌ها و سؤالات" description="کارت‌های برنامه‌ها فعلاً در صفحهٔ اصلی نمایش داده نمی‌شوند. تنظیمات برای نمایش دوباره محفوظ‌اند.">
         <TextF path={['programs', 'title']} label="عنوان بخش برنامه‌ها" max={60} />
         <TextF path={['programs', 'empty']} label="متن وقتی برنامه‌ی بازی نیست" max={160} rows={2} />
         <TextF path={['faq', 'title']} label="عنوان بخش سؤالات" max={60} />
@@ -288,7 +307,8 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const dirty = useMemo(() => JSON.stringify(doc) !== JSON.stringify(initial), [doc, initial]);
+  const [images, setImages] = useState<JourneyFiles>({});
+  const dirty = useMemo(() => images.desktopFileId !== undefined || images.mobileFileId !== undefined || JSON.stringify(doc) !== JSON.stringify(initial), [doc, initial, images]);
   const meta = CONTENT_BLOCK_META[block.key];
 
   useEffect(() => {
@@ -303,8 +323,26 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
     setSaved(null);
   };
 
+  function changeImage(key: keyof JourneyFiles, file: FeaturedImageSelection) {
+    setSaved(null);
+    if (key === 'desktopFileId' && file === null) {
+      // Removing the base artwork also removes its mobile override from the next version.
+      setImages({ desktopFileId: null, mobileFileId: null });
+      setDoc((d) => setIn(d, ['journey'], { ...(d.journey as HomeContent['journey']), desktopFileId: null, mobileFileId: null, alt: null }));
+    } else {
+      setImages((previous) => ({ ...previous, [key]: file }));
+    }
+  }
+
   async function save() {
+    if (busy || !canManage) return;
     setError(null);
+    if (images.desktopFileId && !(doc.journey as HomeContent['journey']).alt?.trim()) {
+      setErrors({ 'journey.alt': 'مراحل تصویر را برای کاربرانی که آن را نمی‌بینند بنویسید.' });
+      setError('متن جایگزین نقشهٔ راه را تکمیل کنید.');
+      document.getElementById(pid(['journey', 'alt']))?.focus();
+      return;
+    }
     const parsed = SCHEMAS[block.key].safeParse(doc);
     if (!parsed.success) {
       const e: Record<string, string> = {};
@@ -317,7 +355,14 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
     setErrors({});
     setBusy(true);
     try {
-      const res = await api<{ version: number }>(`/content/${block.key}`, { method: 'PUT', body: { content: parsed.data, expectedVersion: block.version } });
+      const content = parsed.data;
+      if (block.key === 'home' && 'journey' in content) {
+        for (const key of ['desktopFileId', 'mobileFileId'] as const) {
+          const id = await uploadFeaturedImage(images[key], 'content');
+          if (id !== undefined) content.journey[key] = id;
+        }
+      }
+      const res = await api<{ version: number }>(`/content/${block.key}`, { method: 'PUT', body: { content, expectedVersion: block.version } });
       setSaved(res.version);
       router.replace(pageEditHref(block.key), { scroll: false });
       router.refresh();
@@ -330,7 +375,7 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
   }
 
   return (
-    <Ctx.Provider value={{ doc, set, errors, disabled: !canManage }}>
+    <Ctx.Provider value={{ doc, set, errors, disabled: !canManage || busy }}>
       <form
         noValidate
         onSubmit={(e) => {
@@ -346,7 +391,7 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
           </Alert>
         ) : null}
         {!canManage ? <Alert tone="info" title="فقط دیدن">اجازه‌ی ویرایش محتوای سایت را ندارید.</Alert> : null}
-        {FORMS[block.key]()}
+        {FORMS[block.key](<JourneyFields files={images} change={changeImage} />)}
         {canManage ? (
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-card md:border md:px-5">
             <div className={cn('min-w-0 text-sm', error ? 'text-danger' : 'text-muted')} role="status" aria-live="polite">

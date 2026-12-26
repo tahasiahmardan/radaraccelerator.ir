@@ -2,7 +2,6 @@
 
 import { WORKSPACE_BASE_PATH, normalizeMobile, type Me, type RequestOtpResult, type PasswordStatus, type OtpSignInResult, type PasswordSignInResult } from '@radar/contracts';
 import { Button } from '@radar/ui';
-import { Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -118,8 +117,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
 
   if (step === 'existing-password') return (
     <form onSubmit={verifyExistingPassword} noValidate>
-      <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><Smartphone className="size-6" aria-hidden /></span>
-      <h1 className="mt-6 text-[26px] font-bold">رمز عبور خود را وارد کنید</h1>
+      <h1 className="text-[26px] font-bold">رمز عبور خود را وارد کنید</h1>
       <p className="mt-2 leading-7 text-muted">شماره موبایل تأیید شد. برای ورود امن، رمز فعلی حساب را وارد کنید.</p>
       <div className="mt-6"><PasswordField id="login-password" label="رمز عبور" value={password} onChange={setPassword} current disabled={busy} /></div>
       <FormError message={error} />
@@ -129,17 +127,14 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
   );
 
   if (step === 'setup' && setup) {
-    return <PasswordSetup status={setup} onDone={() => go(destination)} onSkip={() => go(destination)} />;
+    return <PasswordSetup showIcon={false} status={setup} onDone={() => go(destination)} onSkip={() => go(destination)} />;
   }
 
   return (
     <>
       {step === 'mobile' ? (
         <form onSubmit={requestCode} noValidate>
-          <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link">
-            <Smartphone className="size-6" aria-hidden />
-          </span>
-          <h1 className="mt-6 text-[26px] font-bold">ورود به رادار</h1>
+          <h1 className="text-[26px] font-bold">ورود به رادار</h1>
           <p className="mt-2 leading-7 text-muted">روش ورود خود را انتخاب کنید و شماره‌ی موبایل حساب را وارد کنید.</p>
           <div className="mt-6 grid grid-cols-2 gap-2">
             <Button type="button" variant={method === 'otp' ? 'primary' : 'secondary'} disabled={busy} aria-pressed={method === 'otp'} onClick={() => { setMethod('otp'); setError(null); setPassword(''); }}>کد پیامکی</Button>

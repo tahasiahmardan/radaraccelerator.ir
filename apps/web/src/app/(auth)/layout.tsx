@@ -1,12 +1,13 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import ship from '@/assets/auth-container-ship.webp';
 import { Logo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { getBranding } from '@/lib/server-api';
 
 /**
- * Sign-in, sign-up and recovery (design approved in checkpoint 1.3): a primary brand panel on large
+ * Sign-in, sign-up and recovery: a photographic brand panel on large
  * screens, and the form column with a way back to the site on every size.
  */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
@@ -17,17 +18,27 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
   const theme = saved === 'light' || saved === 'dark' ? saved : 'system';
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-primary p-12 text-black lg:flex lg:flex-col" aria-label={`درباره‌ی ${name}`}>
-        <Link href="/" className="relative w-fit [&_.text-muted]:text-black/70 [&_.text-text-strong]:text-black [&_span.border-dashed]:border-black/40 [&_span.border-dashed]:text-black/60">
-          <Logo name={name} tagline={tagline} logos={brand?.logo} variant="vertical" />
+      <aside
+        className="relative hidden overflow-hidden bg-ink-block bg-cover bg-center p-12 text-on-ink lg:flex lg:flex-col"
+        style={{
+          backgroundImage: [
+            'linear-gradient(to bottom, rgb(5 16 26 / 65%) 148px, transparent 260px)',
+            'linear-gradient(to top, rgb(5 16 26 / 94%), rgb(5 16 26 / 74%) 280px, transparent max(42%, 360px))',
+            `url(${ship.src})`,
+          ].join(', '),
+        }}
+        aria-label={`درباره‌ی ${name}`}
+      >
+        <Link href="/" className="relative w-fit">
+          <Logo name={name} tagline={tagline} logos={brand?.logo} variant="vertical" onInk forceDark />
         </Link>
         <div className="relative mt-auto">
-          <p className="text-[40px] font-black leading-tight text-black">
+          <p className="text-[40px] font-black leading-tight">
             یک حساب،
             <br />
             کل مسیر صادرات
           </p>
-          <p className="mt-4 max-w-[40ch] leading-8 text-black/75">
+          <p className="mt-4 max-w-[40ch] leading-8">
             از ثبت‌نام تا پایان برنامه در همین فضای کاری می‌مانید؛ بعد از پذیرش، حساب جدید لازم نیست.
           </p>
         </div>

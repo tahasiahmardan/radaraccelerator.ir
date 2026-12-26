@@ -2,7 +2,8 @@ import { brandLogoPair, type BrandLogoVariant, type BrandTokens } from '@radar/c
 import { cn } from '@radar/ui';
 
 /** CSS follows the root theme before hydration, including changes to the system preference. */
-function LogoImage({ pair, alt, className }: { pair: NonNullable<ReturnType<typeof brandLogoPair>>; alt: string; className: string }) {
+function LogoImage({ pair, alt, className, forceDark }: { forceDark: boolean; pair: NonNullable<ReturnType<typeof brandLogoPair>>; alt: string; className: string }) {
+  if (forceDark) return <img src={pair.dark} alt={alt} className={className} />;
   if (pair.light === pair.dark) return <img src={pair.light} alt={alt} className={className} />;
   return (
     <>
@@ -13,15 +14,15 @@ function LogoImage({ pair, alt, className }: { pair: NonNullable<ReturnType<type
 }
 
 /** The official brand files are displayed without cropping or recolouring. A missing slot falls back to the symbol and live text. */
-export function Logo({ name = 'رادار', tagline, compact = false, onInk = false, className, logos, variant = 'horizontal' }: {
-  name?: string; tagline?: string; compact?: boolean; onInk?: boolean; className?: string;
+export function Logo({ name = 'رادار', tagline, compact = false, onInk = false, forceDark = false, className, logos, variant = 'horizontal' }: {
+  name?: string; tagline?: string; compact?: boolean; onInk?: boolean; forceDark?: boolean; className?: string;
   logos?: BrandTokens['logo']; variant?: BrandLogoVariant;
 }) {
   const horizontal = brandLogoPair(logos, 'horizontal');
   const symbol = brandLogoPair(logos, 'symbol') ?? (compact ? horizontal : null);
   const full = !compact && variant !== 'symbol' ? brandLogoPair(logos, variant) ?? horizontal : null;
   if (full) return (
-    <LogoImage pair={full} alt={name} className={cn(
+    <LogoImage forceDark={forceDark} pair={full} alt={name} className={cn(
       'block w-auto shrink-0 object-contain',
       variant === 'vertical' ? 'h-[100px] max-w-[225px]' : variant === 'logotype' ? 'h-[60px] max-w-[250px]' : 'h-[50px] max-w-[130px] sm:max-w-[220px]',
       className,
@@ -30,7 +31,7 @@ export function Logo({ name = 'رادار', tagline, compact = false, onInk = fa
 
   return (
     <span className={cn('inline-flex max-w-full items-center gap-2.5', className)}>
-      {symbol ? <LogoImage pair={symbol} alt={compact ? name : ''} className="size-[45px] shrink-0 object-contain" /> :
+      {symbol ? <LogoImage forceDark={forceDark} pair={symbol} alt={compact ? name : ''} className="size-[45px] shrink-0 object-contain" /> :
         <span
           className={cn('grid size-[45px] shrink-0 place-items-center rounded-[10px] border border-dashed text-[9px] leading-none', onInk ? 'border-on-ink/30 text-on-ink/60' : 'border-border-strong text-muted')}
           title="جای لوگو (فایل رسمی هنوز دریافت نشده)"

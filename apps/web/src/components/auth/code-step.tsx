@@ -2,7 +2,7 @@
 
 import { OTP_LENGTH } from '@radar/contracts';
 import { Button } from '@radar/ui';
-import { ArrowRight, MessageSquareText } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toPersianDigits } from '@/lib/format';
 import { FormError } from './form-bits';
@@ -101,10 +101,7 @@ export function CodeStep({
 
   return (
     <form onSubmit={submit} noValidate>
-      <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link">
-        <MessageSquareText className="size-6" aria-hidden />
-      </span>
-      <h1 className="mt-6 text-[26px] font-bold">{title}</h1>
+      <h1 className="text-[26px] font-bold">{title}</h1>
       <p className="mt-2 leading-7 text-muted">
         {sent ? <>کد {toPersianDigits(String(OTP_LENGTH))} رقمی به{' '}
           <span dir="ltr" className="font-semibold text-text-strong">{toPersianDigits(mobile)}</span> پیامک شد.</> :

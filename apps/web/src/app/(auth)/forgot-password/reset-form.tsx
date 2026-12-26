@@ -2,7 +2,6 @@
 
 import { newPasswordSchema, normalizeMobile, type RequestOtpResult } from '@radar/contracts';
 import { Button, buttonVariants, cn } from '@radar/ui';
-import { KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { CodeStep, useCodeRequest } from '@/components/auth/code-step';
@@ -63,8 +62,7 @@ export function ResetForm() {
     <div>
       {step === 'code' ? <CodeStep mobile={mobile} title="تأیید شماره موبایل" submitLabel="تأیید کد و ادامه" busy={busy} error={error} resendIn={cooldown.left} sent={cooldown.sent}
         onBack={() => { setStep('mobile'); setError(null); }} onResend={() => void request()} onSubmit={verify} /> : <>
-        <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span>
-        <h1 className="mt-6 text-[26px] font-bold">{step === 'password' ? 'تعیین رمز عبور جدید' : 'بازیابی دسترسی'}</h1>
+        <h1 className="text-[26px] font-bold">{step === 'password' ? 'تعیین رمز عبور جدید' : 'بازیابی دسترسی'}</h1>
         {step === 'done' ? <p role="status" className="mt-4 leading-7 text-text-strong">رمز جدید ذخیره شد؛ برای ورود دوباره از آن استفاده کنید.</p> :
           <form onSubmit={step === 'mobile' ? request : reset} noValidate>
             <p className="mt-2 leading-7 text-muted">{step === 'mobile' ? 'برای بازیابی رمز، شماره‌ی موبایل حساب خود را تأیید کنید.' : 'شماره موبایل تأیید شد. رمز عبور جدیدی با حداقل ۸ نویسه انتخاب کنید.'}</p>

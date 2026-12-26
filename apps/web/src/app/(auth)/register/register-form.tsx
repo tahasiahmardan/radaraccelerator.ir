@@ -8,7 +8,7 @@ import {
   type RequestOtpResult,
 } from '@radar/contracts';
 import { Button, Field, Input, buttonVariants, cn } from '@radar/ui';
-import { BadgeCheck, Building2, Rocket, UserRoundCheck } from 'lucide-react';
+import { BadgeCheck, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -106,16 +106,13 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
 
   if (step === 'setup' && setup) {
     const go = () => { router.replace(COMPANY_HOME); router.refresh(); };
-    return <PasswordSetup status={setup} onDone={go} onSkip={go} />;
+    return <PasswordSetup showIcon={false} status={setup} onDone={go} onSkip={go} />;
   }
 
   if (step === 'existing') {
     return (
       <div>
-        <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link">
-          <UserRoundCheck className="size-6" aria-hidden />
-        </span>
-        <h1 className="mt-6 text-[26px] font-bold">این شماره از قبل حساب دارد</h1>
+        <h1 className="text-[26px] font-bold">این شماره از قبل حساب دارد</h1>
         <p className="mt-2 leading-7 text-muted">
           با همین شماره وارد حساب قبلی خود شدید. اطلاعاتی که در این فرم نوشتید ذخیره نشد و حساب قبلی بدون تغییر ماند.
         </p>
@@ -130,11 +127,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
     <>
       {step === 'details' ? (
         <form onSubmit={submitDetails} noValidate>
-          <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link">
-            <Rocket className="size-6" aria-hidden />
-          </span>
-          <p className="mt-6 text-sm font-medium text-muted">مرحله‌ی ۱ از ۲</p>
-          <h1 className="mt-1 text-[26px] font-bold">ثبت نام</h1>
+          <h1 className="text-[26px] font-bold">ثبت نام</h1>
           <p className="mt-2 leading-7 text-muted">
             با ساخت حساب، فضای کاری شرکت شما باز می‌شود و از همان‌جا برای برنامه‌های رادار درخواست می‌دهید.
           </p>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ChevronField } from '@radar/ui';
 import { Logo } from '@/components/logo';
 import { reviewEnabled } from '@/components/review/enabled';
 import { Buttons, Charts, Colors, Data, Feedback, Forms, Phases, Section, States, StatusAndBadges, TabsDemo, Typography } from '@/components/review/ds/sections';
@@ -27,7 +26,6 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
   return (
     <div data-theme={theme === 'dark' ? 'dark' : 'light'} className="min-h-dvh bg-bg text-text">
       <header className="relative overflow-hidden bg-primary text-black">
-        <ChevronField className="pointer-events-none absolute -start-16 -top-10 w-[560px] text-black opacity-20" />
         <div className="relative mx-auto max-w-[1200px] px-5 py-12 md:px-8 md:py-16">
           <span className="[&_.text-muted]:text-black/70 [&_.text-text-strong]:text-black [&_span.border-dashed]:border-black/40">
             <Logo name="رادار" tagline="شتابدهنده آنلاین اتاق بازرگانی اصفهان" />

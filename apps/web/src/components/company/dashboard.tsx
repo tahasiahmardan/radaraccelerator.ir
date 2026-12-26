@@ -1,5 +1,5 @@
 import { LIFECYCLE_POSITION_LABEL, MEMBER_ROLE_LABELS, type CompanyDashboard } from '@radar/contracts';
-import { Avatar, Badge, buttonVariants, Card, ChevronField, ChevronSteps, ProgressBar, StatePanel, StatTile, cn } from '@radar/ui';
+import { Avatar, Badge, buttonVariants, Card, ChevronSteps, ProgressBar, StatePanel, StatTile, cn } from '@radar/ui';
 import { ArrowLeft, BookOpen, Building2, CalendarRange, Check, CircleDashed, GraduationCap, History, ListChecks, Users } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -35,7 +35,6 @@ export function CompanyDashboardView({ d, now = new Date(), upcoming }: { d: Com
 function Hero({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
   return (
     <section className="relative overflow-hidden rounded-hero border border-transparent bg-ink-block p-6 text-white dark:border-border-strong md:p-8">
-      <ChevronField className="pointer-events-none absolute -end-10 -top-10 w-[420px] text-primary opacity-35" />
       <div className="relative">
         <div className="text-sm text-white/70">{eyebrow}</div>
         <h2 className="mt-1 text-2xl font-black text-white md:text-[30px]">{title}</h2>

@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Download, Filter, ImageUp, MoreHorizontal, Plus, Search, ShieldCheck, Undo2 } from 'lucide-react';
-import { Alert, Avatar, Badge, Button, Card, ChevronField, ChevronSteps, cn, Field, Input, Select, Switch, Table, TBody, TD, TH, THead, TR } from '@radar/ui';
+import { Alert, Avatar, Badge, Button, Card, ChevronSteps, cn, Field, Input, Select, Switch, Table, TBody, TD, TH, THead, TR } from '@radar/ui';
 import { SampleNote, WorkspaceShell, type Go } from './shells';
 
 export function AdminUsersScreen({ go }: { go: Go }) {
@@ -186,7 +186,6 @@ export function BrandSettingsScreen({ go }: { go: Go }) {
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-border px-5 py-3"><span className="text-sm font-semibold">پیش‌نمایش زنده</span><SampleNote /></div>
             <div className="relative overflow-hidden bg-primary p-6 text-black">
-              <ChevronField className="pointer-events-none absolute -start-10 -top-6 w-[300px] text-black opacity-20" />
               <div className="relative">
                 <div className="text-[22px] font-black text-black">صادرات را جدی شروع کنید</div>
                 <span className="mt-4 inline-flex h-10 items-center rounded-control bg-black px-4 text-sm font-semibold text-white">شروع درخواست</span>

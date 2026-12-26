@@ -1,5 +1,5 @@
 import type { HomeContent, PublicProgram } from '@radar/contracts';
-import { buttonVariants, Card, ChevronField, ChevronMark, cn } from '@radar/ui';
+import { buttonVariants, Card, ChevronMark, cn } from '@radar/ui';
 import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -53,7 +53,6 @@ function Hero({ content, open }: { content: HomeContent; open: PublicProgram | n
   return (
     <section aria-labelledby="hero-title" className="px-3 pt-3 md:px-5 md:pt-5">
       <div className="relative mx-auto max-w-[1360px] overflow-hidden rounded-hero bg-primary text-black">
-        <ChevronField className="pointer-events-none absolute -start-10 -top-6 w-[620px] text-black opacity-20" rows={8} cols={10} />
         <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-5 py-14 md:px-8 md:py-24 lg:grid-cols-[1.25fr_1fr]">
           <div className="min-w-0">
             {badge ? (

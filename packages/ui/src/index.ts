@@ -7,7 +7,7 @@ export { Alert, type AlertProps } from './alert';
 export { StatePanel, Skeleton, type StateProps } from './states';
 export { Table, THead, TBody, TR, TH, TD } from './table';
 export { ProgressBar, ChevronSteps, PhaseBar, type StepState } from './progress';
-export { ChevronField, ChevronMark } from './motifs';
+export { ChevronMark } from './motifs';
 export { StatTile, Avatar } from './stat';
 export { Tabs, type TabItem } from './tabs';
 export { Dialog } from './dialog';

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Bell, Menu, Search } from 'lucide-react';
-import { Avatar, Badge, Button, ChevronField, cn } from '@radar/ui';
+import { Avatar, Badge, Button, cn } from '@radar/ui';
 import { Logo } from '@/components/logo';
 import { NavIconView } from '@/components/icons';
 import { PUBLIC_NAV, WORKSPACE_NAV, type ScreenKey } from './nav';
@@ -38,7 +38,6 @@ export function PublicShell({ go, children }: { go: Go; children: ReactNode }) {
       {children}
       <footer className="mt-20 bg-ink-block text-white/75">
         <div className="relative mx-auto grid max-w-[1200px] gap-10 overflow-hidden px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
-          <ChevronField className="pointer-events-none absolute -end-20 bottom-0 w-[420px] text-primary opacity-25" />
           <div className="relative">
             <span className="[&_.text-muted]:text-white/60 [&_.text-text-strong]:text-white [&_span.border-dashed]:border-white/30"><Logo name="رادار" tagline="شتابدهنده آنلاین اتاق بازرگانی اصفهان" /></span>
             <p className="mt-4 max-w-[40ch] text-sm leading-7">[جای‌گذار] معرفی کوتاه رادار از بخش محتوا.</p>

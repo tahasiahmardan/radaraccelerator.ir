@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Check, CircleAlert, Clock, CloudCheck, FileText, Paperclip, Plus, Upload } from 'lucide-react';
 import {
-  Alert, Badge, Button, buttonVariants, Card, Checkbox, ChevronField, ChevronMark, ChevronSteps, cn, Field, Input, ProgressBar, Radio,
+  Alert, Badge, Button, buttonVariants, Card, Checkbox, ChevronMark, ChevronSteps, cn, Field, Input, ProgressBar, Radio,
   Select, StatePanel, StatTile, Table, TBody, TD, TH, THead, TR, Tabs, Textarea,
 } from '@radar/ui';
 import { SampleNote, WorkspaceShell, type Go } from './shells';
@@ -19,7 +19,6 @@ export function CompanyDashboardScreen({ go }: { go: Go }) {
     <WorkspaceShell go={go} workspace="company" current="company-dashboard" title="سلام، خوش آمدید" subtitle="شرکت نمونه · برنامه‌ی شتاب‌دهی نمونه ۱ · شرکت‌کننده‌ی فعال">
       <div className="space-y-6">
         <div className="relative overflow-hidden rounded-hero border border-transparent bg-ink-block p-6 text-white dark:border-border-strong md:p-8">
-          <ChevronField className="pointer-events-none absolute -end-10 -top-10 w-[420px] text-primary opacity-35" />
           <div className="relative">
             <div className="text-sm text-white/70">فاز ۲ از ۴</div>
             <div className="mt-1 text-2xl font-black text-white md:text-[30px]">شناخت بازار هدف</div>

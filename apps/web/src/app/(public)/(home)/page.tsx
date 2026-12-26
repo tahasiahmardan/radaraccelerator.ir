@@ -24,6 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Keep the cards available for a future launch. The hero still uses the open program badge.
+const SHOW_HOME_PROGRAMS = false;
+
 /** Real home page (checkpoint 2.1). Copy comes from the CMS block "home", programs from the programs module. */
 export default async function HomePage() {
   const [{ content, faq }, programs, brand] = await Promise.all([getHomeContent(), getPublicPrograms(), getBranding()]);
@@ -33,13 +36,15 @@ export default async function HomePage() {
       <StructuredData name={brand?.name ?? 'رادار'} tagline={brand?.tagline ?? null} />
       <Hero content={content} open={open} />
       <Offerings content={content} />
-      <section aria-labelledby="programs-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="programs-title" className="text-[26px] font-black md:text-[34px]">{content.programs.title}</h2>
-          <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
-        </div>
-        <div className="mt-8"><ProgramCards programs={programs} emptyText={content.programs.empty} /></div>
-      </section>
+      {SHOW_HOME_PROGRAMS && (
+        <section aria-labelledby="programs-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 id="programs-title" className="text-[26px] font-black md:text-[34px]">{content.programs.title}</h2>
+            <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
+          </div>
+          <div className="mt-8"><ProgramCards programs={programs} emptyText={content.programs.empty} /></div>
+        </section>
+      )}
       {faq.length ? <Faq content={content} faq={faq} /> : null}
       <Closing content={content} />
     </>

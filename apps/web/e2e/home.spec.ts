@@ -19,7 +19,7 @@ test('home screenshots', async ({ page, context }) => {
       await page.goto('/');
       // Wait past the streamed loading skeleton.
       await page.locator('#hero-title').waitFor();
-      await page.locator('#programs-title').waitFor();
+      await expect(page.locator('#programs-title')).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `home ${vp.name} has horizontal overflow`).toBeLessThanOrEqual(0);

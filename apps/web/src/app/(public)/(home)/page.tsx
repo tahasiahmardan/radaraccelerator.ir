@@ -131,7 +131,7 @@ function Faq({ content, faq }: { content: HomeContent; faq: { id: string; questi
 }
 
 function Closing({ content }: { content: HomeContent }) {
-  return <CtaBand id="closing-title" title={content.closing.title} text={content.closing.text} cta={content.closing.cta} />;
+  return <CtaBand variant="home" id="closing-title" title={content.closing.title} text={content.closing.text} cta={content.closing.cta} />;
 }
 
 /** Only facts we actually have (brand name and tagline from brand settings); no invented addresses or numbers. */

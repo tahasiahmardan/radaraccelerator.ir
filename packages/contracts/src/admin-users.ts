@@ -43,6 +43,9 @@ export const createUserSchema = z.object({
   mobile: mobileSchema,
   email: emailSchema.optional().default(null),
   roles: z.array(z.enum(ASSIGNABLE_ROLES)).min(1, 'دست‌کم یک نقش انتخاب کنید.').max(ASSIGNABLE_ROLES.length),
+  adminMfaEnabled: z.boolean().optional(),
+}).refine(v => v.adminMfaEnabled === undefined || v.roles.some(r => PRIVILEGED_ROLES.includes(r)), {
+  path: ['roles'], message: 'تنظیم ورود دومرحله‌ای فقط برای مدیران است.',
 });
 export type CreateUserInput = z.input<typeof createUserSchema>;
 

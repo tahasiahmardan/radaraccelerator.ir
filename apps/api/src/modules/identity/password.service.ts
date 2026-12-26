@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
-import type { PasswordStatus } from '@radar/contracts';
+import type { AdminMfaResult, InternalOtpPurpose, PasswordStatus } from '@radar/contracts';
+import { PRIVILEGED_ROLES } from '@radar/contracts';
 import { Prisma } from '@radar/db';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AccessService } from '../access/access.service.js';
@@ -112,6 +113,42 @@ export class PasswordService {
     return { hasPassword: !!user.password, requiresMfa, canEnroll: recentOtp };
   }
 
+  /** No target ID from the caller. Require both factors again, even for an MFA session. */
+  async changeAdminMfa(userId: string, sessionId: string, input: { enabled: boolean; currentPassword: string; code?: string }, ip: string | null): Promise<AdminMfaResult> {
+    const { user, session, requiresMfa } = await this.state(userId, sessionId);
+    if (!user.password || !(await this.access.isAdministrator(userId)) || (requiresMfa && session.authMethod !== 'mfa')) {
+      throw new UnauthorizedException(BAD);
+    }
+    if (requiresMfa === input.enabled) throw new ConflictException('وضعیت ورود تغییر کرده است. صفحه را تازه کنید.');
+    await this.limit(user.mobile, ip);
+    const hash = user.password.hash;
+    if (!(await verifyPassword(input.currentPassword, hash))) throw new UnauthorizedException(BAD);
+
+    // A login code, a code from another session, or one for the opposite action cannot be used here.
+    const purpose: InternalOtpPurpose = `admin_mfa_${input.enabled ? 'enable' : 'disable'}:${sessionId}`;
+    if (!input.code) return { ok: false, ...(await this.otp.request(user.mobile, ip, purpose)) };
+    if (!(await this.otp.verify(user.mobile, input.code, purpose))) throw new UnauthorizedException(BAD);
+
+    await this.prisma.client.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: {
+          id: userId, status: 'active', adminMfaEnabled: !input.enabled,
+          roles: { some: { role: { in: [...PRIVILEGED_ROLES] } } },
+          password: { is: { hash } },
+        },
+        data: { adminMfaEnabled: input.enabled },
+      });
+      if (updated.count !== 1) throw new ConflictException('اطلاعات حساب تغییر کرده است. دوباره وارد شوید.');
+      const valid = await tx.session.updateMany({
+        where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } },
+        data: { authMethod: 'mfa' },
+      });
+      if (valid.count !== 1) throw new UnauthorizedException(BAD);
+      await tx.session.updateMany({ where: { userId, id: { not: sessionId }, revokedAt: null }, data: { revokedAt: new Date() } });
+    });
+    return { ok: true };
+  }
+
   async requestSetupCode(userId: string, sessionId: string, ip: string | null) {
     const { user } = await this.state(userId, sessionId);
     if (user.password) throw new ConflictException('برای تغییر رمز، رمز فعلی را وارد کنید.');
@@ -128,7 +165,7 @@ export class PasswordService {
   async verifyResetCode(mobile: string, code: string, ip: string | null) {
     await this.limit(mobile, ip);
     const user = await this.prisma.client.user.findUnique({ where: { mobile }, select: { id: true, status: true, password: { select: { hash: true } } } });
-    if (!(await this.otp.verify(mobile, code, 'password_reset')) || !user || user.status !== 'active' || !user.password || await this.access.requiresMfa(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
+    if (!(await this.otp.verify(mobile, code, 'password_reset')) || !user || user.status !== 'active' || !user.password || await this.access.isAdministrator(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
     return { proof: await this.otp.issuePasswordProof(mobile, 'password_reset_grant', user.password.hash) };
   }
 
@@ -170,7 +207,7 @@ export class PasswordService {
     // OTP-only recovery must not defeat the second factor of an administrator.
     const user = await this.prisma.client.user.findUnique({ where: { mobile }, select: { id: true, status: true, password: { select: { hash: true } } } });
     const legacyValid = !proof && code ? await this.otp.verify(mobile, code, 'password_reset') : false;
-    if (!user || user.status !== 'active' || !user.password || await this.access.requiresMfa(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
+    if (!user || user.status !== 'active' || !user.password || await this.access.isAdministrator(user.id)) throw new UnauthorizedException(RECOVERY_BAD);
     const valid = proof ? await this.otp.consumePasswordProof(mobile, 'password_reset_grant', user.password.hash, proof) : legacyValid;
     if (!valid) throw new UnauthorizedException(RECOVERY_BAD);
     const hash = await hashPassword(password);

@@ -42,7 +42,7 @@ export const mobileSchema = z
  */
 export const OTP_PURPOSES = ['sign_in', 'register', 'password_reset'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
-export type InternalOtpPurpose = OtpPurpose | 'password_mfa' | 'password_setup';
+export type InternalOtpPurpose = OtpPurpose | 'password_mfa' | 'password_setup' | `admin_mfa_${'enable' | 'disable'}:${string}`;
 
 export const requestOtpSchema = z.object({
   mobile: mobileSchema,
@@ -143,6 +143,13 @@ export const passwordSignInSchema = z.object({
   proof: passwordProofSchema.optional(),
 });
 export const verifySetupCodeSchema = z.object({ code: verifyOtpSchema.shape.code });
+export const adminMfaSchema = z.object({
+  enabled: z.boolean(),
+  currentPassword: existingPasswordSchema,
+  code: verifyOtpSchema.shape.code.optional(),
+}).strict();
+export type AdminMfaResult = { ok: true } | ({ ok: false } & RequestOtpResult);
+
 export const setPasswordSchema = z.object({
   password: newPasswordSchema,
   currentPassword: existingPasswordSchema.optional(),

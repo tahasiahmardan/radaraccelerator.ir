@@ -47,7 +47,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     badge: null,
     title: 'صادرات را جدی شروع کنید',
     subtitle: `${P} یک جمله‌ی معرفی از بخش محتوا: آموزش، کوچینگ و منتورینگ برای شرکت‌هایی که می‌خواهند وارد بازار جهانی شوند.`,
-    primaryCta: { label: 'ثبت‌نام شرکت', href: '/register' },
+    primaryCta: { label: 'ثبت نام', href: '/register' },
     secondaryCta: { label: 'آشنایی با برنامه‌ها', href: '/programs' },
   },
   offerings: {
@@ -70,5 +70,5 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
   programs: { title: 'برنامه‌های پیش رو', empty: 'فعلاً ثبت‌نام هیچ برنامه‌ای باز نیست. برنامه‌های بعدی همین‌جا اعلام می‌شوند.' },
   faq: { title: 'سؤالات متداول', subtitle: null },
-  closing: { title: 'آماده‌ی شروع هستید؟', text: `${P} یک جمله برای دعوت به ثبت‌نام، از بخش محتوا.`, cta: { label: 'ثبت‌نام شرکت', href: '/register' } },
+  closing: { title: 'آماده‌ی شروع هستید؟', text: `${P} یک جمله برای دعوت به ثبت‌نام، از بخش محتوا.`, cta: { label: 'ثبت نام', href: '/register' } },
 };

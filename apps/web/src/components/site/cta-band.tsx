@@ -1,6 +1,7 @@
 import { buttonVariants, ChevronField, cn } from '@radar/ui';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { ctaLabel } from './cta-label';
 
 /** Closing call to action used at the end of public pages. */
 export function CtaBand({ title, text, cta, id = 'cta-title' }: { title: string; text: string; cta: { label: string; href: string }; id?: string }) {
@@ -13,8 +14,8 @@ export function CtaBand({ title, text, cta, id = 'cta-title' }: { title: string;
             <h2 id={id} className="text-[26px] font-black md:text-[32px]">{title}</h2>
             <p className="mt-3 leading-8 text-muted">{text}</p>
           </div>
-          <Link href={cta.href} className={cn(buttonVariants({ size: 'lg' }), 'shrink-0')}>
-            {cta.label} <ArrowLeft aria-hidden />
+          <Link href={cta.href} className={cn(buttonVariants({ size: 'lg' }), 'shrink-0', cta.href === '/contact' && 'font-normal')}>
+            {ctaLabel(cta)} <ArrowLeft aria-hidden />
           </Link>
         </div>
       </div>

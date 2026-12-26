@@ -13,6 +13,15 @@ describe('permission catalogue', () => {
 });
 
 describe('admin user forms', () => {
+  it('accepts an initial MFA choice only for administrator roles', () => {
+    const input = { fullName: 'مدیر جدید', mobile: '09120000000', adminMfaEnabled: false };
+    for (const role of ['admin', 'super_admin']) {
+      expect(createUserSchema.parse({ ...input, roles: [role] }).adminMfaEnabled).toBe(false);
+    }
+    expect(createUserSchema.safeParse({ ...input, roles: ['coach'] }).success).toBe(false);
+    expect(createUserSchema.safeParse({ ...input, roles: ['admin'], adminMfaEnabled: 'false' }).success).toBe(false);
+  });
+
   it('normalises the new user and an empty email', () => {
     const r = createUserSchema.parse({ fullName: ' کوچ   جدید ', mobile: '۰۹۱۲۰۰۰۰۰۰۰', email: '', roles: ['coach'] });
     expect(r).toEqual({ fullName: 'کوچ جدید', mobile: '09120000000', email: null, roles: ['coach'] });

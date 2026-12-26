@@ -27,8 +27,8 @@ beforeAll(async () => {
   prisma = app.get(PrismaService);
 });
 afterAll(async () => {
-  await prisma?.client.user.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884'] } } });
-  await prisma?.client.otpChallenge.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884'] } } });
+  await prisma?.client.user.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884', '09000000885', '09000000886', '09000000887', '09000000888'] } } });
+  await prisma?.client.otpChallenge.deleteMany({ where: { mobile: { in: ['09000000881', '09000000882', '09000000884', '09000000885', '09000000886', '09000000887', '09000000888'] } } });
   await prisma?.client.passwordRateBucket.deleteMany({});
   await app?.close();
   rmSync(process.env.BACKUP_DIR!, { recursive: true, force: true });
@@ -118,6 +118,61 @@ describe('password authentication and recovery', () => {
     const done = await http().post('/auth/password/sign-in').send({ mobile, password, code: '11111' }).expect(200);
     await http().get('/me').set('Cookie', sessionCookie(done)).expect(200);
     await http().post('/auth/password/sign-in').send({ mobile, password, code: '11111' }).expect(401);
+  });
+
+  it('lets only the signed-in admin change MFA with fresh, purpose-bound proof of both factors', async () => {
+    const mobile = '09000000885';
+    const { cookie } = await enroll(mobile, true);
+    const change = (enabled: boolean, code?: string, currentPassword = password) =>
+      http().post('/auth/password/admin-mfa').set('Cookie', cookie).send({ enabled, currentPassword, code });
+    await issue(mobile);
+    await change(false, '11111').expect(401); // not the sign-in code
+    await clearOtp(mobile);
+    await change(false, undefined, 'wrong').expect(401);
+    const challenge = await change(false).expect(200);
+    expect(challenge.body.ok).toBe(false);
+    await change(false, '99999').expect(401);
+    await change(false, '11111').expect(200, { ok: true });
+    const login = await http().post('/auth/password/sign-in').send({ mobile, password }).expect(200, { ok: true });
+    await issue(mobile, 'password_reset');
+    await http().post('/auth/password/reset-verify').send({ mobile, code: '11111' }).expect(401);
+    await clearOtp(mobile);
+    await change(true).expect(200);
+    await change(true, '11111').expect(200, { ok: true });
+    await http().get('/me').set('Cookie', sessionCookie(login)).expect(401);
+    await http().get('/me').set('Cookie', cookie).expect(200);
+    await clearOtp(mobile);
+    await issue(mobile);
+    const challengeAgain = await http().post('/auth/otp/verify').send({ mobile, code: '11111' }).expect(200);
+    expect(challengeAgain.body.requiresPassword).toBe(true);
+    expect(challengeAgain.headers['set-cookie']).toBeUndefined();
+  }, 20_000);
+
+  it('does not let a non-admin change MFA or target another account', async () => {
+    const mobile = '09000000886';
+    const { cookie } = await enroll(mobile);
+    const post = () => http().post('/auth/password/admin-mfa').set('Cookie', cookie);
+    await post().send({ enabled: true, currentPassword: password }).expect(401);
+    await post().send({ userId: 'other', enabled: false, currentPassword: password }).expect(400);
+  });
+
+  it('honours the initial choice made when creating an admin', async () => {
+    const mobile = '09000000887';
+    const owner = await enroll('09000000888', true);
+    const created = await http().post('/admin/users').set('Cookie', owner.cookie).send({
+      mobile, fullName: 'مدیر آزمایشی', roles: ['admin'], adminMfaEnabled: false,
+    }).expect(201);
+    expect(created.body.roles).toContain('admin');
+    const cookie = await signIn(mobile);
+    const status = await http().get('/auth/password/status').set('Cookie', cookie).expect(200);
+    expect(status.body.requiresMfa).toBe(false);
+    await http().post('/auth/password/set').set('Cookie', cookie).send({ password }).expect(200);
+    await http().post('/auth/password/sign-in').send({ mobile, password }).expect(200, { ok: true });
+    await http().put(`/admin/users/${created.body.id}/roles`).set('Cookie', owner.cookie).send({ roles: ['coach'] }).expect(200);
+    await http().put(`/admin/users/${created.body.id}/roles`).set('Cookie', owner.cookie).send({ roles: ['admin'] }).expect(200);
+    await http().get('/me').set('Cookie', cookie).expect(401);
+    const restored = await http().post('/auth/password/sign-in').send({ mobile, password }).expect(200);
+    expect(restored.body.requiresOtp).toBe(true);
   });
 
   it('verifies an old session setup code before showing a password form; proof is session-bound', async () => {

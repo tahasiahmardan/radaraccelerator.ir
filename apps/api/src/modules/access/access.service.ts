@@ -53,10 +53,17 @@ export class AccessService {
     return effectiveAdminPermissions(ctx);
   }
 
-  /** Authentication policy: both administrator roles require a second factor once enrolled. */
+  /** Recovery restrictions depend on the role even if the owner opted out of MFA. */
+  async isAdministrator(userId: string): Promise<boolean> {
+    return !!(await this.prisma.client.roleAssignment.findFirst({
+      where: { userId, role: { in: [...PRIVILEGED_ROLES] } },
+      select: { id: true },
+    }));
+  }
+
   async requiresMfa(userId: string): Promise<boolean> {
     return !!(await this.prisma.client.roleAssignment.findFirst({
-      where: { userId, role: { in: ['admin', 'super_admin'] } },
+      where: { userId, role: { in: [...PRIVILEGED_ROLES] }, user: { adminMfaEnabled: true } },
       select: { id: true },
     }));
   }
@@ -102,6 +109,10 @@ export class AccessService {
     if (drop.length) await tx.roleAssignment.deleteMany({ where: { id: { in: drop.map((r) => r.id) } } });
     const have = new Set(current.map((r) => r.role as Role));
     for (const role of roles) if (!have.has(role)) await tx.roleAssignment.create({ data: { userId, role, scopeType: 'platform' } });
+    // A previous opt-out must not carry over to a future admin appointment.
+    if (current.some(r => PRIVILEGED_ROLES.includes(r.role as Role)) && !roles.some(r => PRIVILEGED_ROLES.includes(r))) {
+      await tx.user.update({ where: { id: userId }, data: { adminMfaEnabled: true } });
+    }
     if (!roles.some((r) => PRIVILEGED_ROLES.includes(r))) await tx.adminPermissionGrant.deleteMany({ where: { userId } });
   }
 

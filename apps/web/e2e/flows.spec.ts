@@ -196,19 +196,24 @@ test.describe('public home page', () => {
     const programs = page.getByRole('region', { name: 'برنامه‌های پیش رو' });
     await expect(programs.getByText('در حال ثبت‌نام')).toBeVisible();
     await expect(programs.getByText(/مهلت درخواست:/)).toBeVisible();
-    // FAQ items are real <details>: the second one opens on click.
     const faq = page.getByRole('region', { name: 'سؤالات متداول' });
-    const second = faq.locator('details').nth(1);
-    await expect(second).not.toHaveAttribute('open', '');
-    await second.locator('summary').click();
-    await expect(second).toHaveAttribute('open', '');
+    const questions = faq.getByRole('button');
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'false');
+    await questions.nth(1).click();
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await questions.nth(1).press('Enter');
+    await expect(faq.locator('[aria-expanded="true"]')).toHaveCount(0);
+    await questions.first().click();
+    await expect(faq.locator('[aria-expanded="true"]')).toHaveCount(1);
     const ld = await page.locator('script[type="application/ld+json"]').textContent();
     expect(JSON.parse(ld!)).toMatchObject({ '@type': 'Organization', name: 'رادار' });
   });
 
   test('primary call to action leads to registration', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('region', { name: /صادرات/ }).getByRole('link', { name: 'ثبت‌نام شرکت' }).click();
+    await page.getByRole('region', { name: /صادرات/ }).getByRole('link', { name: 'ثبت نام' }).click();
     await expect(page).toHaveURL(/\/register$/);
   });
 

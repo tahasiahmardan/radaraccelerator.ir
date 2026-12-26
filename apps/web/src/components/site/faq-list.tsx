@@ -45,7 +45,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
       {count === 0 ? (
         <div className="mt-4 rounded-card border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
           <p className="font-semibold">سؤالی با «{q.trim()}» پیدا نشد</p>
-          <p className="mt-1.5 text-[15px] text-muted">عبارت کوتاه‌تری را امتحان کنید یا از صفحه‌ی تماس بپرسید.</p>
+          <p className="mt-1.5 text-[15px] text-muted">عبارت کوتاه‌تری را امتحان کنید یا از طریق فرم تماس با ما سؤال کنید.</p>
         </div>
       ) : (
         <div className="mt-4 space-y-10">

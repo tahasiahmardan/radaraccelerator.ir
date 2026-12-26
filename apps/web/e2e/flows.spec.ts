@@ -261,6 +261,10 @@ test.describe('public programs', () => {
 test.describe('public content pages', () => {
   test('every page in the site menu opens with its own heading', async ({ page }) => {
     await page.goto('/');
+    const footer = page.locator('footer');
+    await expect(footer.locator('a[href="/contact"]')).toHaveCount(1);
+    const help = footer.getByText('راهنما', { exact: true }).locator('..');
+    await expect(help.getByRole('link', { name: 'تماس با ما', exact: true })).toHaveAttribute('href', '/contact');
     const labels = ['درباره ما', 'برنامه‌ها', 'خدمات', 'منابع و محتوا', 'اخبار و بلاگ', 'سؤالات متداول', 'تماس با ما'];
     for (const label of labels) {
       await page.getByRole('navigation', { name: 'منوی سایت' }).getByRole('link', { name: label, exact: true }).click();
@@ -284,16 +288,34 @@ test.describe('public content pages', () => {
     expect((await page.goto('/news/test-draft'))?.status()).toBe(404);
   });
 
+  test('FAQ answers open and close independently with the keyboard', async ({ page }) => {
+    await page.goto('/faq');
+    const questions = page.locator('main h3 button[aria-expanded]');
+    const first = questions.first();
+    await expect(first).toHaveAttribute('aria-expanded', 'false');
+    const answer = page.locator(`[id="${await first.getAttribute('aria-controls')}"]`);
+    await first.press('Enter');
+    await expect(answer).toHaveAttribute('aria-hidden', 'false');
+    await expect(answer).toBeVisible();
+    await questions.nth(1).click();
+    await expect(first).toHaveAttribute('aria-expanded', 'true');
+    await first.press('Space');
+    await expect(answer).toHaveAttribute('aria-hidden', 'true');
+    await expect(answer).toBeHidden();
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('FAQ search narrows the list and says when nothing matches', async ({ page }) => {
     await page.goto('/faq');
-    const all = await page.locator('details').count();
+    const questions = page.locator('main h3 button[aria-expanded]');
+    const all = await questions.count();
     await page.getByRole('searchbox', { name: 'جست‌وجو در سؤالات' }).fill('پیامکی');
-    await expect(page.locator('details')).toHaveCount(1);
+    await expect(questions).toHaveCount(1);
     expect(all).toBeGreaterThan(1);
     await page.getByRole('searchbox', { name: 'جست‌وجو در سؤالات' }).fill('واژه‌ای که نیست');
     await expect(page.getByText(/سؤالی با «واژه‌ای که نیست» پیدا نشد/)).toBeVisible();
     await page.getByRole('button', { name: 'پاک کردن جست‌وجو' }).click();
-    await expect(page.locator('details')).toHaveCount(all);
+    await expect(questions).toHaveCount(all);
   });
 
   test('contact page never shows invented contact details', async ({ page }) => {

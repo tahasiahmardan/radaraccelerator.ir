@@ -39,7 +39,6 @@ export function SiteFooter({ brand, theme, signedIn, site, contact }: { brand: {
           ) : (
             <p className="mt-3 leading-7">[جای‌گذار] نشانی، تلفن و ایمیل از بخش محتوا.</p>
           )}
-          <Link href="/contact" className="mt-3 inline-flex min-h-8 items-center font-normal text-on-ink hover:underline">تماس با ما</Link>
         </div>
       </div>
       <div className="border-t border-on-ink/10">

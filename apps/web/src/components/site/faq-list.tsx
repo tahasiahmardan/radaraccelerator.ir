@@ -53,20 +53,36 @@ export function FaqList({ items }: { items: FaqItem[] }) {
             <section key={cat} aria-label={cat}>
               <h2 className="text-[20px] font-bold">{cat}</h2>
               <div className="mt-3 divide-y divide-border rounded-card border border-border bg-surface px-5 md:px-6">
-                {list.map((f) => (
-                  <details key={f.id} className="group py-4">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                      {f.question}
-                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-200 group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-2 whitespace-pre-line pb-1 text-[15px] leading-8 text-muted">{f.answer}</p>
-                  </details>
-                ))}
+                {list.map((f) => <FaqQuestion key={f.id} item={f} />)}
               </div>
             </section>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function FaqQuestion({ item }: { item: FaqItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const answerId = useId();
+
+  return (
+    <div className="py-4">
+      <h3>
+        <button type="button" aria-controls={answerId} aria-expanded={expanded}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-semibold"
+          onClick={() => setExpanded((open) => !open)}>
+          {item.question}
+          <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
+        </button>
+      </h3>
+      <div id={answerId} aria-hidden={!expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="min-h-0 overflow-hidden">
+          <p className="whitespace-pre-line pt-2 pb-1 text-[15px] leading-8 text-muted">{item.answer}</p>
+        </div>
+      </div>
     </div>
   );
 }

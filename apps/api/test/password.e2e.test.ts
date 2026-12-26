@@ -171,6 +171,7 @@ describe('password authentication and recovery', () => {
     await http().put(`/admin/users/${created.body.id}/roles`).set('Cookie', owner.cookie).send({ roles: ['coach'] }).expect(200);
     await http().put(`/admin/users/${created.body.id}/roles`).set('Cookie', owner.cookie).send({ roles: ['admin'] }).expect(200);
     await http().get('/me').set('Cookie', cookie).expect(401);
+    await clearOtp(mobile); // isolate the new challenge from the initial sign-in cooldown
     const restored = await http().post('/auth/password/sign-in').send({ mobile, password }).expect(200);
     expect(restored.body.requiresOtp).toBe(true);
   });

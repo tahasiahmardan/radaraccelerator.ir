@@ -35,7 +35,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
           className="h-12 w-full rounded-control border border-border-strong bg-surface ps-12 pe-12 text-[15px] placeholder:text-muted focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_oklab,var(--color-focus)_25%,transparent)] [&::-webkit-search-cancel-button]:hidden"
         />
         {q ? (
-          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted hover:bg-surface-2">
+          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted transition-colors duration-300 hover:bg-surface-2">
             <X className="size-4" aria-hidden />
           </button>
         ) : null}

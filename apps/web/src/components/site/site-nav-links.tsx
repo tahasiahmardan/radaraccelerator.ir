@@ -19,7 +19,7 @@ export function SiteNavLinks() {
               href={href}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'relative inline-flex h-10 items-center whitespace-nowrap rounded-control px-2.5 text-[14.5px] transition-colors duration-150 hover:bg-surface-2 xl:px-3',
+                'relative inline-flex h-10 items-center whitespace-nowrap rounded-control px-2.5 text-[14.5px] transition-colors duration-300 hover:bg-surface-2 xl:px-3',
                 current ? 'font-semibold text-text-strong after:absolute after:inset-x-3 after:-bottom-[15px] after:h-0.5 after:rounded-full after:bg-primary' : 'text-text',
               )}
             >

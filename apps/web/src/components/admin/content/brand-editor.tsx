@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND_LOGO_MAX_MB, safeBrandLogoUrl, type BrandLogoSlot, BRAND_FONT_MAX_MB, BRAND_FONT_WEIGHTS, staticBrandFontWeights, type BrandFontWeight, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
+import { BRAND_LOGO_MAX_MB, safeBrandLogoUrl, DARK_LOGO_SLOTS, type BrandLogoVariant, type BrandLogoSlot, BRAND_FONT_MAX_MB, BRAND_FONT_WEIGHTS, staticBrandFontWeights, type BrandFontWeight, BRAND_FONTS, CUSTOM_BRAND_FONT, BRAND_PAIRS, brandInputSchema, contrastRatio, DEFAULT_BRAND_TOKENS, MIN_CONTRAST, type BrandInput, type BrandSettingsView } from '@radar/contracts';
 import { Alert, Button, Card, Field, Input, Select, cn } from '@radar/ui';
 import { Check, ImageOff, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -17,8 +17,8 @@ const COLORS: { key: keyof BrandInput; label: string; role: string }[] = [
   { key: 'ink', label: 'متن', role: 'متن و آیکون‌ها' },
   { key: 'background', label: 'زمینه', role: 'زمینه‌ی صفحه‌ها در حالت روشن' },
 ];
-const LOGOS: { key: keyof BrandSettingsView['tokens']['logo']; label: string; use: string }[] = [
-  { key: 'horizontal', label: 'افقی', use: 'سربرگ سایت' },
+const LOGOS: { key: BrandLogoVariant; label: string; use: string }[] = [
+  { key: 'horizontal', label: 'افقی', use: 'سربرگ سایت و پنل‌ها' },
   { key: 'vertical', label: 'عمودی', use: 'ورود و ثبت‌نام' },
   { key: 'logotype', label: 'نوشتاری', use: 'فوتر' },
   { key: 'symbol', label: 'نشانه', use: 'آیکون مرورگر، منوی جمع‌شده' },
@@ -284,37 +284,49 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
           <p className="mt-1 text-sm text-muted">فایل رسمی هر جایگاه را بارگذاری کنید؛ بدون تغییر رنگ یا برش. SVG ساده، PNG، JPEG یا WebP؛ حداکثر ۲ مگابایت. برای SVG از مسیرهای برداری و بدون استایل یا منابع خارجی استفاده کنید.</p>
           {dirty && canEdit ? <p className="mt-2 text-xs text-muted">ابتدا تغییرات فعلی را ذخیره کنید.</p> : null}
           {logoError ? <p role="alert" className="mt-2 text-sm text-danger">{logoError}</p> : null}
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {LOGOS.map((l) => {
-              const url = safeBrandLogoUrl(activeView.tokens.logo[l.key]);
-              return (
-                <li key={l.key} className="min-w-0 space-y-3 rounded-control border border-border p-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-14 shrink-0 place-items-center rounded-control border border-dashed border-border-strong bg-surface-2/50 text-muted">
-                      {url ? <img src={url} alt={`لوگوی ${l.label}`} className="max-h-10 max-w-12 object-contain" /> : <ImageOff className="size-5" aria-hidden />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-medium text-text-strong">{`نسخه‌ی ${l.label}`}</span>
-                      <span className="block text-xs text-muted">{l.use}</span>
-                      <span className="block text-xs text-muted">{url ? 'فایل رسمی' : 'هنوز بارگذاری نشده'}</span>
-                    </span>
-                  </div>
-                  {canEdit ? <>
-                    <Field id={`logo-${l.key}`} label={`فایل لوگوی ${l.label}`}>
-                      <Input key={url ?? l.key} id={`logo-${l.key}`} type="file" accept=".svg,.png,.jpg,.jpeg,.webp" disabled={disabled || dirty} onChange={(event) => {
-                        setLogoFiles((prev) => ({ ...prev, [l.key]: event.target.files?.[0] }));
-                        setLogoError(null);
-                      }} />
-                    </Field>
-                    <div className="flex flex-wrap gap-2">
-                      <Button type="button" size="sm" variant="secondary" disabled={disabled || dirty || !logoFiles[l.key]} onClick={() => void changeLogo(l.key)}>{url ? 'جایگزینی لوگو' : 'بارگذاری لوگو'}</Button>
-                      {url ? <Button type="button" size="sm" variant="ghost" disabled={disabled || dirty} onClick={() => { if (window.confirm('لوگو از این جایگاه برداشته شود؟')) void changeLogo(l.key, true); }}>حذف لوگو</Button> : null}
-                    </div>
-                  </> : null}
-                </li>
-              );
-            })}
-          </ul>
+          <p className="mt-2 text-sm leading-7 text-muted">اگر برای یک جایگاه فقط یک فایل بگذارید، همان لوگو در هر دو حالت نمایش داده می‌شود.</p>
+          <div className="mt-5 space-y-6">
+            {LOGOS.map((l) => (
+              <section key={l.key} aria-labelledby={`logo-title-${l.key}`} className="space-y-3">
+                <h3 id={`logo-title-${l.key}`} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold">{`لوگوی ${l.label}`}</span>
+                  <span className="text-xs font-normal text-muted">{l.use}</span>
+                </h3>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {[l.key, DARK_LOGO_SLOTS[l.key]].map((slot) => {
+                    const dark = slot !== l.key;
+                    const mode = dark ? 'تیره' : 'روشن';
+                    const url = safeBrandLogoUrl(activeView.tokens.logo[slot]);
+                    const other = safeBrandLogoUrl(activeView.tokens.logo[dark ? l.key : DARK_LOGO_SLOTS[l.key]]);
+                    const preview = url ?? other;
+                    return (
+                      <li key={slot} className="min-w-0 space-y-3 rounded-control border border-border p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="text-sm font-medium text-text-strong">{`حالت ${mode}`}</span>
+                          {!url && other ? <span className="text-xs text-muted">{dark ? 'از نسخه‌ی روشن' : 'از نسخه‌ی تیره'}</span> : null}
+                        </div>
+                        <div className={cn('grid h-24 place-items-center rounded-control border border-border p-3', dark ? 'bg-zinc-900 text-zinc-400' : 'bg-white text-zinc-500')}>
+                          {preview ? <img src={preview} alt={`پیش‌نمایش لوگوی ${l.label} در حالت ${mode}`} className="h-full max-h-[70px] w-full min-w-0 object-contain" /> : <ImageOff className="size-5" aria-hidden />}
+                        </div>
+                        {canEdit ? <>
+                          <Field id={`logo-${slot}`} label={`فایل لوگوی ${l.label} در حالت ${mode}`}>
+                            <Input key={url ?? slot} id={`logo-${slot}`} type="file" accept=".svg,.png,.jpg,.jpeg,.webp" disabled={disabled || dirty} onChange={(event) => {
+                              setLogoFiles((prev) => ({ ...prev, [slot]: event.target.files?.[0] }));
+                              setLogoError(null);
+                            }} />
+                          </Field>
+                          <div className="flex flex-wrap gap-2">
+                            <Button type="button" size="sm" variant="secondary" disabled={disabled || dirty || !logoFiles[slot]} aria-label={`${url ? 'جایگزینی لوگو' : 'بارگذاری لوگو'}ی ${l.label} حالت ${mode}`} onClick={() => void changeLogo(slot)}>{url ? 'جایگزینی لوگو' : 'بارگذاری لوگو'}</Button>
+                            {url ? <Button type="button" size="sm" variant="ghost" disabled={disabled || dirty} aria-label={`حذف لوگوی ${l.label} حالت ${mode}`} onClick={() => { if (window.confirm(`لوگوی ${l.label} حالت ${mode} حذف شود؟`)) void changeLogo(slot, true); }}>حذف لوگو</Button> : null}
+                          </div>
+                        </> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         </Card>
 
         {canEdit ? (

@@ -29,9 +29,9 @@ export function WorkspaceShell({ me, nav, brand, today, children }: Props) {
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-[var(--header-h)] items-center justify-between px-5">
-        <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} />
-        <button type="button" className="grid size-10 place-items-center rounded-control hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(false)} aria-label="بستن منو">
+      <div className="relative flex h-[var(--header-h)] shrink-0 items-center justify-center px-11 lg:px-5">
+        <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} className="min-w-0 shrink" />
+        <button type="button" className="absolute end-1 grid size-10 place-items-center rounded-control hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(false)} aria-label="بستن منو">
           <X className="size-5" aria-hidden />
         </button>
       </div>
@@ -75,7 +75,7 @@ export function WorkspaceShell({ me, nav, brand, today, children }: Props) {
           <button type="button" className="grid size-10 place-items-center rounded-control hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="باز کردن منو" aria-expanded={drawer}>
             <Menu className="size-5" aria-hidden />
           </button>
-          <div className="lg:hidden">
+          <div className="flex items-center lg:hidden">
             <Logo name={brand.name} logos={brand.logo} compact />
           </div>
           <div className="hidden text-sm text-muted md:block">{today}</div>

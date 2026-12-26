@@ -33,13 +33,13 @@ export default async function FaqPage() {
           </div>
         ) : faq.length === 0 ? (
           <div className="rounded-hero border border-dashed border-border-strong bg-surface">
-            <StatePanel icon={<MessageCircleQuestion />} title="هنوز سؤالی منتشر نشده است" description="می‌توانید پرسشتان را برای ما بفرستید." action={<Link href="/contact" className="font-normal text-link hover:underline">تماس با ما</Link>} />
+            <StatePanel icon={<MessageCircleQuestion />} title="هنوز سؤالی منتشر نشده است" description="می‌توانید پرسشتان را برای ما بفرستید." action={<Link href="/contact" className="font-normal text-link underline underline-offset-4">تماس با ما</Link>} />
           </div>
         ) : (
           <FaqList items={faq} />
         )}
         <p className="mt-12 text-[15px] leading-8 text-muted">
-          هنوز سؤالی دارید؟ از طریق فرم <Link href="/contact" className="font-normal text-link hover:underline">تماس با ما</Link> برایمان بنویسید.
+          هنوز سؤالی دارید؟ از طریق فرم <Link href="/contact" className="font-normal text-link underline underline-offset-4">تماس با ما</Link> برایمان بنویسید.
         </p>
       </div>
     </>

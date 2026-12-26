@@ -565,7 +565,7 @@ test('uploaded official logo slots render in the intended locations', async ({ p
   test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
   const req = page.request;
-  const slots = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
+  const slots = ['horizontal', 'vertical', 'logotype', 'symbol', 'horizontalDark', 'verticalDark', 'logotypeDark', 'symbolDark'] as const;
   const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
   const visitor = await browser.newPage();
   const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#35BDD1"/></svg>');
@@ -577,6 +577,7 @@ test('uploaded official logo slots render in the intended locations', async ({ p
       await field.setInputFiles({ name: slot + '.svg', mimeType: 'image/svg+xml', buffer: bytes });
       const card = field.locator('xpath=ancestor::li');
       await card.getByRole('button', { name: /بارگذاری لوگو|جایگزینی لوگو/ }).click();
+      await expect(card.getByRole('button', { name: /حذف لوگو/ })).toBeVisible();
       await expect(card.locator('img')).toBeVisible();
       await expect(card.locator('img')).toHaveJSProperty('complete', true);
       expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
@@ -585,17 +586,44 @@ test('uploaded official logo slots render in the intended locations', async ({ p
     expect(current.tokens.fontFamily).toBe(before.tokens.fontFamily);
     const logos = current.tokens.logo;
     await visitor.setViewportSize({ width: 320, height: 844 });
+    await visitor.emulateMedia({ colorScheme: 'light' });
     await visitor.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(visitor.locator('header img')).toHaveAttribute('src', logos.horizontal!);
-    await expect(visitor.locator('footer img').first()).toHaveAttribute('src', logos.logotype!);
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('footer img:visible').first()).toHaveAttribute('src', logos.logotype!);
     await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
     await expect(visitor.locator('header').getByRole('link', { name: 'ورود', exact: true })).toBeVisible();
+    await expect(visitor.locator('header img:visible')).toHaveCSS('height', '50px');
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await visitor.emulateMedia({ colorScheme: 'dark' });
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontalDark!);
+    await expect(visitor.locator('footer img:visible').first()).toHaveAttribute('src', logos.logotypeDark!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbolDark!);
+    await visitor.getByRole('radio', { name: 'روشن' }).click();
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
     await visitor.setViewportSize({ width: 1280, height: 844 });
     await visitor.goto('/login');
-    await expect(visitor.locator('aside img')).toHaveAttribute('src', logos.vertical!);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.vertical!);
+    await visitor.getByRole('radio', { name: 'تیره' }).click();
+    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.verticalDark!);
+    await expect(visitor.locator('aside img:visible')).toHaveCSS('height', '100px');
+    await page.setViewportSize({ width: 1280, height: 844 });
     await page.goto('/admin');
-    await expect(page.locator('header img').first()).toHaveAttribute('src', logos.symbol!);
+    await page.getByRole('radio', { name: 'تیره' }).click();
+    const sidebarLogo = page.locator('aside:visible img[data-logo-theme="dark"]:visible');
+    await expect(sidebarLogo).toHaveAttribute('src', logos.horizontalDark!);
+    const offset = await sidebarLogo.evaluate(img => {
+      const row = img.parentElement!.getBoundingClientRect();
+      const box = img.getBoundingClientRect();
+      return Math.abs((box.left + box.right - row.left - row.right) / 2);
+    });
+    expect(offset).toBeLessThan(1);
+    await page.getByRole('radio', { name: 'سیستم' }).click();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('header img:visible').first()).toHaveAttribute('src', logos.symbol!);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('header img:visible').first()).toHaveAttribute('src', logos.symbolDark!);
   } finally {
     await visitor.close();
     for (const slot of slots) {

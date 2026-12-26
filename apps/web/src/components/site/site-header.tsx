@@ -10,8 +10,8 @@ export function SiteHeader({ brand, signedInHref }: { brand: { name: string; tag
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_oklab,var(--color-bg)_90%,transparent)] backdrop-blur">
       <div className="relative mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-3 sm:gap-6 sm:px-4 md:px-8">
-        <Link href="/" aria-label={`${brand.name}، صفحه‌ی اصلی`} className="shrink-0 max-sm:[&_.text-\[11px\]]:hidden">
-          <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} />
+        <Link href="/" aria-label={`${brand.name}، صفحه‌ی اصلی`} className="flex min-w-0 items-center max-sm:[&_.text-\[11px\]]:hidden">
+          <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} className="min-w-0 shrink" />
         </Link>
         <nav aria-label="منوی سایت" className="hidden flex-1 lg:block">
           <SiteNavLinks />

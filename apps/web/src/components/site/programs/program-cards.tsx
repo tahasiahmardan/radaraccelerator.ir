@@ -10,7 +10,7 @@ export function ProgramCards({ programs, emptyText }: { programs: PublicProgram[
   if (programs === null) {
     return (
       <div className="rounded-hero border border-border bg-surface">
-        <StatePanel tone="danger" icon={<CloudOff />} title="فهرست برنامه‌ها الان در دسترس نیست" description="چند دقیقه‌ی دیگر دوباره سر بزنید. اگر مشکل ماند، از صفحه‌ی تماس به ما خبر بدهید." />
+        <StatePanel tone="danger" icon={<CloudOff />} title="فهرست برنامه‌ها الان در دسترس نیست" description="چند دقیقه‌ی دیگر دوباره سر بزنید. اگر مشکل ماند، به ما اطلاع بدهید." />
       </div>
     );
   }

@@ -13,7 +13,7 @@ export function FilterChips({ label, items }: { label: string; items: { href: st
               scroll={false}
               aria-current={it.active ? 'page' : undefined}
               className={cn(
-                'inline-flex h-10 items-center whitespace-nowrap rounded-full border px-4 text-[14.5px] transition-colors duration-150',
+                'inline-flex h-10 items-center whitespace-nowrap rounded-full border px-4 text-[14.5px] transition-colors duration-300',
                 it.active ? 'border-text-strong bg-text-strong font-semibold text-bg' : 'border-border bg-surface hover:border-border-strong',
               )}
             >

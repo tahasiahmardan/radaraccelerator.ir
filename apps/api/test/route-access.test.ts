@@ -13,6 +13,7 @@ const SELF_ONLY = new Set([
   'access/me.controller.ts#preferences',
   'identity/auth.controller.ts#logout',
   'identity/auth.controller.ts#passwordStatus',
+  'identity/auth.controller.ts#changeAdminMfa',
   'identity/auth.controller.ts#requestSetupCode',
   'identity/auth.controller.ts#verifySetupCode',
   'identity/auth.controller.ts#setPassword',

@@ -41,7 +41,7 @@ export function Tabs({ items, defaultKey, className }: { items: TabItem[]; defau
               onClick={() => setActive(t.key)}
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
-                '-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-[14.5px] transition-colors duration-150',
+                '-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-[14.5px] transition-colors duration-300',
                 on ? 'border-primary font-semibold text-text-strong' : 'border-transparent text-muted hover:text-text',
               )}
             >

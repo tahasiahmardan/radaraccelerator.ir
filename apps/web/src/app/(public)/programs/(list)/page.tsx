@@ -37,7 +37,7 @@ export default async function ProgramsPage() {
       <div className="mx-auto max-w-[1200px] px-5 md:px-8">
         {programs === null ? (
           <div className="mt-14 rounded-hero border border-border bg-surface">
-            <StatePanel tone="danger" icon={<CloudOff />} title="فهرست برنامه‌ها الان در دسترس نیست" description="چند دقیقه‌ی دیگر دوباره سر بزنید. اگر مشکل ماند، از صفحه‌ی تماس به ما خبر بدهید." />
+            <StatePanel tone="danger" icon={<CloudOff />} title="فهرست برنامه‌ها الان در دسترس نیست" description="چند دقیقه‌ی دیگر دوباره سر بزنید. اگر مشکل ماند، به ما اطلاع بدهید." />
           </div>
         ) : programs.length === 0 ? (
           <div className="mt-14 rounded-hero border border-dashed border-border-strong bg-surface">

@@ -153,7 +153,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
           <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>{method === 'otp' ? 'دریافت کد ورود' : 'ورود با رمز عبور'}</Button>
           <p className="mt-8 text-center text-sm text-muted">
             حساب ندارید؟{' '}
-            <Link href="/register" className="font-medium text-link hover:underline">ثبت‌نام شرکت</Link>
+            <Link href="/register" className="font-medium text-link hover:underline">ثبت نام</Link>
           </p>
           <p className="mt-2 text-center text-sm">
             <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-text-strong hover:underline">

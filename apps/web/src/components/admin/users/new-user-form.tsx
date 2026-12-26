@@ -1,6 +1,6 @@
 'use client';
 
-import { createUserSchema, type AdminUserDetail, type AssignableRole } from '@radar/contracts';
+import { createUserSchema, PRIVILEGED_ROLES, type AdminUserDetail, type AssignableRole } from '@radar/contracts';
 import { Alert, Button, Card, Field, Input } from '@radar/ui';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -17,6 +17,9 @@ export function NewUserForm({ canPrivileged, canSuper }: { canPrivileged: boolea
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState<AssignableRole[]>([]);
+  const [adminMfaEnabled, setAdminMfaEnabled] = useState(true);
+  const admin = roles.some(role => PRIVILEGED_ROLES.includes(role));
+  const input = { fullName, mobile, email, roles, ...(admin ? { adminMfaEnabled } : {}) };
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,7 @@ export function NewUserForm({ canPrivileged, canSuper }: { canPrivileged: boolea
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = createUserSchema.safeParse({ fullName, mobile, email, roles });
+    const parsed = createUserSchema.safeParse(input);
     if (!parsed.success) {
       const errs: Errors = {};
       for (const i of parsed.error.issues) errs[i.path[0] as keyof Errors] ??= i.message;
@@ -35,7 +38,7 @@ export function NewUserForm({ canPrivileged, canSuper }: { canPrivileged: boolea
     setErrors({});
     setBusy(true);
     try {
-      const user = await api<AdminUserDetail>('/admin/users', { method: 'POST', body: { fullName, mobile, email, roles } });
+      const user = await api<AdminUserDetail>('/admin/users', { method: 'POST', body: input });
       router.push(`${USERS_BASE}/${user.id}?created=1`);
       router.refresh();
     } catch (err) {
@@ -67,7 +70,20 @@ export function NewUserForm({ canPrivileged, canSuper }: { canPrivileged: boolea
             <h2 className="text-lg font-semibold">نقش‌ها</h2>
             <p className="mt-1 text-sm text-muted">هر نقش یک فضای کاری باز می‌کند. یک نفر می‌تواند چند نقش داشته باشد.</p>
           </div>
-          <RolePicker value={roles} onChange={(r) => { setRoles(r); setErrors((x) => ({ ...x, roles: undefined })); }} canPrivileged={canPrivileged} canSuper={canSuper} invalid={!!errors.roles} describedBy={errors.roles ? 'roles-error' : undefined} />
+          <RolePicker value={roles} onChange={(r) => { if (!r.some(role => PRIVILEGED_ROLES.includes(role))) setAdminMfaEnabled(true); setRoles(r); setErrors((x) => ({ ...x, roles: undefined })); }} canPrivileged={canPrivileged} canSuper={canSuper} invalid={!!errors.roles} describedBy={errors.roles ? 'roles-error' : undefined} />
+          {admin ? (
+            <div className="space-y-1 rounded-control border border-border p-4">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+                <input type="checkbox" className="size-5 accent-primary" checked={adminMfaEnabled}
+                  onChange={e => setAdminMfaEnabled(e.target.checked)} disabled={busy} aria-describedby="mfa-hint" />
+                ورود دومرحله‌ای مدیر
+              </label>
+              <p id="mfa-hint" className="text-sm leading-7 text-muted">
+                {adminMfaEnabled ? 'بعد از تعیین رمز، ورود به رمز عبور و کد پیامکی نیاز دارد.' : 'با خاموش کردن این گزینه، رمز عبور یا کد پیامکی به‌تنهایی برای ورود کافی است.'}
+                {' '}مدیر می‌تواند این گزینه را در بخش امنیت حساب تغییر دهد.
+              </p>
+            </div>
+          ) : null}
           {errors.roles ? <p id="roles-error" tabIndex={-1} className="text-[13px] text-danger">{errors.roles}</p> : null}
         </section>
         {error ? <Alert tone="danger" title={error} /> : null}

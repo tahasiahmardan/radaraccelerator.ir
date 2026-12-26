@@ -29,14 +29,14 @@ export function SidebarNav({ items, onNavigate }: { items: NavItem[]; onNavigate
                 onClick={onNavigate}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'group relative flex h-11 items-center gap-3 rounded-control px-3 text-[14.5px] transition-colors',
+                  'group relative flex h-11 items-center gap-3 rounded-control px-3 text-[14.5px] transition-colors duration-300',
                   current
                     ? 'bg-primary-soft font-semibold text-text-strong before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-primary'
                     : 'text-text hover:bg-surface-2',
                   dimmed && !current && 'text-muted',
                 )}
               >
-                <NavIconView name={item.icon} className={cn('size-[19px] shrink-0', current ? 'text-link' : 'text-muted group-hover:text-text')} />
+                <NavIconView name={item.icon} className={cn('size-[19px] shrink-0 transition-colors duration-300', current ? 'text-link' : 'text-muted group-hover:text-text')} />
                 <span className="flex-1 truncate">{item.label}</span>
                 <StateIcon state={item.state} className="text-muted" />
               </Link>

@@ -81,3 +81,12 @@
     }
   }
 }
+
+/* Do not use the OS preference to override an explicit choice in Radar. */
+[data-logo-theme='dark'] { display: none; }
+html[data-theme='dark'] [data-logo-theme='light'] { display: none; }
+html[data-theme='dark'] [data-logo-theme='dark'] { display: block; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme='system'] [data-logo-theme='light'] { display: none; }
+  html[data-theme='system'] [data-logo-theme='dark'] { display: block; }
+}

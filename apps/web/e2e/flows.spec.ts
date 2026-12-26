@@ -196,19 +196,24 @@ test.describe('public home page', () => {
     const programs = page.getByRole('region', { name: 'برنامه‌های پیش رو' });
     await expect(programs.getByText('در حال ثبت‌نام')).toBeVisible();
     await expect(programs.getByText(/مهلت درخواست:/)).toBeVisible();
-    // FAQ items are real <details>: the second one opens on click.
     const faq = page.getByRole('region', { name: 'سؤالات متداول' });
-    const second = faq.locator('details').nth(1);
-    await expect(second).not.toHaveAttribute('open', '');
-    await second.locator('summary').click();
-    await expect(second).toHaveAttribute('open', '');
+    const questions = faq.getByRole('button');
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'false');
+    await questions.nth(1).click();
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await questions.nth(1).press('Enter');
+    await expect(faq.locator('[aria-expanded="true"]')).toHaveCount(0);
+    await questions.first().click();
+    await expect(faq.locator('[aria-expanded="true"]')).toHaveCount(1);
     const ld = await page.locator('script[type="application/ld+json"]').textContent();
     expect(JSON.parse(ld!)).toMatchObject({ '@type': 'Organization', name: 'رادار' });
   });
 
   test('primary call to action leads to registration', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('region', { name: /صادرات/ }).getByRole('link', { name: 'ثبت‌نام شرکت' }).click();
+    await page.getByRole('region', { name: /صادرات/ }).getByRole('link', { name: 'ثبت نام' }).click();
     await expect(page).toHaveURL(/\/register$/);
   });
 
@@ -256,6 +261,10 @@ test.describe('public programs', () => {
 test.describe('public content pages', () => {
   test('every page in the site menu opens with its own heading', async ({ page }) => {
     await page.goto('/');
+    const footer = page.locator('footer');
+    await expect(footer.locator('a[href="/contact"]')).toHaveCount(1);
+    const help = footer.getByText('راهنما', { exact: true }).locator('..');
+    await expect(help.getByRole('link', { name: 'تماس با ما', exact: true })).toHaveAttribute('href', '/contact');
     const labels = ['درباره ما', 'برنامه‌ها', 'خدمات', 'منابع و محتوا', 'اخبار و بلاگ', 'سؤالات متداول', 'تماس با ما'];
     for (const label of labels) {
       await page.getByRole('navigation', { name: 'منوی سایت' }).getByRole('link', { name: label, exact: true }).click();
@@ -279,16 +288,34 @@ test.describe('public content pages', () => {
     expect((await page.goto('/news/test-draft'))?.status()).toBe(404);
   });
 
+  test('FAQ answers open and close independently with the keyboard', async ({ page }) => {
+    await page.goto('/faq');
+    const questions = page.locator('main h3 button[aria-expanded]');
+    const first = questions.first();
+    await expect(first).toHaveAttribute('aria-expanded', 'false');
+    const answer = page.locator(`[id="${await first.getAttribute('aria-controls')}"]`);
+    await first.press('Enter');
+    await expect(answer).toHaveAttribute('aria-hidden', 'false');
+    await expect(answer).toBeVisible();
+    await questions.nth(1).click();
+    await expect(first).toHaveAttribute('aria-expanded', 'true');
+    await first.press('Space');
+    await expect(answer).toHaveAttribute('aria-hidden', 'true');
+    await expect(answer).toBeHidden();
+    await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('FAQ search narrows the list and says when nothing matches', async ({ page }) => {
     await page.goto('/faq');
-    const all = await page.locator('details').count();
+    const questions = page.locator('main h3 button[aria-expanded]');
+    const all = await questions.count();
     await page.getByRole('searchbox', { name: 'جست‌وجو در سؤالات' }).fill('پیامکی');
-    await expect(page.locator('details')).toHaveCount(1);
+    await expect(questions).toHaveCount(1);
     expect(all).toBeGreaterThan(1);
     await page.getByRole('searchbox', { name: 'جست‌وجو در سؤالات' }).fill('واژه‌ای که نیست');
     await expect(page.getByText(/سؤالی با «واژه‌ای که نیست» پیدا نشد/)).toBeVisible();
     await page.getByRole('button', { name: 'پاک کردن جست‌وجو' }).click();
-    await expect(page.locator('details')).toHaveCount(all);
+    await expect(questions).toHaveCount(all);
   });
 
   test('contact page never shows invented contact details', async ({ page }) => {
@@ -496,11 +523,71 @@ test('admin uploads an actual font and it is served to anonymous visitors', asyn
   }
 });
 
+test('static brand font weight uploads retain the other faces and render their CSS', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, ACCOUNTS.superAdmin);
+  const req = page.request;
+  const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+  const dir = path.resolve(import.meta.dirname, '../node_modules/@fontsource-variable/vazirmatn/files');
+  const fixture = readdirSync(dir).find(name => name.includes('arabic') && name.endsWith('.woff2'))!;
+  // Reuse a real font fixture with two declared static weights; verify the mapping and serving.
+  const bytes = readFileSync(path.join(dir, fixture));
+  const visitor = await browser.newContext({ baseURL: process.env.WEB_URL ?? 'http://localhost:3000' });
+  const guest = await visitor.newPage();
+  try {
+    await page.goto('/admin/content/brand');
+    const input = page.locator('#brand-font-file');
+    await expect(input).toBeEnabled({ timeout: 15_000 });
+    const variable = page.getByRole('checkbox', { name: 'قلم متغیر (Variable) با چند وزن در یک فایل' });
+    await variable.uncheck();
+    if (before.tokens.customFont && !before.tokens.customFont.variable) {
+      await page.getByRole('checkbox', { name: 'شروع خانواده قلم جدید (جایگزینی وزن‌های قبلی)' }).check();
+    }
+    if (before.tokens.customFont) page.once('dialog', dialog => dialog.accept());
+    for (const weight of ['400', '700']) {
+      await page.locator('#brand-font-weight').selectOption(weight);
+      await expect(input).toBeEnabled();
+      const name = 'test-static-' + weight + '.woff2';
+      await input.setInputFiles({ name, mimeType: 'font/woff2', buffer: bytes });
+      await expect(page.locator('p').filter({ hasText: name })).toBeVisible();
+      await page.getByRole('button', { name: 'بارگذاری و اعمال قلم' }).click();
+      await expect(page.getByText('ذخیره شد و همه‌ی بخش‌ها با این تنظیمات نشان داده می‌شوند.')).toBeVisible();
+      await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+    }
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    const font = current.tokens.customFont!;
+    expect(font.variable).toBe(false);
+    expect(current.tokens.fontFamily).toBe('RadarCustom');
+    expect(font.weights?.['400']?.id).toBeTruthy();
+    expect(font.weights?.['700']?.id).toBeTruthy();
+    expect(font.weights?.['400']?.id).not.toBe(font.weights?.['700']?.id);
+    expect(current.tokens.logo).toEqual(before.tokens.logo);
+    for (const weight of ['400', '700'] as const) {
+      const asset = await visitor.request.get('/api/branding/font/' + font.weights![weight]!.id, { timeout: 20_000 });
+      expect(asset.status()).toBe(200);
+      expect(await asset.body()).toEqual(bytes);
+    }
+    if (before.tokens.customFont?.variable) {
+      expect((await visitor.request.get('/api/branding/font/' + before.tokens.customFont.id)).status()).toBe(404);
+    }
+    await guest.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(guest.locator('html')).toHaveCSS('font-family', /RadarCustom/);
+    const css = await guest.locator('#brand-tokens').textContent();
+    for (const weight of ['400', '700'] as const) {
+      expect(css).toContain(`url('/api/branding/font/${font.weights![weight]!.id}');font-style:normal;font-weight:${weight};`);
+    }
+  } finally {
+    await visitor.close();
+    const current = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
+    await brandCall(req, 'put', '/admin/content/brand', { brand: { ...before.tokens, fontFamily: 'Vazirmatn' }, expectedUpdatedAt: current.updatedAt });
+  }
+});
+
 test('uploaded official logo slots render in the intended locations', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, ACCOUNTS.superAdmin);
   const req = page.request;
-  const slots = ['horizontal', 'vertical', 'logotype', 'symbol'] as const;
+  const slots = ['horizontal', 'vertical', 'logotype', 'symbol', 'horizontalDark', 'verticalDark', 'logotypeDark', 'symbolDark'] as const;
   const before = await brandCall<BrandSettingsView>(req, 'get', '/admin/content/brand');
   const visitor = await browser.newPage();
   const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#35BDD1"/></svg>');
@@ -512,6 +599,7 @@ test('uploaded official logo slots render in the intended locations', async ({ p
       await field.setInputFiles({ name: slot + '.svg', mimeType: 'image/svg+xml', buffer: bytes });
       const card = field.locator('xpath=ancestor::li');
       await card.getByRole('button', { name: /بارگذاری لوگو|جایگزینی لوگو/ }).click();
+      await expect(card.getByRole('button', { name: /حذف لوگو/ })).toBeVisible();
       await expect(card.locator('img')).toBeVisible();
       await expect(card.locator('img')).toHaveJSProperty('complete', true);
       expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
@@ -520,17 +608,44 @@ test('uploaded official logo slots render in the intended locations', async ({ p
     expect(current.tokens.fontFamily).toBe(before.tokens.fontFamily);
     const logos = current.tokens.logo;
     await visitor.setViewportSize({ width: 320, height: 844 });
+    await visitor.emulateMedia({ colorScheme: 'light' });
     await visitor.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(visitor.locator('header img')).toHaveAttribute('src', logos.horizontal!);
-    await expect(visitor.locator('footer img').first()).toHaveAttribute('src', logos.logotype!);
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('footer img:visible').first()).toHaveAttribute('src', logos.logotype!);
     await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
     await expect(visitor.locator('header').getByRole('link', { name: 'ورود', exact: true })).toBeVisible();
+    await expect(visitor.locator('header img:visible')).toHaveCSS('height', '50px');
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await visitor.emulateMedia({ colorScheme: 'dark' });
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontalDark!);
+    await expect(visitor.locator('footer img:visible').first()).toHaveAttribute('src', logos.logotypeDark!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbolDark!);
+    await visitor.getByRole('radio', { name: 'روشن' }).click();
+    await expect(visitor.locator('header img:visible')).toHaveAttribute('src', logos.horizontal!);
+    await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
     await visitor.setViewportSize({ width: 1280, height: 844 });
     await visitor.goto('/login');
-    await expect(visitor.locator('aside img')).toHaveAttribute('src', logos.vertical!);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.vertical!);
+    await visitor.getByRole('radio', { name: 'تیره' }).click();
+    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.verticalDark!);
+    await expect(visitor.locator('aside img:visible')).toHaveCSS('height', '100px');
+    await page.setViewportSize({ width: 1280, height: 844 });
     await page.goto('/admin');
-    await expect(page.locator('header img').first()).toHaveAttribute('src', logos.symbol!);
+    await page.getByRole('radio', { name: 'تیره' }).click();
+    const sidebarLogo = page.locator('aside:visible img[data-logo-theme="dark"]:visible');
+    await expect(sidebarLogo).toHaveAttribute('src', logos.horizontalDark!);
+    const offset = await sidebarLogo.evaluate(img => {
+      const row = img.parentElement!.getBoundingClientRect();
+      const box = img.getBoundingClientRect();
+      return Math.abs((box.left + box.right - row.left - row.right) / 2);
+    });
+    expect(offset).toBeLessThan(1);
+    await page.getByRole('radio', { name: 'سیستم' }).click();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('header img:visible').first()).toHaveAttribute('src', logos.symbol!);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('header img:visible').first()).toHaveAttribute('src', logos.symbolDark!);
   } finally {
     await visitor.close();
     for (const slot of slots) {
@@ -562,6 +677,7 @@ test('featured images upload in the create form and respect publication', async 
     expect(bad.status()).toBe(400);
     await page.goto('/admin/programs/new');
     await page.getByLabel('نام برنامه').fill('[آزمایشی] برنامه با تصویر شاخص');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
     await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
     await page.getByRole('button', { name: 'ساخت پیش‌نویس و ادامه' }).click();
@@ -586,6 +702,7 @@ test('featured images upload in the create form and respect publication', async 
     await page.getByRole('link', { name: 'دوره‌ی جدید' }).first().click();
     await page.getByLabel('عنوان دوره').fill('[آزمایشی] دوره با تصویر شاخص');
     await page.getByLabel('معرفی دوره').fill('معرفی دوره آموزشی آزمایشی');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'course.png', mimeType: 'image/png', buffer: png });
     await page.getByRole('button', { name: 'ساختن دوره' }).click();
     await expect(page.getByRole('heading', { name: '[آزمایشی] دوره با تصویر شاخص', level: 1 })).toBeVisible();
@@ -642,6 +759,7 @@ test('news and blog featured images upload directly and follow publication', asy
     await page.locator('#slug').fill(slug);
     await page.locator('#excerpt').fill('خلاصه خبر برای آزمون تصویر شاخص');
     await page.locator('#body').fill('متن آزمایشی خبر دارای تصویر شاخص.');
+    await expect(page.locator('#featured-image')).toBeEnabled();
     await page.locator('#featured-image').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
     await expect(page.getByAltText('پیش‌نمایش تصویر شاخص')).toBeVisible();
     await page.getByRole('button', { name: 'ساخت مطلب' }).click();

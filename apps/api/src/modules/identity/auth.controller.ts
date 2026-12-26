@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, verifySetupCodeSchema, type OtpSignInResult, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
+import { adminMfaSchema, registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, verifySetupCodeSchema, type OtpSignInResult, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { clientIp, CurrentUser, Public, type RadarRequest, type SessionUser } from '../../core/http.js';
@@ -128,6 +128,21 @@ export class AuthController {
   @Get('password/status')
   passwordStatus(@CurrentUser() user: SessionUser) {
     return this.passwords.status(user.id, user.sessionId);
+  }
+
+  @Post('password/admin-mfa')
+  @HttpCode(200)
+  async changeAdminMfa(
+    @CurrentUser() user: SessionUser,
+    @Body({ schema: adminMfaSchema }) body: z.output<typeof adminMfaSchema>,
+    @Req() req: RadarRequest,
+  ) {
+    const ip = clientIp(req);
+    const result = await this.passwords.changeAdminMfa(user.id, user.sessionId, body, ip);
+    if (result.ok) {
+      await this.audit.record({ actorId: user.id, action: 'auth.admin_mfa_changed', ip, data: { enabled: body.enabled } });
+    }
+    return result;
   }
 
   @Post('password/setup-code')

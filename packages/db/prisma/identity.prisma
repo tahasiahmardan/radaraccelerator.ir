@@ -7,6 +7,7 @@ enum UserStatus {
 }
 
 model User {
+  adminMfaEnabled Boolean @default(true)
   id        String     @id @default(uuid()) @db.Uuid
   mobile    String     @unique
   email     String?

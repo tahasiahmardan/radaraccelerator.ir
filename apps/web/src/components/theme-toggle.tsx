@@ -34,7 +34,7 @@ export function ThemeToggle({ initial, signedIn, onInk = false }: { initial: The
           title={label}
           onClick={() => choose(value)}
           className={cn(
-            'grid size-8 place-items-center rounded-[8px] transition-colors',
+            'grid size-8 place-items-center rounded-[8px] transition-colors duration-300',
             onInk ? 'text-on-ink/60 hover:text-on-ink' : 'text-muted',
             theme === value && (onInk ? 'bg-on-ink text-ink-block hover:text-ink-block' : 'bg-surface text-text-strong shadow-card'),
           )}

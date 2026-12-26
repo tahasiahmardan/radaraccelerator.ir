@@ -111,7 +111,7 @@ export function CodeStep({
           <>تأیید شماره‌ی <span dir="ltr" className="font-semibold text-text-strong">{toPersianDigits(mobile)}</span>.
             {' '}اگر کد قبلی را دریافت کرده‌اید، آن را وارد کنید؛ در غیر این صورت از گزینه‌ی ارسال دوباره استفاده کنید.</>}
       </p>
-      <button type="button" onClick={onBack} disabled={busy} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link hover:underline">
+      <button type="button" onClick={onBack} disabled={busy} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link underline decoration-transparent transition-colors duration-300 hover:decoration-current">
         <ArrowRight className="size-4" aria-hidden />
         ویرایش شماره
       </button>
@@ -136,7 +136,7 @@ export function CodeStep({
             ارسال دوباره تا <span className="tabular font-semibold text-text-strong">{clock(resendIn)}</span>
           </span>
         ) : (
-          <button type="button" onClick={() => { setLocal(null); onResend(); }} disabled={busy} className="inline-flex min-h-11 items-center font-medium text-link hover:underline disabled:opacity-50">
+          <button type="button" onClick={() => { setLocal(null); onResend(); }} disabled={busy} className="inline-flex min-h-11 items-center font-medium text-link underline decoration-transparent transition-colors duration-300 hover:decoration-current disabled:opacity-50">
             ارسال دوباره‌ی کد
           </button>
         )}

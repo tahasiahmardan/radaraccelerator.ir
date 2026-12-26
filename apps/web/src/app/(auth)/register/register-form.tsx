@@ -134,7 +134,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
             <Rocket className="size-6" aria-hidden />
           </span>
           <p className="mt-6 text-sm font-medium text-muted">مرحله‌ی ۱ از ۲</p>
-          <h1 className="mt-1 text-[26px] font-bold">ثبت‌نام شرکت</h1>
+          <h1 className="mt-1 text-[26px] font-bold">ثبت نام</h1>
           <p className="mt-2 leading-7 text-muted">
             با ساخت حساب، فضای کاری شرکت شما باز می‌شود و از همان‌جا برای برنامه‌های رادار درخواست می‌دهید.
           </p>

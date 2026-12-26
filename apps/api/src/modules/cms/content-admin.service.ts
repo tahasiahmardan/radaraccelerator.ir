@@ -16,6 +16,7 @@ import {
   type ArticleInput,
   type ArticleType,
   type BrandInput,
+  type BrandFontWeight,
   type BrandLogoSlot,
   type BrandSettingsView,
   type ContactTopic,
@@ -358,11 +359,11 @@ export class ContentAdminService {
     return this.brand();
   }
 
-  async uploadFont(actor: Actor, input: { name: string; body: Buffer; variable: boolean }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
+  async uploadFont(actor: Actor, input: { name: string; body: Buffer; variable: boolean; weight?: BrandFontWeight; reset?: boolean }, expectedUpdatedAt: string | null): Promise<BrandSettingsView> {
     await this.manage(actor, 'content.brand');
     const asset = await this.branding.uploadFont(input, actor.id, expectedUpdatedAt);
     if (!asset) throw stale();
-    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['fontFamily', 'customFont'], font: asset.name, size: input.body.length } });
+    await this.audit.record({ actorId: actor.id, action: 'brand.updated', entityType: 'brand', entityId: 'default', ip: actor.ip, data: { changed: ['fontFamily', 'customFont'], font: asset.name, size: input.body.length, variable: input.variable, weight: input.variable ? null : input.weight ?? '400', reset: !!input.reset } });
     return this.brand();
   }
 

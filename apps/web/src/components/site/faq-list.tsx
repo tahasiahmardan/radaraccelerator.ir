@@ -35,7 +35,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
           className="h-12 w-full rounded-control border border-border-strong bg-surface ps-12 pe-12 text-[15px] placeholder:text-muted focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_oklab,var(--color-focus)_25%,transparent)] [&::-webkit-search-cancel-button]:hidden"
         />
         {q ? (
-          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted hover:bg-surface-2">
+          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted transition-colors duration-300 hover:bg-surface-2">
             <X className="size-4" aria-hidden />
           </button>
         ) : null}
@@ -45,7 +45,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
       {count === 0 ? (
         <div className="mt-4 rounded-card border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
           <p className="font-semibold">سؤالی با «{q.trim()}» پیدا نشد</p>
-          <p className="mt-1.5 text-[15px] text-muted">عبارت کوتاه‌تری را امتحان کنید یا از صفحه‌ی تماس بپرسید.</p>
+          <p className="mt-1.5 text-[15px] text-muted">عبارت کوتاه‌تری را امتحان کنید یا از طریق فرم تماس با ما سؤال کنید.</p>
         </div>
       ) : (
         <div className="mt-4 space-y-10">
@@ -53,20 +53,36 @@ export function FaqList({ items }: { items: FaqItem[] }) {
             <section key={cat} aria-label={cat}>
               <h2 className="text-[20px] font-bold">{cat}</h2>
               <div className="mt-3 divide-y divide-border rounded-card border border-border bg-surface px-5 md:px-6">
-                {list.map((f) => (
-                  <details key={f.id} className="group py-4">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                      {f.question}
-                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-200 group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-2 whitespace-pre-line pb-1 text-[15px] leading-8 text-muted">{f.answer}</p>
-                  </details>
-                ))}
+                {list.map((f) => <FaqQuestion key={f.id} item={f} />)}
               </div>
             </section>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function FaqQuestion({ item }: { item: FaqItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const answerId = useId();
+
+  return (
+    <div className="py-4">
+      <h3>
+        <button type="button" aria-controls={answerId} aria-expanded={expanded}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-semibold"
+          onClick={() => setExpanded((open) => !open)}>
+          {item.question}
+          <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
+        </button>
+      </h3>
+      <div id={answerId} aria-hidden={!expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="min-h-0 overflow-hidden">
+          <p className="whitespace-pre-line pt-2 pb-1 text-[15px] leading-8 text-muted">{item.answer}</p>
+        </div>
+      </div>
     </div>
   );
 }

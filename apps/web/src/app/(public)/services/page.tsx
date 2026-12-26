@@ -46,7 +46,7 @@ export default async function ServicesPage() {
           })}
         </ul>
       </div>
-      <CtaBand title="از کجا شروع کنیم؟" text="با ساختن حساب شرکت، برای برنامه‌های باز درخواست بدهید." cta={{ label: 'ثبت‌نام شرکت', href: '/register' }} />
+      <CtaBand title="از کجا شروع کنیم؟" text="با ساختن حساب شرکت، برای برنامه‌های باز درخواست بدهید." cta={{ label: 'ثبت نام', href: '/register' }} />
     </>
   );
 }

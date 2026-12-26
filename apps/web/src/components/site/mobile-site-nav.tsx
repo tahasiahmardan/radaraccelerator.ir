@@ -30,7 +30,7 @@ export function MobileSiteNav() {
     <div ref={root} className="lg:hidden">
       <button
         type="button"
-        className="grid size-10 place-items-center rounded-control border border-border transition-colors hover:bg-surface-2"
+        className="grid size-10 place-items-center rounded-control border border-border transition-colors duration-300 hover:bg-surface-2"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="site-menu"
@@ -46,7 +46,7 @@ export function MobileSiteNav() {
               const current = p.slug ? path === href || path.startsWith(`${href}/`) : path === '/';
               return (
                 <li key={p.slug}>
-                  <Link href={href} aria-current={current ? 'page' : undefined} className={cn('flex h-11 items-center rounded-control px-3 text-[14.5px] hover:bg-surface-2', current && 'bg-primary-soft font-semibold text-text-strong')}>
+                  <Link href={href} aria-current={current ? 'page' : undefined} className={cn('flex h-11 items-center rounded-control px-3 text-[14.5px] transition-colors duration-300 hover:bg-surface-2', current && 'bg-primary-soft font-semibold text-text-strong')}>
                     {p.label}
                   </Link>
                 </li>

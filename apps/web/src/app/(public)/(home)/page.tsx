@@ -1,8 +1,10 @@
 import type { HomeContent, PublicProgram } from '@radar/contracts';
 import { buttonVariants, Card, ChevronField, ChevronMark, cn } from '@radar/ui';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HomeFaq } from '@/components/site/home/home-faq';
+import { ctaLabel } from '@/components/site/cta-label';
 import { CtaBand } from '@/components/site/cta-band';
 import { OfferingIconView } from '@/components/site/home/offering-icon';
 import { ProgramCards } from '@/components/site/programs/program-cards';
@@ -63,12 +65,12 @@ function Hero({ content, open }: { content: HomeContent; open: PublicProgram | n
             <h1 id="hero-title" className="mt-6 text-balance text-[38px] font-black leading-[1.2] text-black md:text-[62px]">{hero.title}</h1>
             <p className="mt-5 max-w-[48ch] text-[17px] leading-9 text-black/80">{hero.subtitle}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={hero.primaryCta.href} className={cn(buttonVariants({ size: 'lg', variant: 'ink' }), 'bg-black text-white hover:bg-black/85')}>
-                {hero.primaryCta.label} <ArrowLeft aria-hidden />
+              <Link href={hero.primaryCta.href} className={cn(buttonVariants({ size: 'lg', variant: 'ink' }), 'bg-black text-white hover:bg-black/85', hero.primaryCta.href === '/contact' && 'font-normal')}>
+                {ctaLabel(hero.primaryCta)} <ArrowLeft aria-hidden />
               </Link>
               {hero.secondaryCta ? (
-                <Link href={hero.secondaryCta.href} className={cn(buttonVariants({ size: 'lg', variant: 'ink-outline' }), 'border-black text-black hover:bg-black hover:text-white')}>
-                  {hero.secondaryCta.label}
+                <Link href={hero.secondaryCta.href} className={cn(buttonVariants({ size: 'lg', variant: 'ink-outline' }), 'border-black text-black hover:bg-black hover:text-white', hero.secondaryCta.href === '/contact' && 'font-normal')}>
+                  {ctaLabel(hero.secondaryCta)}
                 </Link>
               ) : null}
             </div>
@@ -123,17 +125,7 @@ function Faq({ content, faq }: { content: HomeContent; faq: { id: string; questi
           {content.faq.subtitle ? <p className="mt-3 leading-8 text-muted">{content.faq.subtitle}</p> : null}
           <Link href="/faq" className="mt-5 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی سؤال‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
         </div>
-        <div className="divide-y divide-border">
-          {faq.map((q, i) => (
-            <details key={q.id} open={i === 0} className="group py-4 first:pt-0 last:pb-0">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                {q.question}
-                <ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden />
-              </summary>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-8 text-muted">{q.answer}</p>
-            </details>
-          ))}
-        </div>
+        <HomeFaq items={faq} />
       </div>
     </section>
   );

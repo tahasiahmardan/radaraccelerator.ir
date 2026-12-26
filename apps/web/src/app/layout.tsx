@@ -1,5 +1,6 @@
 import '@fontsource-variable/vazirmatn';
-import { safeBrandLogoUrl } from '@radar/contracts';
+import { brandLogoPair } from '@radar/contracts';
+import { BrandIcon } from '@/components/brand-icon';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -10,11 +11,9 @@ import { cookies } from 'next/headers';
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding();
   const name = brand?.name ?? 'رادار';
-  const symbol = safeBrandLogoUrl(brand?.logo?.symbol);
   return {
     title: { default: `${name} | ${brand?.tagline ?? ''}`, template: `%s | ${name}` },
     description: brand?.tagline,
-    ...(symbol ? { icons: { icon: symbol } } : {}),
   };
 }
 
@@ -27,6 +26,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [brand, me, jar] = await Promise.all([getBranding(), getMe().catch(() => null), cookies()]);
+  const icon = brandLogoPair(brand?.logo, 'symbol');
   // Signed-in users get their saved preference; visitors get their last choice or the system theme.
   const theme = me?.preferences.theme ?? jar.get('radar_theme')?.value ?? 'system';
   return (
@@ -38,7 +38,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-font-size={me?.preferences.fontSize ?? 'normal'}
       suppressHydrationWarning
     >
-      <head>{brandCss(brand) ? <style id="brand-tokens">{brandCss(brand)}</style> : null}</head>
+      <head>
+        {brandCss(brand) ? <style id="brand-tokens">{brandCss(brand)}</style> : null}
+        {icon ? <BrandIcon {...icon} initialDark={theme === 'dark'} /> : null}
+      </head>
       <body>{children}</body>
     </html>
   );

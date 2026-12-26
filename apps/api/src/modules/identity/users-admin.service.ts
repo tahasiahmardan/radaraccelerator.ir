@@ -83,15 +83,18 @@ export class UsersAdminService {
     return { ...row!, permissions: await this.access.effectivePermissions(id), activity };
   }
 
-  async create(actor: Actor, input: { fullName: string; mobile: string; email: string | null; roles: AssignableRole[] }): Promise<AdminUserDetail> {
+  async create(actor: Actor, input: { fullName: string; mobile: string; email: string | null; roles: AssignableRole[]; adminMfaEnabled?: boolean }): Promise<AdminUserDetail> {
     await this.access.require(actor.id, 'users.manage');
     await this.checkRoleChange(actor.id, [], input.roles);
+    const admin = input.roles.some(role => PRIVILEGED_ROLES.includes(role));
+    if (!admin && input.adminMfaEnabled !== undefined) throw new BadRequestException('این تنظیم فقط برای مدیران است.');
+    const adminMfaEnabled = input.adminMfaEnabled ?? true;
     const exists = await this.prisma.client.user.findUnique({ where: { mobile: input.mobile }, select: { id: true } });
     if (exists) throw this.mobileTaken();
     let id: string;
     try {
       id = await this.prisma.client.$transaction(async (tx) => {
-        const user = await tx.user.create({ data: { fullName: input.fullName, mobile: input.mobile, email: input.email }, select: { id: true } });
+        const user = await tx.user.create({ data: { fullName: input.fullName, mobile: input.mobile, email: input.email, adminMfaEnabled }, select: { id: true } });
         await this.access.replaceRoles(tx, user.id, input.roles);
         return user.id;
       });
@@ -99,7 +102,7 @@ export class UsersAdminService {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw this.mobileTaken();
       throw e;
     }
-    await this.audit.record({ actorId: actor.id, action: 'user.created', entityType: 'user', entityId: id, ip: actor.ip, data: { fullName: input.fullName, mobile: input.mobile, roles: input.roles } });
+    await this.audit.record({ actorId: actor.id, action: 'user.created', entityType: 'user', entityId: id, ip: actor.ip, data: { fullName: input.fullName, mobile: input.mobile, roles: input.roles, ...(admin ? { adminMfaEnabled } : {}) } });
     return this.detail(id);
   }
 

@@ -2,6 +2,7 @@
 
 import { FEATURED_IMAGE_MAX_MB, adminFeaturedImageUrl } from '@radar/contracts';
 import { Button, Field } from '@radar/ui';
+import { ImagePlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiUpload } from '@/lib/client-api';
 
@@ -15,6 +16,8 @@ export async function uploadFeaturedImage(file: FeaturedImageSelection, scope: '
 }
 
 export function FeaturedImageField({ currentId, selection, onChange, disabled, scope = 'programs' }: { currentId?: string | null; selection: FeaturedImageSelection; onChange: (selection: FeaturedImageSelection) => void; disabled?: boolean; scope?: 'programs' | 'content' }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
   useEffect(() => {
@@ -26,10 +29,12 @@ export function FeaturedImageField({ currentId, selection, onChange, disabled, s
   const src = selection === undefined && currentId ? (scope === 'content' ? '/api/admin/content/featured-images/' + currentId : adminFeaturedImageUrl(currentId)) : preview;
   return (
     <Field id="featured-image" label="تصویر شاخص" optional hint="JPG، PNG یا WebP؛ حداکثر ۵ مگابایت. تصویر هنگام ذخیره ثبت می‌شود." error={error}>
-      {src ? <img src={src} alt="پیش‌نمایش تصویر شاخص" className="mb-3 aspect-video w-full max-w-sm rounded-card border border-border object-cover" /> : null}
-      {!disabled ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <input id="featured-image" type="file" accept=".jpg,.jpeg,.png,.webp" className="max-w-full text-sm" disabled={disabled} onChange={(event) => {
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="relative flex min-h-[var(--control-h)] min-w-0 flex-1 items-center gap-3 rounded-control border border-border-strong bg-surface px-3 py-1.5 focus-within:border-focus focus-within:ring-[3px] focus-within:ring-focus/25">
+          {src ? <img src={src} alt="پیش‌نمایش تصویر شاخص" className="h-11 w-16 shrink-0 rounded-md border border-border object-cover" /> : <ImagePlus className="size-5 shrink-0 text-muted" aria-hidden />}
+          <span className="min-w-0 flex-1 truncate text-sm text-muted" dir={selection ? 'auto' : undefined}>{selection ? selection.name : src ? 'تصویر فعلی' : 'تصویری انتخاب نشده است'}</span>
+          {!disabled ? <span className="shrink-0 rounded-md bg-surface-2 px-2.5 py-1.5 text-sm font-medium text-text">{src ? 'تغییر تصویر' : 'انتخاب تصویر'}</span> : null}
+          <input id="featured-image" type="file" accept=".jpg,.jpeg,.png,.webp" className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" disabled={disabled || !ready} aria-describedby={error ? 'featured-image-error' : 'featured-image-hint'} aria-invalid={!!error} onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
@@ -40,9 +45,9 @@ export function FeaturedImageField({ currentId, selection, onChange, disabled, s
             setError(undefined);
             onChange(file);
           }} />
-          {selection || (selection === undefined && currentId) ? <Button type="button" variant="secondary" size="sm" onClick={() => { setError(undefined); onChange(null); }}>حذف تصویر</Button> : null}
         </div>
-      ) : null}
+        {!disabled && (selection || (selection === undefined && currentId)) ? <Button type="button" variant="secondary" size="sm" onClick={() => { setError(undefined); onChange(null); }}>حذف تصویر</Button> : null}
+      </div>
     </Field>
   );
 }

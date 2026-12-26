@@ -44,7 +44,7 @@ export function UserMenu({ me, current }: { me: Me; current: WorkspaceKey }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex h-10 items-center gap-2 rounded-control ps-1 pe-2 hover:bg-surface-2"
+        className="flex h-10 items-center gap-2 rounded-control ps-1 pe-2 transition-colors duration-300 hover:bg-surface-2"
       >
         <span className="grid size-8 place-items-center rounded-full bg-primary-soft text-[13px] font-bold text-link">{initials}</span>
         <span className="hidden max-w-40 truncate text-sm font-medium md:block">{me.fullName}</span>
@@ -96,4 +96,4 @@ export function UserMenu({ me, current }: { me: Me; current: WorkspaceKey }) {
   );
 }
 
-const item = 'flex h-10 items-center gap-2.5 rounded-[8px] px-3 text-sm hover:bg-surface-2';
+const item = 'flex h-10 items-center gap-2.5 rounded-[8px] px-3 text-sm transition-colors duration-300 hover:bg-surface-2';

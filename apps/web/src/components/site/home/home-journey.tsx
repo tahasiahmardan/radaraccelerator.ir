@@ -1,59 +1,99 @@
-import { featuredImageUrl, type HomeContent } from '@radar/contracts';
-import { cn } from '@radar/ui';
-import { ChevronLeft, ClipboardCheck, ContactRound, Earth, MapPin, MessagesSquare } from 'lucide-react';
+'use client';
 
-const milestones = [
-  { title: 'ثبت‌نام شرکت', detail: 'تکمیل پروفایل شرکت', icon: ContactRound },
-  { title: 'درخواست و ارزیابی', detail: 'بررسی آمادگی صادرات', icon: ClipboardCheck },
-  { title: 'شتاب‌دهی', detail: 'همراهی کوچ و منتور', icon: MessagesSquare },
-  { title: 'ورود به بازار هدف', detail: 'اجرای برنامهٔ صادرات', icon: Earth },
-];
+import { homeJourneySchema, type HomeContent } from '@radar/contracts';
+import { useEffect, useRef, useState } from 'react';
+import { journeyIcons } from './journey-icons';
+import styles from './home-journey.module.css';
+
+const focusY = () => window.innerHeight * 0.47;
 
 export function HomeJourney({ journey }: { journey: HomeContent['journey'] }) {
-  const { desktopFileId, mobileFileId, alt } = journey;
+  // A rolling deployment may still receive an artwork-only response from the previous API.
+  const steps = journey.steps?.[0]?.icon ? journey.steps : homeJourneySchema.parse(journey).steps;
+  const list = useRef<HTMLOListElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  const [active, setActive] = useState(-1);
+
+  useEffect(() => {
+    const root = list.current!;
+    const thumb = marker.current!;
+    const rows = Array.from(root.children);
+    let frame = 0;
+    let current = -1;
+    function update() {
+      frame = 0;
+      const { top, height } = root.getBoundingClientRect();
+      const position = focusY() - top;
+      const inset = thumb.offsetTop;
+      const travel = Math.max(0, height - thumb.offsetHeight - 2 * inset);
+      const offset = Math.max(0, Math.min(travel, position - inset - thumb.offsetHeight / 2));
+      // One coordinate for the thumb and the active row, including reverse scroll.
+      const next = position < 0 || position > height ? -1 : rows.findIndex((row) => {
+        const rect = row.getBoundingClientRect();
+        return top + position >= rect.top && top + position < rect.bottom;
+      });
+      thumb.style.transform = 'translateY(' + offset + 'px)';
+      if (current !== next) {
+        current = next;
+        setActive(next);
+      }
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(root);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [steps.length]);
+
   return (
     <section aria-labelledby="journey-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
       <h2 id="journey-title" className="text-[26px] font-black md:text-[34px]">{journey.title}</h2>
-      {desktopFileId ? (
-        <picture className="mt-8 block">
-          {mobileFileId && <source media="(max-width: 767px)" srcSet={featuredImageUrl(mobileFileId)} />}
-          <img src={featuredImageUrl(desktopFileId)} alt={alt ?? journey.title} loading="lazy"
-            className="mx-auto h-auto w-full max-w-full rounded-hero" />
-        </picture>
-      ) : (
-        <DefaultJourney />
-      )}
+      <div className={styles.timeline}>
+        <div aria-hidden className={styles.rail}>
+          <span ref={marker} className={styles.marker} />
+        </div>
+        <ol ref={list} className={styles.steps}>
+          {steps.map(({ title, text, icon }, index) => {
+            const { Icon } = journeyIcons[icon];
+            const open = active === index;
+            const id = 'journey-detail-' + index;
+            return (
+              <li key={id} className={styles.step} data-active={open}>
+                <span aria-hidden className={styles.connector} />
+                <div className={styles.copy}>
+                  <h3>
+                    <button type="button" aria-expanded={open} aria-controls={id} className={styles.trigger}
+                      onClick={(event) => {
+                        const row = event.currentTarget.closest('li')!;
+                        const rect = row.getBoundingClientRect();
+                        window.scrollBy({ top: rect.top + rect.height / 2 - focusY(), behavior: 'instant' });
+                      }}>
+                      <span className={styles.icon} aria-hidden><Icon strokeWidth={1.6} /></span>
+                      {title}
+                    </button>
+                  </h3>
+                  <div className={styles.slot}>
+                    {/* Reserve the expanded height so opening a step never moves the next scroll target. */}
+                    <span aria-hidden className={styles.measure}>{text}</span>
+                    <div className={styles.panel} id={id} aria-hidden={!open}>
+                      <div><p>{text}</p></div>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
-  );
-}
-
-/** Responsive default illustration, with selectable labels and a meaningful reading order. */
-function DefaultJourney() {
-  return (
-    <ol className="mt-8 grid rounded-hero border border-border bg-surface px-5 py-7 md:grid-cols-4 md:px-3 md:py-12">
-      {milestones.map(({ title, detail, icon: Icon }, index) => {
-        const last = index === milestones.length - 1;
-        return (
-          <li key={title} className="relative flex min-w-0 items-center gap-4 py-5 first:pt-0 last:pb-0 md:flex-col md:px-2 md:py-0 md:text-center">
-            {!last && (
-              <span aria-hidden className="absolute start-8 top-[calc(100%-1.25rem)] grid h-10 place-items-center border-s-2 border-dotted border-primary md:start-1/2 md:top-12 md:h-0 md:w-full md:border-s-0 md:border-t-2">
-                <ChevronLeft className="absolute size-4 -translate-x-px -rotate-90 bg-surface text-link md:translate-x-0 md:-translate-y-px md:rotate-0" />
-              </span>
-            )}
-            <div aria-hidden className={cn(
-              'relative grid size-16 shrink-0 place-items-center rounded-full border-[5px] border-surface ring-1 ring-inset md:size-24',
-              last ? 'bg-accent-soft ring-accent' : 'bg-primary-soft ring-primary',
-            )}>
-              <Icon className="size-8 text-text-strong md:size-12" strokeWidth={1.4} />
-              {last && <MapPin className="absolute end-0 top-0 size-6 fill-accent text-text-strong md:size-8" strokeWidth={1.6} />}
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-lg font-black leading-8 lg:text-xl">{title}</h3>
-              <p className="mt-1 text-[15px] leading-7 text-muted">{detail}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

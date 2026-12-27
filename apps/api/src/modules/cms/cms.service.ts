@@ -10,7 +10,6 @@ import {
   type ArticleSummary,
   type ArticleType,
   type FaqItem,
-  type HomeContent,
   type HomePayload,
   type PageBlockContent,
   type PageBlockKey,
@@ -20,7 +19,6 @@ import {
 import type { z } from 'zod';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { ARTICLE_IMAGE_PURPOSE, validateFeaturedImage } from '../files/featured-images.module.js';
 
 /** Every editable block: its schema and the placeholder served until Admin saves one. */
 const BLOCKS = {
@@ -65,10 +63,6 @@ export class CmsService {
    */
   async saveBlock(key: BlockKey, content: unknown, expectedVersion: number, actorId: string): Promise<{ version: number } | { conflict: number }> {
     const data = BLOCKS[key].schema.parse(content) as object;
-    if (key === 'home') {
-      const { desktopFileId, mobileFileId } = (data as HomeContent).journey;
-      await Promise.all([desktopFileId, mobileFileId].map((id) => validateFeaturedImage(this.prisma, id, ARTICLE_IMAGE_PURPOSE)));
-    }
     return this.prisma.client.$transaction(async (tx) => {
       const current = await tx.contentBlock.findUnique({ where: { key } });
       const currentVersion = current?.version ?? 0;

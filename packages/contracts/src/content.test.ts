@@ -5,20 +5,38 @@ describe('home content schema', () => {
   it('accepts the default content', () => {
     expect(homeContentSchema.safeParse(DEFAULT_HOME_CONTENT).success).toBe(true);
   });
-  it('keeps old home versions and validates responsive journey images', () => {
+  it('reads legacy versions without publishing artwork or losing custom steps', () => {
     const home = DEFAULT_HOME_CONTENT;
-    const steps = home.journey.steps;
-    expect(homeContentSchema.parse(home).journey.steps).toEqual(steps);
-    const desktopFileId = 'c5760163-28bd-47ea-be39-2bf23da066ae';
-    const mobileFileId = '56541c38-9107-4f85-87dc-e76061f4e691';
-    const valid = { title: home.journey.title, desktopFileId, alt: 'از ثبت‌نام تا بازار هدف' };
-    const accepts = (journey: unknown) => homeContentSchema.safeParse({ ...home, journey }).success;
-    expect(accepts(valid)).toBe(true);
-    expect(accepts({ ...valid, mobileFileId })).toBe(true);
-    expect(accepts({ ...valid, desktopFileId: null, mobileFileId })).toBe(false);
-    expect(accepts({ ...valid, alt: '   ' })).toBe(false);
-    expect(accepts({ ...valid, desktopFileId: 'https://example.com/file.jpg' })).toBe(false);
-    expect(accepts({ ...valid, desktopFileId: null, mobileFileId: null, alt: null })).toBe(true);
+    const parse = (journey: unknown) => homeContentSchema.parse({ ...home, journey }).journey;
+    const title = 'مسیر صادرات';
+    expect(parse({ title, desktopFileId: 'c5760163-28bd-47ea-be39-2bf23da066ae', alt: 'مسیر' }))
+      .toEqual({ title, steps: home.journey.steps });
+    const old = [
+      { title: 'ثبت‌نام و تکمیل پروفایل', text: `[جای‌گذار] توضیح کوتاه مرحله.` },
+      { title: 'درخواست و ارزیابی', text: `[جای‌گذار] توضیح کوتاه مرحله.` },
+      { title: 'شتاب‌دهی با کوچ و منتور', text: `[جای‌گذار] توضیح کوتاه مرحله.` },
+      { title: 'ورود به بازار هدف', text: `[جای‌گذار] توضیح کوتاه مرحله.` },
+    ];
+    expect(parse({ title, steps: old }).steps).toEqual(home.journey.steps);
+    old[0]!.title = 'عنوان اختصاصی';
+    expect(parse({ title, steps: old }).steps[0]!.title).toBe('عنوان اختصاصی');
+    const steps = [{ title: 'اول', text: 'توضیح اول' }, { title: 'دوم', text: 'توضیح دوم' }];
+    const upgraded = parse({ title, steps });
+    expect(upgraded.steps).toEqual([{ ...steps[0], icon: 'contact' }, { ...steps[1], icon: 'assessment' }]);
+    expect(parse(upgraded)).toEqual(upgraded);
+  });
+
+  it('validates journey icons, copy and the two to six step limit', () => {
+    const { journey } = DEFAULT_HOME_CONTENT;
+    const step = { ...journey.steps[0]!, icon: 'target' };
+    const accepts = (steps: unknown[]) => homeContentSchema.safeParse({ ...DEFAULT_HOME_CONTENT, journey: { ...journey, steps } }).success;
+    expect(accepts([step, step])).toBe(true);
+    expect(accepts(Array(6).fill(step))).toBe(true);
+    expect(accepts([step])).toBe(false);
+    expect(accepts(Array(7).fill(step))).toBe(false);
+    expect(accepts([step, { ...step, icon: 'unknown' }])).toBe(false);
+    expect(accepts([step, { ...step, text: '  ' }])).toBe(false);
+    expect(accepts([step, { ...step, title: 'x'.repeat(51) }])).toBe(false);
   });
 
   it('rejects unsafe links', () => {

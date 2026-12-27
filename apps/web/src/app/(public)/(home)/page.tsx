@@ -74,7 +74,7 @@ function Hero({ content, open }: { content: HomeContent; open: PublicProgram | n
             sizes="(min-width: 1400px) 1360px, 100vw"
             className="object-cover object-left md:object-[18%_center] lg:object-[30%_center]"
           />
-          <div className="absolute inset-0 bg-linear-to-b from-white to-transparent to-40% md:bg-linear-to-l md:from-white/65 md:via-white/75 md:via-45% md:to-white/0 md:to-65%" />
+          <div className="absolute inset-0 bg-linear-to-b from-white to-transparent to-40% md:bg-linear-to-l md:from-white md:from-0% md:via-white/75 md:via-45% md:to-white/0 md:to-65%" />
         </div>
         <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center px-5 pt-12 pb-[calc(clamp(12rem,52vw,17rem)+0.75rem)] md:min-h-[410px] md:grid-cols-[minmax(0,1.35fr)_1fr] md:px-8 md:py-20 lg:min-h-[500px] lg:py-24">
           <div className="min-w-0 md:ps-8 lg:ps-12">

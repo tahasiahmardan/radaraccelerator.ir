@@ -39,22 +39,21 @@ for (const pg of PAGES) {
           await expect(hero.locator('svg[aria-hidden="true"]')).toHaveCount(1);
           await expect(hero.locator('p')).not.toBeEmpty();
           const illustration = hero.locator('svg');
-          await expect(illustration).toHaveCSS('background-color', 'rgb(53, 189, 209)');
-          await expect(illustration).toHaveCSS('border-radius', '50%');
-          await expect(illustration.locator('[fill]')).toHaveCSS('fill', 'rgb(254, 167, 48)');
+          await expect(illustration).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(illustration.locator('[fill="var(--section-hero-accent)"]')).toHaveCSS('fill', 'rgb(254, 167, 48)');
           const layout = await hero.evaluate((el) => {
             const heading = el.querySelector('h1')!.getBoundingClientRect();
             const icon = el.querySelector('svg')!.getBoundingClientRect();
             const copy = el.querySelector('p')!.getBoundingClientRect();
             return {
               height: el.getBoundingClientRect().height,
-              circle: Math.abs(icon.width - icon.height) < 1,
+              squareBounds: Math.abs(icon.width - icon.height) < 1,
               rtl: icon.left >= heading.right,
               opposite: copy.right <= heading.left,
               clipped: el.scrollHeight > el.clientHeight + 1,
             };
           });
-          expect(layout.circle).toBe(true);
+          expect(layout.squareBounds).toBe(true);
           expect(layout.rtl).toBe(true);
           expect(layout.clipped).toBe(false);
           if (vp.name !== 'mobile') expect(layout.opposite).toBe(true);

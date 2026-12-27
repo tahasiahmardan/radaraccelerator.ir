@@ -5,9 +5,13 @@ import styles from './section-hero.module.css';
 const artwork = {
   about: (
     <>
-      <path d="M12 18a23 23 0 0 0 32 32ZM25 50l-3 7m13-5 2 5M16 57h27" />
-      <path d="M28 34l12-12M34 12a12 12 0 0 1 12 12M34 5a19 19 0 0 1 19 19" />
-      <circle cx="40" cy="22" r="4" fill="var(--section-hero-accent)" />
+      <circle cx="32" cy="32" r="26" />
+      <circle cx="32" cy="32" r="16" strokeWidth="1.7" />
+      <path d="M32 6v5m26 21h-5M32 58v-5M6 32h5" />
+      <path d="M32 32V6a26 26 0 0 1 22.52 13Z" fill="var(--section-hero-accent)" />
+      <circle cx="32" cy="32" r="3" fill="currentColor" stroke="none" />
+      <circle cx="24" cy="39" r="2.75" fill="currentColor" stroke="none" />
+      <circle cx="45" cy="48" r="2.25" fill="currentColor" stroke="none" />
     </>
   ),
   programs: (

@@ -75,9 +75,13 @@
   min-width: 0;
 }
 
-.step:nth-child(even) .copy {
-  grid-column: 3;
-  padding-inline: var(--bridge) 0;
+@media (min-width: 768px) {
+  /* Keep the left-hand copy box itself clear of the outer dot in RTL. */
+  .step:nth-child(even) .copy {
+    grid-column: 3;
+    padding-inline-end: 0;
+    margin-inline-start: calc(var(--bridge) + .5rem);
+  }
 }
 .step:nth-child(even) .connector {
   inset-inline: calc(var(--axis) + var(--rail) / 2 + var(--rail-gap) + var(--dot-radius)) auto;

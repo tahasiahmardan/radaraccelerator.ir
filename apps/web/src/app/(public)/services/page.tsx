@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CtaBand } from '@/components/site/cta-band';
 import { OfferingIconView } from '@/components/site/home/offering-icon';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getPageBlock } from '@/lib/server-api';
 
@@ -18,7 +18,7 @@ export default async function ServicesPage() {
   const services = await getPageBlock('services');
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'خدمات' }]} title="خدمات رادار">{services.lead}</PageHero>
+      <SectionHero page="services" title="خدمات رادار">{services.lead}</SectionHero>
       <div className="mx-auto max-w-[1200px] px-5 pt-14 md:px-8 md:pt-20">
         <ul className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2', services.items.length % 3 !== 0 && services.items.length % 4 === 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
           {services.items.map((s) => {

@@ -13,20 +13,34 @@ export const text = (max: number) => z.string().trim().min(1, 'این فیلد �
 export const href = z.string().trim().regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, 'پیوند باید با / یا https:// شروع شود.');
 export const cta = z.object({ label: text(40), href });
 
-// Keep legacy steps in versioned blocks. The editor now publishes artwork, not individual steps.
-const homeJourneySchema = z.object({
+export const P = '[جای‌گذار]';
+export const JOURNEY_ICONS = ['contact', 'assessment', 'messages', 'earth', 'target', 'package', 'chart', 'documents', 'handshake', 'training'] as const;
+export type JourneyIcon = (typeof JOURNEY_ICONS)[number];
+
+const milestones = [
+  { title: 'ثبت‌نام شرکت', text: 'تکمیل پروفایل شرکت', icon: 'contact' },
+  { title: 'درخواست و ارزیابی', text: 'بررسی آمادگی صادرات', icon: 'assessment' },
+  { title: 'شتاب‌دهی', text: 'همراهی کوچ و منتور', icon: 'messages' },
+  { title: 'ورود به بازار هدف', text: 'اجرای برنامهٔ صادرات', icon: 'earth' },
+] as const;
+
+const journeyStep = z.object({ title: text(50), text: text(180), icon: z.enum(JOURNEY_ICONS).optional() });
+
+// Older home versions may have only artwork or steps without icons. Keep authored copy,
+// omit obsolete artwork fields and supply the milestones previously shown on the public page.
+export const homeJourneySchema = z.object({
   title: text(60),
-  steps: z.array(z.object({ title: text(50), text: text(180) })).min(2).max(6).optional(),
-  desktopFileId: z.uuid().nullish(),
-  mobileFileId: z.uuid().nullish(),
-  alt: z.string().trim().max(600).nullish(),
-}).superRefine((value, ctx) => {
-  if (value.mobileFileId && !value.desktopFileId) {
-    ctx.addIssue({ code: 'custom', path: ['desktopFileId'], message: 'برای تصویر موبایل، تصویر اصلی را هم انتخاب کنید.' });
-  }
-  if (value.desktopFileId && !value.alt) {
-    ctx.addIssue({ code: 'custom', path: ['alt'], message: 'مراحل تصویر را برای کاربرانی که آن را نمی‌بینند بنویسید.' });
-  }
+  steps: z.array(journeyStep).min(2).max(6).optional(),
+}).transform(({ title, steps }) => {
+  const oldTitles = ['ثبت‌نام و تکمیل پروفایل', 'درخواست و ارزیابی', 'شتاب‌دهی با کوچ و منتور', 'ورود به بازار هدف'];
+  const defaults = !steps || (steps.length === oldTitles.length && steps.every((step, index) =>
+    !step.icon && step.title === oldTitles[index] && step.text === `${P} توضیح کوتاه مرحله.`));
+  return {
+    title,
+    steps: defaults ? milestones.map((step) => ({ ...step })) : steps.map((step, index) => ({
+      ...step, icon: step.icon ?? milestones[index]?.icon ?? 'target',
+    })),
+  };
 });
 
 export const homeContentSchema = z.object({
@@ -55,7 +69,6 @@ export interface HomePayload {
   version: number;
 }
 
-export const P = '[جای‌گذار]';
 /** Served when Admin has not saved home content yet (also in production). */
 export const DEFAULT_HOME_CONTENT: HomeContent = {
   seo: { title: 'رادار، شتابدهنده آنلاین صادرات', description: `${P} توضیح کوتاه رادار برای موتورهای جست‌وجو، از بخش محتوا.` },
@@ -75,15 +88,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       { icon: 'network', title: 'شبکه‌ی خدمات', text: `${P} معرفی ارائه‌دهندگان خدمات صادراتی.` },
     ],
   },
-  journey: {
-    title: 'مسیر شرکت شما در رادار',
-    steps: [
-      { title: 'ثبت‌نام و تکمیل پروفایل', text: `${P} توضیح کوتاه مرحله.` },
-      { title: 'درخواست و ارزیابی', text: `${P} توضیح کوتاه مرحله.` },
-      { title: 'شتاب‌دهی با کوچ و منتور', text: `${P} توضیح کوتاه مرحله.` },
-      { title: 'ورود به بازار هدف', text: `${P} توضیح کوتاه مرحله.` },
-    ],
-  },
+  journey: { title: 'مسیر شما از آغاز تا توسعه صادرات', steps: milestones.map((step) => ({ ...step })) },
   programs: { title: 'برنامه‌های پیش رو', empty: 'فعلاً ثبت‌نام هیچ برنامه‌ای باز نیست. برنامه‌های بعدی همین‌جا اعلام می‌شوند.' },
   faq: { title: 'سؤالات متداول', subtitle: null },
   closing: { title: 'آماده‌ی شروع هستید؟', text: `${P} یک جمله برای دعوت به ثبت‌نام، از بخش محتوا.`, cta: { label: 'ثبت نام', href: '/register' } },

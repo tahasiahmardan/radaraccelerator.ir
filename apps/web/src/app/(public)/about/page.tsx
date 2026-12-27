@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CtaBand } from '@/components/site/cta-band';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { RichText } from '@/components/site/rich-text';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getPageBlock } from '@/lib/server-api';
@@ -15,7 +15,7 @@ export default async function AboutPage() {
   const about = await getPageBlock('about');
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'درباره ما' }]} title="درباره‌ی رادار">{about.lead}</PageHero>
+      <SectionHero page="about" title="درباره‌ی رادار">{about.lead}</SectionHero>
       <div className="mx-auto max-w-[1200px] px-5 pt-14 md:px-8 md:pt-20">
         <ol className="divide-y divide-border border-y border-border">
           {about.sections.map((s, i) => (

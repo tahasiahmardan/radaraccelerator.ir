@@ -7,7 +7,8 @@ import {
   PAGE_BLOCKS,
   type ContentBlockDetail,
   type ContentBlockKey,
-  type HomeContent,
+  JOURNEY_ICONS,
+  type JourneyIcon,
   type OfferingIcon,
 } from '@radar/contracts';
 import { Alert, Button, Card, Checkbox, Field, Input, Select, Textarea, cn } from '@radar/ui';
@@ -15,7 +16,7 @@ import { ArrowDown, ArrowUp, ExternalLink, FileText, Globe, GraduationCap, Hands
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FeaturedImageField, uploadFeaturedImage, type FeaturedImageSelection } from '@/components/admin/featured-image-field';
+import { journeyIcons } from '@/components/site/home/journey-icons';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { formatNumber, toPersianDigits } from '@/lib/format';
 import { pageEditHref } from './bits';
@@ -68,17 +69,19 @@ function LinkF({ path, label, nullable }: { path: Path; label: string; nullable?
   return <TextF path={path} label={label} max={300} nullable={nullable} ltr hint="مسیر داخلی مثل /programs یا پیوند https://." />;
 }
 
-function IconF({ path }: { path: Path }) {
+function IconF({ path, journey = false }: { path: Path; journey?: boolean }) {
   const { doc, set, disabled } = useDoc();
-  const value = getIn(doc, path) as OfferingIcon;
+  const value = getIn(doc, path) as OfferingIcon | JourneyIcon;
+  const options = journey ? JOURNEY_ICONS : OFFERING_ICONS;
+  const icons: Partial<Record<OfferingIcon | JourneyIcon, { Icon: LucideIcon; label: string }>> = journey ? journeyIcons : ICONS;
   const id = pid(path);
-  const { Icon } = ICONS[value] ?? ICONS.globe;
+  const { Icon } = icons[value] ?? ICONS.globe;
   return (
     <Field id={id} label="آیکون">
       <div className="flex items-center gap-2">
         <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary-soft text-link"><Icon className="size-5" aria-hidden /></span>
         <Select id={id} value={value} onChange={(e) => set(path, e.target.value)} disabled={disabled}>
-          {OFFERING_ICONS.map((i) => <option key={i} value={i}>{ICONS[i].label}</option>)}
+          {options.map((i) => <option key={i} value={i}>{icons[i]?.label}</option>)}
         </Select>
       </div>
     </Field>
@@ -162,32 +165,8 @@ function Seo() {
   );
 }
 
-type JourneyFiles = Partial<Record<'desktopFileId' | 'mobileFileId', FeaturedImageSelection>>;
-
-function JourneyFields({ files, change }: { files: JourneyFiles; change: (key: keyof JourneyFiles, file: FeaturedImageSelection) => void }) {
-  const { doc, disabled, errors } = useDoc();
-  const current = doc.journey as HomeContent['journey'];
-  const hasDesktop = files.desktopFileId === undefined ? !!current.desktopFileId : !!files.desktopFileId;
-  return (
-    <>
-      <FeaturedImageField id="journey-desktop" label="تصویر اصلی نقشهٔ راه" scope="content"
-        currentId={current.desktopFileId} selection={files.desktopFileId} disabled={disabled}
-        onChange={(file) => change('desktopFileId', file)} />
-      {errors['journey.desktopFileId'] ? <p role="alert" className="text-sm text-danger">{errors['journey.desktopFileId']}</p> : null}
-      {hasDesktop ? (
-        <>
-          <FeaturedImageField id="journey-mobile" label="تصویر موبایل نقشهٔ راه" scope="content"
-            currentId={current.mobileFileId} selection={files.mobileFileId} disabled={disabled}
-            onChange={(file) => change('mobileFileId', file)} />
-          <TextF path={['journey', 'alt']} label="متن جایگزین تصویر" max={600} rows={3} hint="مراحل نقشه را به‌ترتیب بنویسید. این متن برای هر دو تصویر استفاده می‌شود." />
-        </>
-      ) : null}
-    </>
-  );
-}
-
-const FORMS: Record<ContentBlockKey, (journeyFields: ReactNode) => ReactNode> = {
-  home: (journeyFields) => (
+const FORMS: Record<ContentBlockKey, () => ReactNode> = {
+  home: () => (
     <>
       <Section title="بالای صفحه" description="اولین چیزی که بازدیدکننده می‌بیند.">
         <TextF path={['hero', 'badge']} label="برچسب کوچک بالای عنوان" max={60} nullable hint="خالی بماند، برچسب برنامه‌ی باز نشان داده می‌شود." />
@@ -210,9 +189,19 @@ const FORMS: Record<ContentBlockKey, (journeyFields: ReactNode) => ReactNode> = 
           )}
         </ListF>
       </Section>
-      <Section title="نقشهٔ راه" description="بدون تصویر، طرح چهارمرحله‌ای رادار نمایش داده می‌شود. در صورت انتخاب تصویر اصلی، می‌توانید نسخهٔ عمودی همان مسیر را هم برای موبایل بگذارید.">
+      <Section title="نقشهٔ راه" description="قدم‌ها را به ترتیب مسیر صادرات وارد کنید. آیکون هر قدم در بالای عنوان آن نمایش داده می‌شود.">
         <TextF path={['journey', 'title']} label="عنوان بخش" max={60} />
-        {journeyFields}
+        <ListF path={['journey', 'steps']} title="مراحل مسیر" itemLabel="قدم" min={2} max={6} make={() => ({ icon: 'target', title: '', text: '' })}>
+          {(p) => (
+            <>
+              <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+                <IconF path={[...p, 'icon']} journey />
+                <TextF path={[...p, 'title']} label="عنوان قدم" max={50} />
+              </div>
+              <TextF path={[...p, 'text']} label="توضیحات قدم" max={180} rows={3} />
+            </>
+          )}
+        </ListF>
       </Section>
       <Section title="برنامه‌ها و سؤالات" description="کارت‌های برنامه‌ها فعلاً در صفحهٔ اصلی نمایش داده نمی‌شوند. تنظیمات برای نمایش دوباره محفوظ‌اند.">
         <TextF path={['programs', 'title']} label="عنوان بخش برنامه‌ها" max={60} />
@@ -301,14 +290,17 @@ const SCHEMAS = { home: homeContentSchema, ...PAGE_BLOCKS } as const;
  */
 export function BlockEditor({ block, canManage, viewingVersion }: { block: ContentBlockDetail; canManage: boolean; viewingVersion: number | null }) {
   const router = useRouter();
-  const initial = block.content as Doc;
+  // The version history endpoint may return a raw pre-timeline snapshot.
+  const initial = useMemo(() => {
+    const home = block.key === 'home' ? homeContentSchema.safeParse(block.content) : null;
+    return home?.success ? home.data : block.content as Doc;
+  }, [block]);
   const [doc, setDoc] = useState<Doc>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [images, setImages] = useState<JourneyFiles>({});
-  const dirty = useMemo(() => images.desktopFileId !== undefined || images.mobileFileId !== undefined || JSON.stringify(doc) !== JSON.stringify(initial), [doc, initial, images]);
+  const dirty = useMemo(() => JSON.stringify(doc) !== JSON.stringify(initial), [doc, initial]);
   const meta = CONTENT_BLOCK_META[block.key];
 
   useEffect(() => {
@@ -323,26 +315,9 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
     setSaved(null);
   };
 
-  function changeImage(key: keyof JourneyFiles, file: FeaturedImageSelection) {
-    setSaved(null);
-    if (key === 'desktopFileId' && file === null) {
-      // Removing the base artwork also removes its mobile override from the next version.
-      setImages({ desktopFileId: null, mobileFileId: null });
-      setDoc((d) => setIn(d, ['journey'], { ...(d.journey as HomeContent['journey']), desktopFileId: null, mobileFileId: null, alt: null }));
-    } else {
-      setImages((previous) => ({ ...previous, [key]: file }));
-    }
-  }
-
   async function save() {
     if (busy || !canManage) return;
     setError(null);
-    if (images.desktopFileId && !(doc.journey as HomeContent['journey']).alt?.trim()) {
-      setErrors({ 'journey.alt': 'مراحل تصویر را برای کاربرانی که آن را نمی‌بینند بنویسید.' });
-      setError('متن جایگزین نقشهٔ راه را تکمیل کنید.');
-      document.getElementById(pid(['journey', 'alt']))?.focus();
-      return;
-    }
     const parsed = SCHEMAS[block.key].safeParse(doc);
     if (!parsed.success) {
       const e: Record<string, string> = {};
@@ -356,12 +331,6 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
     setBusy(true);
     try {
       const content = parsed.data;
-      if (block.key === 'home' && 'journey' in content) {
-        for (const key of ['desktopFileId', 'mobileFileId'] as const) {
-          const id = await uploadFeaturedImage(images[key], 'content');
-          if (id !== undefined) content.journey[key] = id;
-        }
-      }
       const res = await api<{ version: number }>(`/content/${block.key}`, { method: 'PUT', body: { content, expectedVersion: block.version } });
       setSaved(res.version);
       router.replace(pageEditHref(block.key), { scroll: false });
@@ -391,7 +360,7 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
           </Alert>
         ) : null}
         {!canManage ? <Alert tone="info" title="فقط دیدن">اجازه‌ی ویرایش محتوای سایت را ندارید.</Alert> : null}
-        {FORMS[block.key](<JourneyFields files={images} change={changeImage} />)}
+        {FORMS[block.key]()}
         {canManage ? (
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-card md:border md:px-5">
             <div className={cn('min-w-0 text-sm', error ? 'text-danger' : 'text-muted')} role="status" aria-live="polite">

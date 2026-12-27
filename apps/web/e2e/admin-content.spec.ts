@@ -38,47 +38,43 @@ async function sendContact(req: APIRequestContext, name: string, extra: Record<s
 }
 
 test.describe('website & content', () => {
-  test('home journey artwork is responsive and only the active version is public', async ({ page }) => {
+  test('publish journey steps and follow the active step in both directions', async ({ page }) => {
     await signIn(page, ACCOUNTS.superAdmin);
     const before = await call<{ content: unknown }>(page.request, 'get', '/admin/content/blocks/home');
-    const alt = `[آزمایشی] از ثبت‌نام تا بازار هدف ${tag()}`;
-    const image = (name: string) => ({
-      name, mimeType: 'image/png',
-      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
-    });
-    let artwork: string[] = [];
+    const title = 'آمادگی صادرات ' + tag();
+    const detail = 'بررسی پروفایل شرکت ' + tag();
     try {
       await page.goto('/admin/content/pages/home');
-      await expect(page.locator('#journey-desktop')).toBeEnabled();
-      await page.locator('#journey-desktop').setInputFiles(image('desktop.png'));
-      await expect(page.locator('#journey-mobile')).toBeEnabled();
-      await page.locator('#journey-mobile').setInputFiles(image('mobile.png'));
-      await page.locator('#f-journey-alt').fill(alt);
+      await expect(page.locator('#journey-desktop, #journey-mobile, #f-journey-alt')).toHaveCount(0);
+      await page.locator('#f-journey-steps-0-icon').selectOption('target');
+      await page.locator('#f-journey-steps-0-title').fill(title);
+      await page.locator('#f-journey-steps-0-text').fill(detail);
       const put = page.waitForResponse((response) =>
         response.url().endsWith('/api/content/home') && response.request().method() === 'PUT');
       await page.getByRole('button', { name: 'انتشار', exact: true }).click();
       expect((await put).status()).toBe(200);
-      const live = await call<{ content: { journey: { desktopFileId: string; mobileFileId: string } } }>(page.request, 'get', '/content/home');
-      const { desktopFileId, mobileFileId } = live.content.journey;
-      expect(desktopFileId).toBeTruthy();
-      expect(mobileFileId).toBeTruthy();
-      artwork = [desktopFileId, mobileFileId].map((id) => '/api/featured-images/' + id);
-      for (const url of artwork) expect((await page.request.get(url)).status()).toBe(200);
+      const live = await call<{ content: { journey: { steps: unknown[] } } }>(page.request, 'get', '/content/home');
+      expect(live.content.journey.steps[0]).toEqual({ icon: 'target', title, text: detail });
       for (const width of [1280, 390]) {
-        const url = '/api/featured-images/' + (width < 768 ? mobileFileId : desktopFileId);
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize({ width, height: 844 });
         await page.goto('/');
-        const picture = page.getByAltText(alt);
-        await picture.scrollIntoViewIfNeeded();
-        await expect.poll(() => picture.evaluate((img) => {
-          if (!(img instanceof HTMLImageElement) || !img.naturalWidth) return '';
-          return new URL(img.currentSrc).pathname;
-        })).toEqual(url);
+        const route = page.locator('section[aria-labelledby="journey-title"]');
+        await expect(route.locator('picture, img')).toHaveCount(0);
+        const steps = route.getByRole('button');
+        await expect(steps.first()).toHaveAccessibleName(title);
+        await expect(steps.first().locator('svg')).toHaveCount(1);
+        for (const index of [0, 1, live.content.journey.steps.length - 1, 0]) {
+          await steps.nth(index).evaluate((el) => el.closest('li')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await expect(steps.nth(index)).toHaveAttribute('aria-expanded', 'true');
+          await expect(route.locator('[aria-expanded="true"]')).toHaveCount(1);
+          await expect(route.locator('#journey-detail-0')).toHaveAttribute('aria-hidden', String(index !== 0));
+        }
+        await expect(route.locator('#journey-detail-0')).toHaveText(detail);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       }
     } finally {
       await restoreBlock(page.request, 'home', before.content);
     }
-    for (const url of artwork) expect((await page.request.get(url)).status()).toBe(404);
   });
 
   test('a page block is edited, published as a new version and shown on the site', async ({ page }) => {

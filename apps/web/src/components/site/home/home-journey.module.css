@@ -2,9 +2,10 @@
   --rail: .8rem;
   --dot-radius: 6px;
   --rail-gap: .75rem;
-  --copy-gap: .75rem;
+  --copy-gap: 2rem;
   --line: calc(clamp(4rem, 8vw, 7.5rem) - 1.5rem);
-  --bridge: calc(var(--rail-gap) + 2 * var(--dot-radius) + var(--line) + var(--copy-gap));
+  /* The connector spans both dot centers; reserve the outer radius before the copy. */
+  --bridge: calc(var(--rail-gap) + 3 * var(--dot-radius) + var(--line) + var(--copy-gap));
   --axis: 50%;
   --motion: 900ms cubic-bezier(.22, 1, .36, 1);
   position: relative;
@@ -125,7 +126,7 @@
     --rail: .55rem;
     --axis: calc(var(--rail) / 2);
     --rail-gap: .5rem;
-    --copy-gap: 1.25rem;
+    --copy-gap: 1.5rem;
     --line: 1.125rem;
     margin-top: 2rem;
   }

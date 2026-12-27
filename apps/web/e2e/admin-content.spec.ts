@@ -63,11 +63,14 @@ test.describe('website & content', () => {
         const steps = route.getByRole('button');
         await expect(steps.first()).toHaveAccessibleName(title);
         await expect(steps.first().locator('svg')).toHaveCount(1);
+        const descriptions = route.getByRole('paragraph');
+        await expect(descriptions).toHaveCount(live.content.journey.steps.length);
         for (const index of [0, 1, live.content.journey.steps.length - 1, 0]) {
           await steps.nth(index).evaluate((el) => el.closest('li')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
-          await expect(steps.nth(index)).toHaveAttribute('aria-expanded', 'true');
-          await expect(route.locator('[aria-expanded="true"]')).toHaveCount(1);
-          await expect(route.locator('#journey-detail-0')).toHaveAttribute('aria-hidden', String(index !== 0));
+          await expect(steps.nth(index)).toHaveAttribute('aria-current', 'step');
+          await expect(route.locator('[aria-current="step"]')).toHaveCount(1);
+          await expect(descriptions.first()).toBeVisible();
+          await expect(descriptions.last()).toBeVisible();
         }
         await expect(route.locator('#journey-detail-0')).toHaveText(detail);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

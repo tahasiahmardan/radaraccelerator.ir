@@ -64,14 +64,14 @@ export function HomeJourney({ journey }: { journey: HomeContent['journey'] }) {
         <ol ref={list} className={styles.steps}>
           {steps.map(({ title, text, icon }, index) => {
             const { Icon } = journeyIcons[icon];
-            const open = active === index;
+            const isActive = active === index;
             const id = 'journey-detail-' + index;
             return (
-              <li key={id} className={styles.step} data-active={open}>
+              <li key={id} className={styles.step} data-active={isActive}>
                 <span aria-hidden className={styles.connector} />
                 <div className={styles.copy}>
                   <h3>
-                    <button type="button" aria-expanded={open} aria-controls={id} className={styles.trigger}
+                    <button type="button" aria-current={isActive ? 'step' : undefined} className={styles.trigger}
                       onClick={(event) => {
                         const row = event.currentTarget.closest('li')!;
                         const rect = row.getBoundingClientRect();
@@ -81,13 +81,7 @@ export function HomeJourney({ journey }: { journey: HomeContent['journey'] }) {
                       {title}
                     </button>
                   </h3>
-                  <div className={styles.slot}>
-                    {/* Reserve the expanded height so opening a step never moves the next scroll target. */}
-                    <span aria-hidden className={styles.measure}>{text}</span>
-                    <div className={styles.panel} id={id} aria-hidden={!open}>
-                      <div><p>{text}</p></div>
-                    </div>
-                  </div>
+                  <p className={styles.description} id={id}>{text}</p>
                 </div>
               </li>
             );

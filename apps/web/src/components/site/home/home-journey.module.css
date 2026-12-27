@@ -1,6 +1,10 @@
 .timeline {
-  --rail: 4rem;
-  --bridge: clamp(4rem, 8vw, 7.5rem);
+  --rail: .8rem;
+  --dot-radius: 6px;
+  --rail-gap: .75rem;
+  --copy-gap: .75rem;
+  --line: calc(clamp(4rem, 8vw, 7.5rem) - 1.5rem);
+  --bridge: calc(var(--rail-gap) + 2 * var(--dot-radius) + var(--line) + var(--copy-gap));
   --axis: 50%;
   --motion: 900ms cubic-bezier(.22, 1, .36, 1);
   position: relative;
@@ -45,8 +49,8 @@
 .connector {
   position: absolute;
   top: 50%;
-  inset-inline-end: calc(var(--axis) + var(--rail) / 2 + .75rem);
-  width: calc(var(--bridge) - 1.5rem);
+  inset-inline-end: calc(var(--axis) + var(--rail) / 2 + var(--rail-gap) + var(--dot-radius));
+  width: calc(var(--line) + 2 * var(--dot-radius));
   background: var(--color-primary);
   height: 2px;
 }
@@ -54,14 +58,14 @@
 .connector::before, .connector::after {
   content: '';
   position: absolute;
-  top: -5px;
-  width: 12px;
-  height: 12px;
+  top: calc(50% - var(--dot-radius));
+  width: calc(2 * var(--dot-radius));
+  aspect-ratio: 1;
   border-radius: 50%;
   background: inherit;
 }
-.connector::before { inset-inline-start: -6px; }
-.connector::after { inset-inline-end: -6px; }
+.connector::before { inset-inline-start: calc(-1 * var(--dot-radius)); }
+.connector::after { inset-inline-end: calc(-1 * var(--dot-radius)); }
 
 .copy {
   grid-column: 1;
@@ -75,7 +79,7 @@
   padding-inline: var(--bridge) 0;
 }
 .step:nth-child(even) .connector {
-  inset-inline: calc(var(--axis) + var(--rail) / 2 + .75rem) auto;
+  inset-inline: calc(var(--axis) + var(--rail) / 2 + var(--rail-gap) + var(--dot-radius)) auto;
 }
 
 .trigger {
@@ -108,39 +112,27 @@
   color: var(--brand-ink);
   transform: scale(1.08);
 }
-.slot {
-  display: grid;
+.description {
+  padding-block-start: .5rem;
   font-size: 1rem;
   line-height: 2;
   color: var(--color-muted);
   white-space: pre-line;
 }
-.measure, .panel { grid-area: 1 / 1; align-self: start; }
-.measure { visibility: hidden; }
-.measure, .panel p { padding-block-start: .5rem; }
-.panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows var(--motion), opacity var(--motion);
-}
-.panel > div { min-height: 0; overflow: hidden; }
-.step[data-active='true'] .panel {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
 
 @media (max-width: 767px) {
   .timeline {
-    --rail: 2.75rem;
+    --rail: .55rem;
     --axis: calc(var(--rail) / 2);
-    --bridge: 2.75rem;
+    --rail-gap: .5rem;
+    --copy-gap: 1.25rem;
+    --line: 1.125rem;
     margin-top: 2rem;
   }
   .marker { height: 4rem; inset-block-start: .6875rem; }
   .step { grid-template-columns: var(--rail) minmax(0, 1fr); min-block-size: 12rem; }
   .step:nth-child(n) .copy { grid-column: 2; padding-inline: var(--bridge) 0; }
-  .step:nth-child(n) .connector { inset-inline: calc(var(--rail) + .625rem) auto; }
+  .step:nth-child(n) .connector { inset-inline: calc(var(--rail) + var(--rail-gap) + var(--dot-radius)) auto; }
   .icon { width: 3.5rem; height: 3.5rem; }
 }
 

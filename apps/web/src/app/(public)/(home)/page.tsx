@@ -87,11 +87,11 @@ function Hero({ content, open }: { content: HomeContent; open: PublicProgram | n
             <h1 id="hero-title" className="mt-6 text-balance text-[38px] font-black leading-[1.2] text-black md:text-[48px] lg:text-[62px]">{hero.title}</h1>
             <p className="mt-5 max-w-[48ch] text-[17px] leading-9 text-black">{hero.subtitle}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link href={hero.primaryCta.href} className={cn(buttonVariants({ size: 'lg' }), hero.primaryCta.href === '/contact' && 'font-normal')}>
+              <Link href={hero.primaryCta.href} className={cn(buttonVariants({ size: 'lg' }), 'bg-accent text-black hover:bg-[color-mix(in_oklab,var(--color-accent)_90%,black)]', hero.primaryCta.href === '/contact' && 'font-normal')}>
                 {register && /^ثبت[‌\s]*نام$/.test(primaryLabel.trim()) ? 'شروع مسیر صادرات' : primaryLabel} <ArrowLeft aria-hidden />
               </Link>
               {hero.secondaryCta ? (
-                <Link href={hero.secondaryCta.href} className={cn(buttonVariants({ size: 'lg' }), hero.secondaryCta.href === '/contact' && 'font-normal')}>
+                <Link href={hero.secondaryCta.href} className={cn(buttonVariants({ size: 'lg' }), 'border border-black/10 bg-[color:var(--brand-link)] text-white hover:bg-[color-mix(in_oklab,var(--brand-link)_88%,black)]', hero.secondaryCta.href === '/contact' && 'font-normal')}>
                   {ctaLabel(hero.secondaryCta)}
                 </Link>
               ) : null}

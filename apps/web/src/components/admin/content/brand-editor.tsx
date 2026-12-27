@@ -9,11 +9,11 @@ import { api, apiUpload, type ClientApiError } from '@/lib/client-api';
 import { formatSince, toPersianDigits } from '@/lib/format';
 
 const COLORS: { key: keyof BrandInput; label: string; role: string }[] = [
-  { key: 'primary', label: 'رنگ اصلی', role: 'حالت فعال، نشانگرهای پیشرفت و نمودارها' },
-  { key: 'primaryText', label: 'متن روی رنگ اصلی', role: 'متن و آیکون روی رنگ اصلی' },
+  { key: 'primary', label: 'رنگ اصلی', role: 'دکمه‌ی اصلی، حالت فعال، نمودارها' },
+  { key: 'primaryText', label: 'متن روی رنگ اصلی', role: 'نوشته‌ی دکمه‌ی اصلی' },
   { key: 'link', label: 'پیوند', role: 'پیوندها و متن آبی' },
-  { key: 'accent', label: 'رنگ تأکیدی', role: 'دکمه‌های اصلی، برچسب‌های تأکیدی و مقایسه در نمودار' },
-  { key: 'accentText', label: 'متن روی رنگ تأکیدی', role: 'متن دکمه‌های اصلی و برچسب‌های تأکیدی' },
+  { key: 'accent', label: 'رنگ تأکیدی', role: 'تأکید محدود، مقایسه در نمودار' },
+  { key: 'accentText', label: 'متن روی رنگ تأکیدی', role: 'نوشته روی برچسب‌های تأکیدی' },
   { key: 'ink', label: 'متن', role: 'متن و آیکون‌ها' },
   { key: 'background', label: 'زمینه', role: 'زمینه‌ی صفحه‌ها در حالت روشن' },
 ];
@@ -361,7 +361,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
                 متن نمونه برای دیدن رنگ متن روی زمینه، با یک <span className="font-semibold underline" style={{ color: b.link }}>پیوند نمونه</span> در میان آن.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <span className="inline-flex h-10 items-center rounded-[10px] px-4 text-sm font-semibold" style={{ background: b.accent, color: b.accentText }}>ثبت‌نام شرکت</span>
+                <span className="inline-flex h-10 items-center rounded-[10px] px-4 text-sm font-semibold" style={{ background: b.primary, color: b.primaryText }}>ثبت‌نام شرکت</span>
                 <span className="inline-flex h-10 items-center rounded-[10px] border border-black/15 bg-white/60 px-4 text-sm font-semibold">برنامه‌ها</span>
               </div>
               <div className="flex h-16 items-end gap-1.5 pt-2">

@@ -188,14 +188,14 @@ test('logout ends the session', async ({ page }) => {
 });
 
 test.describe('public home page', () => {
-  test('shows live content, the open program, FAQ and structured data', async ({ page }) => {
+  test('shows live content, the open program badge and roadmap, FAQ and structured data', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // The hero badge comes from the program whose application window is open (seed: upcoming test program).
     await expect(page.getByText(/ثبت‌نام «.+» باز است/)).toBeVisible();
-    const programs = page.getByRole('region', { name: 'برنامه‌های پیش رو' });
-    await expect(programs.getByText('در حال ثبت‌نام')).toBeVisible();
-    await expect(programs.getByText(/مهلت درخواست:/)).toBeVisible();
+    await expect(page.locator('#programs-title')).toHaveCount(0);
+    await expect(page.locator('#journey-title')).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="hero-title"]').locator('#journey-title')).toHaveCount(0);
     const faq = page.getByRole('region', { name: 'سؤالات متداول' });
     const questions = faq.getByRole('button');
     await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
@@ -213,7 +213,7 @@ test.describe('public home page', () => {
 
   test('primary call to action leads to registration', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('region', { name: /صادرات/ }).getByRole('link', { name: 'ثبت نام' }).click();
+    await page.locator('section[aria-labelledby="hero-title"]').getByRole('link', { name: 'شروع مسیر صادرات' }).click();
     await expect(page).toHaveURL(/\/register$/);
   });
 
@@ -229,9 +229,12 @@ test.describe('public home page', () => {
 });
 
 test.describe('public programs', () => {
-  test('home card opens the program page, whose call to action starts registration', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('region', { name: 'برنامه‌های پیش رو' }).getByRole('link', { name: /دوره‌ی بعدی شتاب‌دهی صادرات/ }).click();
+  test('programs list card opens the program page, whose call to action starts registration', async ({ page }) => {
+    await page.goto('/programs');
+    const programs = page.getByRole('region', { name: 'برنامه‌های جاری و پیش رو' });
+    await expect(programs.getByText('در حال ثبت‌نام')).toBeVisible();
+    await expect(programs.getByText(/مهلت درخواست:/)).toBeVisible();
+    await programs.getByRole('link', { name: /دوره‌ی بعدی شتاب‌دهی صادرات/ }).click();
     await expect(page).toHaveURL(/\/programs\/next-export-acceleration$/);
     await expect(page.getByRole('heading', { level: 1, name: /دوره‌ی بعدی شتاب‌دهی صادرات/ })).toBeVisible();
     await expect(page.getByText('مهلت ارسال درخواست')).toBeVisible();
@@ -625,7 +628,8 @@ test('uploaded official logo slots render in the intended locations', async ({ p
     await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', logos.symbol!);
     await visitor.setViewportSize({ width: 1280, height: 844 });
     await visitor.goto('/login');
-    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.vertical!);
+    // The sign-in photo panel stays dark in both themes.
+    await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.verticalDark!);
     await visitor.getByRole('radio', { name: 'تیره' }).click();
     await expect(visitor.locator('aside img:visible')).toHaveAttribute('src', logos.verticalDark!);
     await expect(visitor.locator('aside img:visible')).toHaveCSS('height', '100px');

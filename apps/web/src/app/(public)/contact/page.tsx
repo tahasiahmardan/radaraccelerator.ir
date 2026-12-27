@@ -4,7 +4,7 @@ import { Clock, ExternalLink, Mail, MapPin, Phone, type LucideIcon } from 'lucid
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactForm } from '@/components/site/contact-form';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { toPersianDigits } from '@/lib/format';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getPageBlock } from '@/lib/server-api';
@@ -30,7 +30,7 @@ export default async function ContactPage() {
   ];
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'تماس با ما' }]} title="تماس با رادار">{c.lead}</PageHero>
+      <SectionHero page="contact" title="تماس با رادار">{c.lead}</SectionHero>
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 px-5 pt-14 sm:grid-cols-2 md:px-8 md:pt-20">
         {rows.map(({ Icon, label, value, href, ltr }) => (
           <Card key={label} className="flex items-start gap-4 p-6">

@@ -9,6 +9,7 @@ const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 const PAGES = [
+  { id: 'programs', url: '/programs' },
   { id: 'about', url: '/about' },
   { id: 'services', url: '/services' },
   { id: 'resources', url: '/resources' },
@@ -27,6 +28,38 @@ for (const pg of PAGES) {
         await page.goto(pg.url);
         await page.locator('main h1').waitFor();
         await page.evaluate(() => document.fonts.ready);
+        const hero = page.locator('section[aria-labelledby="section-heading"]');
+        if (pg.id === 'article') {
+          await expect(hero).toHaveCount(0);
+          await expect(page.getByRole('navigation', { name: 'مسیر صفحه' })).toBeVisible();
+        } else {
+          await expect(hero).toHaveCSS('background-color', 'rgb(235, 247, 250)');
+          await expect(hero.locator('nav')).toHaveCount(0);
+          await expect(hero.locator('h1')).toBeVisible();
+          await expect(hero.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+          await expect(hero.locator('p')).not.toBeEmpty();
+          const illustration = hero.locator('svg');
+          await expect(illustration).toHaveCSS('background-color', 'rgb(53, 189, 209)');
+          await expect(illustration).toHaveCSS('border-radius', '50%');
+          await expect(illustration.locator('[fill]')).toHaveCSS('fill', 'rgb(254, 167, 48)');
+          const layout = await hero.evaluate((el) => {
+            const heading = el.querySelector('h1')!.getBoundingClientRect();
+            const icon = el.querySelector('svg')!.getBoundingClientRect();
+            const copy = el.querySelector('p')!.getBoundingClientRect();
+            return {
+              height: el.getBoundingClientRect().height,
+              circle: Math.abs(icon.width - icon.height) < 1,
+              rtl: icon.left >= heading.right,
+              opposite: copy.right <= heading.left,
+              clipped: el.scrollHeight > el.clientHeight + 1,
+            };
+          });
+          expect(layout.circle).toBe(true);
+          expect(layout.rtl).toBe(true);
+          expect(layout.clipped).toBe(false);
+          if (vp.name !== 'mobile') expect(layout.opposite).toBe(true);
+          if (vp.name === 'desktop') expect(layout.height).toBeLessThanOrEqual(130);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${pg.id} ${vp.name} has horizontal overflow`).toBeLessThanOrEqual(0);
         await page.screenshot({ path: path.join(OUT, `${pg.id}--${vp.name}-${theme}.jpg`), type: 'jpeg', quality: 80, fullPage: true });

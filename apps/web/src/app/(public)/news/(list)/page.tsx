@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArticleCard } from '@/components/site/article-card';
 import { FilterChips } from '@/components/site/filter-chips';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { formatNumber } from '@/lib/format';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getArticles } from '@/lib/server-api';
@@ -38,7 +38,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Search 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'اخبار و بلاگ' }]} title="اخبار و بلاگ">{DESCRIPTION}</PageHero>
+      <SectionHero page="news" title="اخبار و بلاگ">{DESCRIPTION}</SectionHero>
       <div className="mx-auto max-w-[1200px] px-5 pt-12 md:px-8 md:pt-16">
         <FilterChips label="نوع مطلب" items={[{ href: href(null), label: 'همه', active: !type }, ...ARTICLE_TYPES.map((t) => ({ href: href(t), label: t === 'news' ? 'اخبار' : ARTICLE_TYPE_LABEL[t], active: type === t }))]} />
         <div className="mt-8">

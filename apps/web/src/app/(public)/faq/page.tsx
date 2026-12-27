@@ -3,7 +3,7 @@ import { CloudOff, MessageCircleQuestion } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FaqList } from '@/components/site/faq-list';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { jsonLd, pageMetadata } from '@/lib/page-metadata';
 import { getFaq } from '@/lib/server-api';
 
@@ -25,7 +25,7 @@ export default async function FaqPage() {
           })}
         />
       ) : null}
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'سؤالات متداول' }]} title="سؤالات متداول">{DESCRIPTION}</PageHero>
+      <SectionHero page="faq" title="سؤالات متداول">{DESCRIPTION}</SectionHero>
       <div className="mx-auto max-w-[880px] px-5 pt-12 md:px-8 md:pt-16">
         {faq === null ? (
           <div className="rounded-hero border border-border bg-surface">

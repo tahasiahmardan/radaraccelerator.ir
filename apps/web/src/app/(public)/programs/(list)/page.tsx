@@ -3,7 +3,7 @@ import { StatePanel } from '@radar/ui';
 import { ArrowLeft, CalendarClock, CloudOff } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { ProgramCards } from '@/components/site/programs/program-cards';
 import { programDay, programHref } from '@/components/site/programs/program-format';
 import { formatNumber } from '@/lib/format';
@@ -30,9 +30,9 @@ export default async function ProgramsPage() {
   const open = current.filter((p) => p.applicationOpen).length;
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'برنامه‌ها' }]} title="برنامه‌های شتاب‌دهی">
+      <SectionHero page="programs" title="برنامه‌های شتاب‌دهی">
         {programs && open ? `ثبت‌نام ${formatNumber(open)} برنامه همین حالا باز است.` : DESCRIPTION}
-      </PageHero>
+      </SectionHero>
 
       <div className="mx-auto max-w-[1200px] px-5 md:px-8">
         {programs === null ? (

@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, CloudOff, ExternalLink, FileText, Link2, PlayCircl
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FilterChips } from '@/components/site/filter-chips';
-import { PageHero } from '@/components/site/page-hero';
+import { SectionHero } from '@/components/site/section-hero';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getResources } from '@/lib/server-api';
 
@@ -20,7 +20,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
   const resources = await getResources(kind);
   return (
     <>
-      <PageHero crumbs={[{ href: '/', label: 'خانه' }, { label: 'منابع و محتوا' }]} title="منابع و محتوا">{DESCRIPTION}</PageHero>
+      <SectionHero page="resources" title="منابع و محتوا">{DESCRIPTION}</SectionHero>
       <div className="mx-auto max-w-[1200px] px-5 pt-12 md:px-8 md:pt-16">
         <FilterChips
           label="نوع منبع"

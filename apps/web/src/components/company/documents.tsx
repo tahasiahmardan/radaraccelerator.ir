@@ -10,7 +10,7 @@ import {
   type CompanyDocumentSource,
   type CompanyDocumentsView,
 } from '@radar/contracts';
-import { Alert, Badge, Button, buttonVariants, Card, Dialog, StatePanel, cn } from '@radar/ui';
+import { Alert, Badge, Button, Card, Dialog, StatePanel, cn } from '@radar/ui';
 import { Download, FileSpreadsheet, FileText, Film, FolderOpen, ImageIcon, LoaderCircle, Presentation, Trash2, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -119,7 +119,7 @@ export function DocumentsScreen({ initial }: { initial: CompanyDocumentsView }) 
                 e.target.value = '';
               }}
             />
-            <label htmlFor="company-doc-input" className={cn(buttonVariants(), 'mt-4 h-11 cursor-pointer text-sm font-semibold')}>
+            <label htmlFor="company-doc-input" className="mt-4 inline-flex h-11 cursor-pointer items-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-on-primary hover:brightness-95">
               <Upload className="size-4" aria-hidden />
               انتخاب فایل
             </label>

@@ -13,11 +13,27 @@ export const text = (max: number) => z.string().trim().min(1, 'این فیلد �
 export const href = z.string().trim().regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, 'پیوند باید با / یا https:// شروع شود.');
 export const cta = z.object({ label: text(40), href });
 
+// Keep legacy steps in versioned blocks. The editor now publishes artwork, not individual steps.
+const homeJourneySchema = z.object({
+  title: text(60),
+  steps: z.array(z.object({ title: text(50), text: text(180) })).min(2).max(6).optional(),
+  desktopFileId: z.uuid().nullish(),
+  mobileFileId: z.uuid().nullish(),
+  alt: z.string().trim().max(600).nullish(),
+}).superRefine((value, ctx) => {
+  if (value.mobileFileId && !value.desktopFileId) {
+    ctx.addIssue({ code: 'custom', path: ['desktopFileId'], message: 'برای تصویر موبایل، تصویر اصلی را هم انتخاب کنید.' });
+  }
+  if (value.desktopFileId && !value.alt) {
+    ctx.addIssue({ code: 'custom', path: ['alt'], message: 'مراحل تصویر را برای کاربرانی که آن را نمی‌بینند بنویسید.' });
+  }
+});
+
 export const homeContentSchema = z.object({
   seo: z.object({ title: text(70), description: text(170) }),
   hero: z.object({ badge: z.string().trim().max(60).nullable(), title: text(80), subtitle: text(260), primaryCta: cta, secondaryCta: cta.nullable() }),
   offerings: z.object({ title: text(60), items: z.array(z.object({ icon: z.enum(OFFERING_ICONS), title: text(50), text: text(180) })).min(2).max(6) }),
-  journey: z.object({ title: text(60), steps: z.array(z.object({ title: text(50), text: text(180) })).min(2).max(6) }),
+  journey: homeJourneySchema,
   programs: z.object({ title: text(60), empty: text(160) }),
   faq: z.object({ title: text(60), subtitle: z.string().trim().max(200).nullable() }),
   closing: z.object({ title: text(80), text: text(220), cta }),
@@ -47,7 +63,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     badge: null,
     title: 'صادرات را جدی شروع کنید',
     subtitle: `${P} یک جمله‌ی معرفی از بخش محتوا: آموزش، کوچینگ و منتورینگ برای شرکت‌هایی که می‌خواهند وارد بازار جهانی شوند.`,
-    primaryCta: { label: 'ثبت نام', href: '/register' },
+    primaryCta: { label: 'شروع مسیر صادرات', href: '/register' },
     secondaryCta: { label: 'آشنایی با برنامه‌ها', href: '/programs' },
   },
   offerings: {

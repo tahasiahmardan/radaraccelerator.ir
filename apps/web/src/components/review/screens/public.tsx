@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, Clock, GraduationCap, Handshake, MessageSquareText, Smartphone, Users } from 'lucide-react';
-import { Badge, buttonVariants, cn, Card, ChevronField, ChevronMark, Field, Input } from '@radar/ui';
+import { Badge, buttonVariants, cn, Card, ChevronMark, Field, Input } from '@radar/ui';
 import { Logo } from '@/components/logo';
 import { PublicShell, SampleNote, type Go } from './shells';
 
@@ -16,7 +16,6 @@ export function HomeScreen({ go }: { go: Go }) {
     <PublicShell go={go}>
       <section className="px-3 pt-3 md:px-5 md:pt-5">
         <div className="relative mx-auto max-w-[1360px] overflow-hidden rounded-hero bg-primary text-black">
-          <ChevronField className="pointer-events-none absolute -start-10 -top-6 w-[620px] text-black opacity-20" rows={8} cols={10} />
           <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-14 md:grid-cols-[1.25fr_1fr] md:px-8 md:py-24">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1 text-[13px] font-semibold text-white"><ChevronMark className="size-3.5 text-accent" /> ثبت‌نام دوره‌ی نمونه باز است</span>
@@ -70,7 +69,6 @@ export function HomeScreen({ go }: { go: Go }) {
         <h2 className="text-[26px] font-black md:text-[34px]">برنامه‌های پیش رو</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <Link href={go('program')} className="group relative overflow-hidden rounded-hero bg-ink-block p-7 text-white">
-            <ChevronField className="pointer-events-none absolute -end-16 -top-10 w-[360px] text-primary opacity-30" />
             <div className="relative">
               <Badge tone="primary" dot className="bg-primary text-black">در حال ثبت‌نام</Badge>
               <h3 className="mt-10 text-2xl font-black text-white">برنامه‌ی شتاب‌دهی نمونه ۱</h3>
@@ -113,7 +111,6 @@ export function ProgramScreen({ go }: { go: Go }) {
   return (
     <PublicShell go={go}>
       <section className="relative overflow-hidden bg-ink-block text-white">
-        <ChevronField className="pointer-events-none absolute -start-16 bottom-0 w-[620px] text-primary opacity-30" rows={8} cols={10} />
         <div className="relative mx-auto max-w-[1200px] px-5 py-14 md:px-8 md:py-20">
           <nav className="text-sm text-white/60" aria-label="مسیر"><Link href={go('home')}>خانه</Link> / <span>برنامه‌ها</span></nav>
           <div className="mt-6 flex flex-wrap items-center gap-3"><Badge dot className="bg-primary text-black">در حال ثبت‌نام</Badge><SampleNote className="border-white/30 text-white/60" /></div>
@@ -191,7 +188,6 @@ export function LoginScreen({ go, step }: { go: Go; step: 'phone' | 'code' }) {
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-primary p-12 text-black lg:flex lg:flex-col">
-        <ChevronField className="pointer-events-none absolute -start-10 bottom-0 w-[640px] text-black opacity-20" rows={8} cols={10} />
         <span className="relative [&_.text-muted]:text-black/70 [&_.text-text-strong]:text-black [&_span.border-dashed]:border-black/40"><Logo name="رادار" tagline="شتابدهنده آنلاین اتاق بازرگانی اصفهان" /></span>
         <div className="relative mt-auto">
           <h2 className="text-[40px] font-black leading-tight text-black">یک حساب،<br />کل مسیر صادرات</h2>

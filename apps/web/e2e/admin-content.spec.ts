@@ -38,6 +38,49 @@ async function sendContact(req: APIRequestContext, name: string, extra: Record<s
 }
 
 test.describe('website & content', () => {
+  test('home journey artwork is responsive and only the active version is public', async ({ page }) => {
+    await signIn(page, ACCOUNTS.superAdmin);
+    const before = await call<{ content: unknown }>(page.request, 'get', '/admin/content/blocks/home');
+    const alt = `[آزمایشی] از ثبت‌نام تا بازار هدف ${tag()}`;
+    const image = (name: string) => ({
+      name, mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+    });
+    let artwork: string[] = [];
+    try {
+      await page.goto('/admin/content/pages/home');
+      await expect(page.locator('#journey-desktop')).toBeEnabled();
+      await page.locator('#journey-desktop').setInputFiles(image('desktop.png'));
+      await expect(page.locator('#journey-mobile')).toBeEnabled();
+      await page.locator('#journey-mobile').setInputFiles(image('mobile.png'));
+      await page.locator('#f-journey-alt').fill(alt);
+      const put = page.waitForResponse((response) =>
+        response.url().endsWith('/api/content/home') && response.request().method() === 'PUT');
+      await page.getByRole('button', { name: 'انتشار', exact: true }).click();
+      expect((await put).status()).toBe(200);
+      const live = await call<{ content: { journey: { desktopFileId: string; mobileFileId: string } } }>(page.request, 'get', '/content/home');
+      const { desktopFileId, mobileFileId } = live.content.journey;
+      expect(desktopFileId).toBeTruthy();
+      expect(mobileFileId).toBeTruthy();
+      artwork = [desktopFileId, mobileFileId].map((id) => '/api/featured-images/' + id);
+      for (const url of artwork) expect((await page.request.get(url)).status()).toBe(200);
+      for (const width of [1280, 390]) {
+        const url = '/api/featured-images/' + (width < 768 ? mobileFileId : desktopFileId);
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        const picture = page.getByAltText(alt);
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((img) => {
+          if (!(img instanceof HTMLImageElement) || !img.naturalWidth) return '';
+          return new URL(img.currentSrc).pathname;
+        })).toEqual(url);
+      }
+    } finally {
+      await restoreBlock(page.request, 'home', before.content);
+    }
+    for (const url of artwork) expect((await page.request.get(url)).status()).toBe(404);
+  });
+
   test('a page block is edited, published as a new version and shown on the site', async ({ page }) => {
     await signIn(page, ACCOUNTS.superAdmin);
     const before = await call<{ content: { lead: string }; version: number }>(page.request, 'get', '/admin/content/blocks/about');

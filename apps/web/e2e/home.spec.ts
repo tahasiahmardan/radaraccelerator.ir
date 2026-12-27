@@ -19,7 +19,18 @@ test('home screenshots', async ({ page, context }) => {
       await page.goto('/');
       // Wait past the streamed loading skeleton.
       await page.locator('#hero-title').waitFor();
-      await page.locator('#programs-title').waitFor();
+      await expect(page.locator('#programs-title')).toHaveCount(0);
+      const hero = page.locator('section[aria-labelledby="hero-title"]');
+      const backdrop = hero.locator('img[alt=""]');
+      await expect.poll(() => backdrop.evaluate((image) => image instanceof HTMLImageElement ? image.naturalWidth : 0)).toBeGreaterThan(0);
+      const journey = page.locator('#journey-title');
+      await expect(journey).toBeVisible();
+      await expect(hero.locator('#journey-title')).toHaveCount(0);
+      await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 0)');
+      await expect(hero.getByRole('link').first()).toHaveCSS('color', 'rgb(0, 0, 0)');
+      if (await hero.getByRole('link').count() === 2) {
+        await expect(hero.getByRole('link').last()).toHaveCSS('color', 'rgb(255, 255, 255)');
+      }
       await page.evaluate(() => document.fonts.ready);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `home ${vp.name} has horizontal overflow`).toBeLessThanOrEqual(0);

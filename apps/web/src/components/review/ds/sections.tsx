@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, Bell, CalendarDays, CircleAlert, CircleCheck, FileText, Inbox, Info, Lock, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import {
-  Alert, Avatar, Badge, BarChart, Button, Card, Checkbox, ChevronField, ChevronMark, ChevronSteps, Field, Input, LineChart, PhaseBar,
+  Alert, Avatar, Badge, BarChart, Button, Card, Checkbox, ChevronMark, ChevronSteps, Field, Input, LineChart, PhaseBar,
   ProgressBar, Radio, Select, Skeleton, StatePanel, StatTile, Switch, Table, TBody, TD, TH, THead, TR, Tabs, Textarea,
 } from '@radar/ui';
 import { DialogDemo } from './dialog-demo';
@@ -102,7 +102,6 @@ export function Buttons() {
         </div>
       </Card>
       <div className="relative overflow-hidden rounded-hero bg-primary p-6 text-black">
-        <ChevronField className="pointer-events-none absolute -start-10 -top-6 w-[360px] text-black opacity-25" />
         <div className="relative space-y-5">
           <h3 className="font-semibold text-black">سایت عمومی و hero (هندسی)</h3>
           <div className="flex flex-wrap gap-3">
@@ -199,7 +198,6 @@ export function Phases() {
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-hero border border-transparent bg-ink-block p-6 text-on-ink dark:border-border-strong md:p-8">
-        <ChevronField className="pointer-events-none absolute -end-10 -top-10 w-[420px] text-primary opacity-40" />
         <div className="relative">
           <div className="text-sm text-white/70">فاز ۲ از ۴ · برنامه‌ی شتاب‌دهی نمونه</div>
           <div className="mt-1 text-2xl font-black text-white md:text-[30px]">شناخت بازار هدف</div>

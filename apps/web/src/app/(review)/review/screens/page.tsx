@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { Card, ChevronField } from '@radar/ui';
+import { Card } from '@radar/ui';
 import { reviewEnabled } from '@/components/review/enabled';
 import type { ScreenKey } from '@/components/review/screens/nav';
 import { SCREENS } from '@/components/review/screens/registry';
@@ -21,7 +21,6 @@ export default async function ScreensIndex({ searchParams }: { searchParams: Pro
   return (
     <div data-theme={dark ? 'dark' : 'light'} className="min-h-dvh bg-bg text-text">
       <header className="relative overflow-hidden bg-primary text-black">
-        <ChevronField className="pointer-events-none absolute -start-16 -top-10 w-[560px] text-black opacity-20" />
         <div className="relative mx-auto max-w-[1100px] px-5 py-12 md:px-8">
           <h1 className="text-[32px] font-black text-black md:text-[44px]">۱۲ صفحه‌ی کلیدی رادار</h1>
           <p className="mt-3 max-w-[60ch] text-black/80">نقطه‌ی بازبینی ۱.۳: طرح نهایی و قابل کلیک با دیزاین سیستم ۱.۲. داده‌ها نمونه‌اند. منوها و دکمه‌های اصلی بین صفحه‌ها جابه‌جا می‌کنند.</p>

@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
-import { FEATURED_IMAGE_MAX_MB, FILE_KIND_MIMES, PUBLIC_PROGRAM_STATUSES } from '@radar/contracts';
+import { homeContentSchema, FEATURED_IMAGE_MAX_MB, FILE_KIND_MIMES, PUBLIC_PROGRAM_STATUSES } from '@radar/contracts';
 import type { Response } from 'express';
 import { CurrentUser, Public, type RadarRequest, type SessionUser } from '../../core/http.js';
 import { PrismaService } from '../../core/prisma.service.js';
@@ -84,8 +84,16 @@ class PublicFeaturedImagesController {
       this.prisma.client.article.findFirst({ where: { coverFileId: id, status: 'published', publishedAt: { lte: new Date() } }, select: { id: true } }),
     ]);
     if (article) return streamImage(this.prisma, this.files, id, res, ARTICLE_IMAGE_PURPOSE);
-    if (!program && !course) throw new NotFoundException('تصویر پیدا نشد.');
-    return streamImage(this.prisma, this.files, id, res);
+    if (program || course) return streamImage(this.prisma, this.files, id, res);
+
+    // Check only the current, valid home block. History and unsubmitted uploads stay private.
+    const home = await this.prisma.client.contentBlock.findUnique({ where: { key: 'home' }, select: { data: true } });
+    const parsed = homeContentSchema.safeParse(home?.data);
+    const journey = parsed.success ? parsed.data.journey : null;
+    if (journey?.desktopFileId === id || journey?.mobileFileId === id) {
+      return streamImage(this.prisma, this.files, id, res, ARTICLE_IMAGE_PURPOSE);
+    }
+    throw new NotFoundException('تصویر پیدا نشد.');
   }
 }
 

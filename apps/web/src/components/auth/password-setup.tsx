@@ -10,7 +10,7 @@ import { OtpInput } from './otp-input';
 import { useCountdown } from './code-step';
 import { PasswordField } from './password-field';
 
-export function PasswordSetup({ status, onDone, onSkip }: { status: PasswordStatus; onDone: () => void; onSkip?: () => void }) {
+export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { status: PasswordStatus; showIcon?: boolean; onDone: () => void; onSkip?: () => void }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -59,8 +59,8 @@ export function PasswordSetup({ status, onDone, onSkip }: { status: PasswordStat
   }
   if (needsCode && !proof) return (
     <form onSubmit={verifyCode} noValidate>
-      <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span>
-      <h1 className="mt-6 text-[26px] font-bold">تأیید شماره موبایل</h1>
+      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      <h1 className="text-[26px] font-bold">تأیید شماره موبایل</h1>
       <p className="mt-2 leading-7 text-muted">ابتدا شماره موبایل خود را تأیید کنید، سپس رمز عبور را تعیین خواهید کرد.</p>
       <div className="mt-6 space-y-4">
         {sent ? <OtpInput label="کد تأیید" value={code} onChange={setCode} onComplete={setCode} disabled={busy} /> : null}
@@ -75,8 +75,8 @@ export function PasswordSetup({ status, onDone, onSkip }: { status: PasswordStat
   );
   return (
     <form onSubmit={submit} noValidate>
-      <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span>
-      <h1 className="mt-6 text-[26px] font-bold">{status.hasPassword ? 'تغییر رمز عبور' : 'تعیین رمز عبور'}</h1>
+      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      <h1 className="text-[26px] font-bold">{status.hasPassword ? 'تغییر رمز عبور' : 'تعیین رمز عبور'}</h1>
       <p className="mt-2 leading-7 text-muted">{status.requiresMfa ? 'رمز عبور حداقل ۸ نویسه داشته باشد. ورود بعدی با رمز عبور و کد پیامکی انجام می‌شود.' : 'با تعیین رمز، دفعات بعد می‌توانید بدون پیامک وارد شوید. رمز عبور حداقل ۸ نویسه داشته باشد.'}</p>
       <div className="mt-6 space-y-4">
         {status.hasPassword ? <PasswordField id="current-password" label="رمز عبور فعلی" value={currentPassword} onChange={setCurrentPassword} current disabled={busy} /> : null}

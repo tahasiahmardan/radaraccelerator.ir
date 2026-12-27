@@ -1,4 +1,3 @@
-import { ChevronField } from '@radar/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -7,7 +6,6 @@ export function PageHero({ crumbs, title, children, meta }: { crumbs: { href?: s
   return (
     <section className="px-3 pt-3 md:px-5 md:pt-5">
       <div className="relative mx-auto max-w-[1360px] overflow-hidden rounded-hero border border-on-ink/10 bg-ink-block text-on-ink">
-        <ChevronField className="pointer-events-none absolute -start-16 bottom-0 w-[620px] text-primary opacity-30" rows={8} cols={10} />
         <div className="relative mx-auto max-w-[1200px] px-5 py-12 md:px-8 md:py-20">
           <nav aria-label="مسیر صفحه" className="text-sm text-on-ink/60">
             <ol className="flex flex-wrap items-center gap-1.5">

@@ -1,5 +1,5 @@
 import type { PublicProgram } from '@radar/contracts';
-import { Badge, ChevronField, cn, StatePanel } from '@radar/ui';
+import { Badge, cn, StatePanel } from '@radar/ui';
 import { ArrowLeft, CalendarClock, CloudOff } from 'lucide-react';
 import Link from 'next/link';
 import { formatNumber } from '@/lib/format';
@@ -49,7 +49,6 @@ function Facts({ p, onInk }: { p: PublicProgram; onInk?: boolean }) {
 function OpenCard({ p }: { p: PublicProgram }) {
   return (
     <Link href={programHref(p)} className="group relative flex h-full min-h-[240px] flex-col overflow-hidden rounded-hero border border-primary/30 bg-ink-block p-7 text-on-ink outline-offset-4 md:p-8">
-      <ChevronField className="pointer-events-none absolute -end-16 -top-10 w-[360px] text-primary opacity-30" />
       <div className="relative flex flex-1 flex-col">
         {p.coverImageUrl ? <img src={p.coverImageUrl} alt="" className="mb-4 aspect-video w-full rounded-card object-cover" loading="lazy" /> : null}
         <Badge dot className="self-start bg-primary text-black">در حال ثبت‌نام</Badge>

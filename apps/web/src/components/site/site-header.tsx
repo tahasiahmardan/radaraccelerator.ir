@@ -1,12 +1,13 @@
 import type { BrandTokens } from '@radar/contracts';
+import { buttonVariants, cn } from '@radar/ui';
 import Link from 'next/link';
 import { Logo } from '../logo';
 import { MobileSiteNav } from './mobile-site-nav';
 import { SiteNavLinks } from './site-nav-links';
 
-/** Public site header (approved in checkpoint 1.3): calm bar, black "register" action, menu sheet on small screens. */
+/** Public site header with a compact CTA and a menu sheet on small screens. */
 export function SiteHeader({ brand, signedInHref }: { brand: { name: string; tagline: string; logo?: BrandTokens['logo'] }; signedInHref: string | null }) {
-  const strong = 'inline-flex h-10 items-center whitespace-nowrap rounded-control bg-text-strong px-2 text-sm sm:text-[14.5px] font-semibold text-bg transition-opacity duration-300 hover:opacity-85 sm:px-4';
+  const strong = cn(buttonVariants({ size: 'sm' }), 'h-10 px-2 font-semibold sm:px-4 sm:text-[14.5px]');
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_oklab,var(--color-bg)_90%,transparent)] backdrop-blur">
       <div className="relative mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-3 sm:gap-6 sm:px-4 md:px-8">

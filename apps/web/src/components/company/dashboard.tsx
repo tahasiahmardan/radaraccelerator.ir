@@ -85,13 +85,13 @@ function Steps({ d }: { d: CompanyDashboard }) {
               </div>
               <p className="mt-0.5 text-sm leading-6 text-muted">{s.text}</p>
               {s.cta && !s.done ? (
-                <Link href={s.cta.href} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link hover:underline sm:hidden">
+                <Link href={s.cta.href} className={cn(buttonVariants({ size: 'sm' }), 'mt-1 min-h-11 sm:hidden')}>
                   {s.cta.label} <ArrowLeft className="size-4" aria-hidden />
                 </Link>
               ) : null}
             </div>
             {s.cta && !s.done ? (
-              <Link href={s.cta.href} className="hidden min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-link hover:underline sm:inline-flex">
+              <Link href={s.cta.href} className={cn(buttonVariants({ size: 'sm' }), 'hidden min-h-11 shrink-0 sm:inline-flex')}>
                 {s.cta.label} <ArrowLeft className="size-4" aria-hidden />
               </Link>
             ) : null}

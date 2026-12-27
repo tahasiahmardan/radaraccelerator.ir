@@ -27,9 +27,11 @@ test('home screenshots', async ({ page, context }) => {
       await expect(journey).toBeVisible();
       await expect(hero.locator('#journey-title')).toHaveCount(0);
       await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 0)');
-      await expect(hero.getByRole('link').first()).toHaveCSS('color', 'rgb(0, 0, 0)');
-      if (await hero.getByRole('link').count() === 2) {
-        await expect(hero.getByRole('link').last()).toHaveCSS('color', 'rgb(255, 255, 255)');
+      const actions = hero.getByRole('link');
+      await expect(actions.first()).toBeVisible();
+      for (const action of await actions.all()) {
+        await expect(action).toHaveCSS('background-color', 'rgb(255, 166, 47)');
+        await expect(action).toHaveCSS('color', 'rgb(0, 0, 0)');
       }
       await page.evaluate(() => document.fonts.ready);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -138,7 +138,7 @@ export function CodeStep({
           </button>
         )}
       </div>
-      <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>
+      <Button type="submit" variant="accent" size="lg" className="mt-6 w-full" loading={busy}>
         {submitLabel}
       </Button>
     </form>

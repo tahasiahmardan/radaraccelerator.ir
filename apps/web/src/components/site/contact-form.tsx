@@ -95,7 +95,7 @@ export function ContactForm() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs leading-6 text-muted">اطلاعات تماس شما فقط برای پاسخ به همین پیام استفاده می‌شود.</p>
-          <Button type="submit" loading={busy}>فرستادن پیام</Button>
+          <Button type="submit" variant="accent" loading={busy}>فرستادن پیام</Button>
         </div>
       </form>
     </Card>

@@ -210,8 +210,13 @@ test.describe('public home page', () => {
     await expect(faq.locator('svg')).toHaveCSS('background-color', accent);
     await expect(faq.locator('svg')).toHaveCSS('color', ink);
 
-    const excluded = page.locator('section:is([aria-labelledby="journey-title"], [aria-labelledby="closing-title"], [aria-labelledby="hero-title"])');
-    await expect(excluded).toHaveCount(3);
+    await expect(page.locator('#offerings-title svg')).toHaveCount(0);
+    // The small program badge in the hero is not a CTA. Only its links are exempt.
+    const heroLinks = page.locator('section[aria-labelledby="hero-title"] a');
+    await expect(heroLinks.first()).toBeVisible();
+    await expect(heroLinks.locator('.site-icon, .site-glyph')).toHaveCount(0);
+    const excluded = page.locator('section[aria-labelledby="journey-title"], section[aria-labelledby="closing-title"]');
+    await expect(excluded).toHaveCount(2);
     await expect(excluded.locator('.site-icon, .site-glyph')).toHaveCount(0);
   });
 
@@ -265,7 +270,9 @@ test.describe('public programs', () => {
     await expect(page).toHaveURL(/\/programs\/next-export-acceleration$/);
     await expect(page.getByRole('heading', { level: 1, name: /دوره‌ی بعدی شتاب‌دهی صادرات/ })).toBeVisible();
     await expect(page.getByText('مهلت ارسال درخواست')).toBeVisible();
-    await page.getByRole('link', { name: 'شروع درخواست' }).click();
+    const apply = page.getByRole('link', { name: 'شروع درخواست' });
+    await expect(apply).toHaveClass(/\bbg-accent\b/);
+    await apply.click();
     await expect(page).toHaveURL(/\/register\?program=next-export-acceleration$/);
   });
 
@@ -289,6 +296,19 @@ test.describe('public programs', () => {
 });
 
 test.describe('public content pages', () => {
+  test('only the main action uses the accent on informational pages and forms', async ({ page }) => {
+    for (const path of ['/about', '/services', '/contact', '/login', '/register', '/forgot-password']) {
+      await page.goto(path);
+      const main = page.getByRole('main');
+      const action = path === '/about' || path === '/services'
+        ? main.locator('section[aria-labelledby="cta-title"] a')
+        : main.locator('form button[type="submit"]');
+      await expect(action).toBeVisible();
+      await expect(action).toHaveClass(/\bbg-accent\b/);
+      await expect(main.locator(':is(a, button).bg-accent')).toHaveCount(1);
+    }
+  });
+
   test('every page in the site menu opens with its own heading', async ({ page }) => {
     await page.goto('/');
     const footer = page.locator('footer');
@@ -835,6 +855,11 @@ test('home roadmap marker stays centered in the rail while scrolling', async ({ 
   for (const width of [390, 834, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const steps = roadmap.locator('li');
+    const diameter = await steps.first().locator('button > span[aria-hidden="true"] > svg').evaluate(svg => {
+      const icon = svg.parentElement!;
+      return icon.offsetWidth / parseFloat(getComputedStyle(document.documentElement).fontSize);
+    });
+    expect(diameter).toBeCloseTo(width < 768 ? 2.45 : 3.15, 1);
     for (const step of [steps.first(), steps.last(), steps.first()]) {
       await step.evaluate((row) => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await expect(step.locator('[aria-current="step"]')).toBeVisible();

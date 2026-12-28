@@ -108,7 +108,7 @@ function Offerings({ content }: { content: HomeContent }) {
   const cols = offerings.items.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
   return (
     <section aria-labelledby="offerings-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
-      <h2 id="offerings-title" className="flex items-center gap-2 text-[26px] font-black md:text-[34px]"><ChevronMark className="site-glyph size-6 shrink-0 text-accent" /> {offerings.title}</h2>
+      <h2 id="offerings-title" className="text-[26px] font-black md:text-[34px]">{offerings.title}</h2>
       <ul className={cn('mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2', cols)}>
         {offerings.items.map((o) => (
           <li key={o.title}>

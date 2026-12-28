@@ -121,13 +121,13 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
       <p className="mt-2 leading-7 text-muted">شماره موبایل تأیید شد. برای ورود امن، رمز فعلی حساب را وارد کنید.</p>
       <div className="mt-6"><PasswordField id="login-password" label="رمز عبور" value={password} onChange={setPassword} current disabled={busy} /></div>
       <FormError message={error} />
-      <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>ورود</Button>
+      <Button type="submit" variant="accent" size="lg" className="mt-6 w-full" loading={busy}>ورود</Button>
       <Button type="button" variant="secondary" className="mt-3 w-full" disabled={busy} onClick={() => { setProof(null); setPassword(''); setError(null); setStep('mobile'); }}>بازگشت به ورود</Button>
     </form>
   );
 
   if (step === 'setup' && setup) {
-    return <PasswordSetup showIcon={false} status={setup} onDone={() => go(destination)} onSkip={() => go(destination)} />;
+    return <PasswordSetup accentAction showIcon={false} status={setup} onDone={() => go(destination)} onSkip={() => go(destination)} />;
   }
 
   return (
@@ -145,7 +145,7 @@ export function LoginForm({ next, devHint }: { next: string | null; devHint: boo
             {method === 'password' ? <PasswordField id="login-password" label="رمز عبور" value={password} onChange={setPassword} current disabled={busy} /> : null}
           </div>
           <FormError message={error} />
-          <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>{method === 'otp' ? 'دریافت کد ورود' : 'ورود با رمز عبور'}</Button>
+          <Button type="submit" variant="accent" size="lg" className="mt-6 w-full" loading={busy}>{method === 'otp' ? 'دریافت کد ورود' : 'ورود با رمز عبور'}</Button>
           <p className="mt-8 text-center text-sm text-muted">
             حساب ندارید؟{' '}
             <Link href="/register" className="font-medium text-link hover:underline">ثبت نام</Link>

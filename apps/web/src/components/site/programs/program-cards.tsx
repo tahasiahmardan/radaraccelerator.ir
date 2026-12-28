@@ -55,7 +55,7 @@ function OpenCard({ p }: { p: PublicProgram }) {
         <h3 className="mt-auto pt-10 text-2xl font-black leading-snug text-on-ink">{p.title}</h3>
         {p.summary ? <p className="mt-2 max-w-[52ch] leading-7 text-on-ink/75">{p.summary}</p> : null}
         <Facts p={p} onInk />
-        <span className="mt-6 inline-flex items-center gap-2 font-semibold text-primary">
+        <span className="mt-6 inline-flex items-center gap-2 font-semibold text-accent">
           جزئیات و درخواست <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
         </span>
       </div>

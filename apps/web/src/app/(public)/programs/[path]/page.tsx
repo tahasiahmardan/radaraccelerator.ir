@@ -115,10 +115,10 @@ function ApplyCard({ p, workspace }: { p: PublicProgramDetail; workspace: string
       {p.applicationOpen ? (
         <div className="p-5 pt-2">
           {workspace ? (
-            <Link href={workspace} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>ادامه در فضای کاری <ArrowLeft aria-hidden /></Link>
+            <Link href={workspace} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full')}>ادامه در فضای کاری <ArrowLeft aria-hidden /></Link>
           ) : (
             <>
-              <Link href={`/register?program=${encodeURIComponent(p.path)}`} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>شروع درخواست <ArrowLeft aria-hidden /></Link>
+              <Link href={`/register?program=${encodeURIComponent(p.path)}`} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full')}>شروع درخواست <ArrowLeft aria-hidden /></Link>
               <p className="mt-3 text-center text-[13px] text-muted">ابتدا با شماره‌ی موبایل ثبت‌نام می‌کنید.</p>
             </>
           )}

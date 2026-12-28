@@ -106,7 +106,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
 
   if (step === 'setup' && setup) {
     const go = () => { router.replace(COMPANY_HOME); router.refresh(); };
-    return <PasswordSetup showIcon={false} status={setup} onDone={go} onSkip={go} />;
+    return <PasswordSetup accentAction showIcon={false} status={setup} onDone={go} onSkip={go} />;
   }
 
   if (step === 'existing') {
@@ -116,7 +116,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
         <p className="mt-2 leading-7 text-muted">
           با همین شماره وارد حساب قبلی خود شدید. اطلاعاتی که در این فرم نوشتید ذخیره نشد و حساب قبلی بدون تغییر ماند.
         </p>
-        <Link href={COMPANY_HOME} onClick={() => router.refresh()} className={cn(buttonVariants({ size: 'lg' }), 'mt-8 w-full')}>
+        <Link href={COMPANY_HOME} onClick={() => router.refresh()} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'mt-8 w-full')}>
           رفتن به فضای کاری
         </Link>
       </div>
@@ -173,7 +173,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
             <MobileField value={details.mobile} onChange={set('mobile')} error={fieldErrors.mobile} required />
           </div>
           <FormError message={error} />
-          <Button type="submit" size="lg" className="mt-7 w-full" loading={busy}>دریافت کد تأیید</Button>
+          <Button type="submit" variant="accent" size="lg" className="mt-7 w-full" loading={busy}>دریافت کد تأیید</Button>
           <p className="mt-8 text-center text-sm text-muted">
             قبلاً ثبت‌نام کرده‌اید؟{' '}
             <Link href="/login" className="font-medium text-link hover:underline">ورود</Link>

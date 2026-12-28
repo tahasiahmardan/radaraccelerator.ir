@@ -25,7 +25,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
     <div>
       <div className="relative max-w-[520px]">
         <label htmlFor={inputId} className="sr-only">جست‌وجو در سؤالات</label>
-        <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <Search className="site-glyph pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           id={inputId}
           type="search"
@@ -35,7 +35,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
           className="h-12 w-full rounded-control border border-border-strong bg-surface ps-12 pe-12 text-[15px] placeholder:text-muted focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_oklab,var(--color-focus)_25%,transparent)] [&::-webkit-search-cancel-button]:hidden"
         />
         {q ? (
-          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted transition-colors duration-300 hover:bg-surface-2">
+          <button type="button" onClick={() => setQ('')} aria-label="پاک کردن جست‌وجو" className="site-icon absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted transition-colors duration-300 hover:bg-surface-2">
             <X className="size-4" aria-hidden />
           </button>
         ) : null}
@@ -74,7 +74,7 @@ function FaqQuestion({ item }: { item: FaqItem }) {
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-semibold"
           onClick={() => setExpanded((open) => !open)}>
           {item.question}
-          <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
+          <span aria-hidden className={`site-icon grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
         </button>
       </h3>
       <div id={answerId} aria-hidden={!expanded}

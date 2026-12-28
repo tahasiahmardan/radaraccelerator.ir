@@ -30,7 +30,7 @@ export function MobileSiteNav() {
     <div ref={root} className="lg:hidden">
       <button
         type="button"
-        className="grid size-10 place-items-center rounded-control border border-border transition-colors duration-300 hover:bg-surface-2"
+        className="site-icon grid size-10 place-items-center rounded-control border border-border transition-colors duration-300 hover:bg-surface-2"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="site-menu"

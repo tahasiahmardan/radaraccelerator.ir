@@ -90,3 +90,26 @@ html[data-theme='dark'] [data-logo-theme='dark'] { display: block; }
   html[data-theme='system'] [data-logo-theme='light'] { display: none; }
   html[data-theme='system'] [data-logo-theme='dark'] { display: block; }
 }
+
+/* Only opt-in icons in the public and auth layouts, never workspace controls.
+   A tile already has a background; inline glyphs need a halo without changing layout. */
+:where([data-site-icons]) :is(.site-icon, .site-glyph) {
+  transition-property: background-color, color, box-shadow, transform, translate, rotate;
+  transition-duration: 300ms;
+}
+
+:where([data-site-icons]) .site-glyph {
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 0.25rem var(--site-icon-halo, transparent);
+}
+
+@media (hover: hover) {
+  [data-site-icons] :is(.site-icon, .site-glyph):not(:disabled):hover,
+  [data-site-icons] :is(a, button:enabled):hover :is(.site-icon, .site-glyph),
+  /* The search and company icons pass pointer events through to the field. */
+  [data-site-icons] :hover > .site-glyph.pointer-events-none {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    --site-icon-halo: var(--color-accent);
+  }
+}

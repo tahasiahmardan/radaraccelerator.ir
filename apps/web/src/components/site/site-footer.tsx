@@ -10,7 +10,7 @@ export function SiteFooter({ brand, theme, signedIn, site, contact }: { brand: {
   const facts = [contact.address, contact.phone ? toPersianDigits(contact.phone) : null, contact.email].filter(Boolean) as string[];
   const half = Math.ceil((PUBLIC_PAGES.length - 1) / 2);
   return (
-    <footer className="mt-24 border-t border-border bg-ink-block text-on-ink/75">
+    <footer data-site-icons className="mt-24 border-t border-border bg-ink-block text-on-ink/75">
       <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 gap-10 overflow-hidden px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div className="relative">
           <Logo name={brand.name} tagline={brand.tagline} onInk logos={brand.logo} variant="logotype" />

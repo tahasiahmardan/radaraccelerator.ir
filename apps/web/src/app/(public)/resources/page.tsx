@@ -53,13 +53,13 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
                       className="group flex h-full flex-col rounded-card border border-border bg-surface p-6 shadow-card transition-colors duration-150 hover:border-border-strong"
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <span className="flex size-11 items-center justify-center rounded-[12px] bg-primary-soft text-link"><Icon className="size-5" aria-hidden /></span>
+                        <span className="site-icon flex size-11 items-center justify-center rounded-[12px] bg-primary-soft text-link"><Icon className="size-5" aria-hidden /></span>
                         <Badge>{RESOURCE_KIND_LABEL[r.kind]}</Badge>
                       </div>
                       <h2 className="mt-5 text-lg font-bold leading-snug">{r.title}</h2>
                       <p className="mt-2 flex-1 text-[15px] leading-7 text-muted">{r.summary}</p>
                       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link">
-                        {external ? <>باز کردن <ExternalLink className="size-4" aria-hidden /><span className="sr-only">(در زبانه‌ی جدید)</span></> : <>مشاهده <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden /></>}
+                        {external ? <>باز کردن <ExternalLink className="site-glyph size-4" aria-hidden /><span className="sr-only">(در زبانه‌ی جدید)</span></> : <>مشاهده <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden /></>}
                       </span>
                     </Link>
                   </li>

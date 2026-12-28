@@ -188,6 +188,33 @@ test('logout ends the session', async ({ page }) => {
 });
 
 test.describe('public home page', () => {
+  test('public icon hover changes only the icon, preserving custom artwork and CTA arrows', async ({ page }) => {
+    await page.goto('/');
+    const tile = page.locator('section[aria-labelledby="offerings-title"] .site-icon').first();
+    const { before, accent, ink } = await tile.evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'background: var(--color-accent); color: var(--color-on-accent)';
+      el.appendChild(probe);
+      const { backgroundColor: accent, color: ink } = getComputedStyle(probe);
+      probe.remove();
+      return { before: getComputedStyle(el).backgroundColor, accent, ink };
+    });
+    expect(before).not.toBe(accent);
+    await tile.hover();
+    await expect(tile).toHaveCSS('background-color', accent);
+    await expect(tile.locator('svg')).toHaveCSS('color', ink);
+
+    const faq = page.locator('section[aria-labelledby="faq-title"] button').first();
+    await faq.hover();
+    await expect(tile).toHaveCSS('background-color', before);
+    await expect(faq.locator('svg')).toHaveCSS('background-color', accent);
+    await expect(faq.locator('svg')).toHaveCSS('color', ink);
+
+    const excluded = page.locator('section:is([aria-labelledby="journey-title"], [aria-labelledby="closing-title"], [aria-labelledby="hero-title"])');
+    await expect(excluded).toHaveCount(3);
+    await expect(excluded.locator('.site-icon, .site-glyph')).toHaveCount(0);
+  });
+
   test('shows live content, the open program badge and roadmap, FAQ and structured data', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

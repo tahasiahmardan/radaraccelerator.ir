@@ -40,7 +40,7 @@ export function HomeFaq({ items }: { items: Question[] }) {
                 className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-semibold"
                 onClick={() => setOpen(expanded ? null : q.id)}>
                 {q.question}
-                <ChevronDown className={`size-5 shrink-0 text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+                <ChevronDown className={`site-glyph size-5 shrink-0 text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} aria-hidden />
               </button>
             </h3>
             <div id={id} aria-hidden={!expanded}

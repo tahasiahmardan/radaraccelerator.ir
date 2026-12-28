@@ -133,7 +133,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
           </p>
           {program ? (
             <div className="mt-6 flex gap-3 rounded-card border border-primary/30 bg-primary-soft/60 p-4">
-              <BadgeCheck className="mt-0.5 size-5 shrink-0 text-link" aria-hidden />
+              <BadgeCheck className="site-glyph mt-0.5 size-5 shrink-0 text-link" aria-hidden />
               <div className="text-sm leading-6">
                 <div className="text-muted">برنامه‌ای که انتخاب کردید</div>
                 <Link href={`/programs/${program.path}`} className="font-semibold text-text-strong hover:underline">{program.title}</Link>
@@ -156,7 +156,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
             </Field>
             <Field id="companyName" label="نام شرکت یا تیم" hint="اگر هنوز شرکت ثبت‌شده ندارید، نام تیم را بنویسید." error={fieldErrors.companyName} required>
               <div className="relative">
-                <Building2 className="pointer-events-none absolute start-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
+                <Building2 className="site-glyph pointer-events-none absolute start-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
                 <Input
                   id="companyName"
                   name="companyName"

@@ -59,7 +59,7 @@ export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { sta
   }
   if (needsCode && !proof) return (
     <form onSubmit={verifyCode} noValidate>
-      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      {showIcon ? <span className="site-icon mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
       <h1 className="text-[26px] font-bold">تأیید شماره موبایل</h1>
       <p className="mt-2 leading-7 text-muted">ابتدا شماره موبایل خود را تأیید کنید، سپس رمز عبور را تعیین خواهید کرد.</p>
       <div className="mt-6 space-y-4">
@@ -75,7 +75,7 @@ export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { sta
   );
   return (
     <form onSubmit={submit} noValidate>
-      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      {showIcon ? <span className="site-icon mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
       <h1 className="text-[26px] font-bold">{status.hasPassword ? 'تغییر رمز عبور' : 'تعیین رمز عبور'}</h1>
       <p className="mt-2 leading-7 text-muted">{status.requiresMfa ? 'رمز عبور حداقل ۸ نویسه داشته باشد. ورود بعدی با رمز عبور و کد پیامکی انجام می‌شود.' : 'با تعیین رمز، دفعات بعد می‌توانید بدون پیامک وارد شوید. رمز عبور حداقل ۸ نویسه داشته باشد.'}</p>
       <div className="mt-6 space-y-4">

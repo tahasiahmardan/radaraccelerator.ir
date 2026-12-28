@@ -43,7 +43,7 @@ export default async function HomePage() {
         <section aria-labelledby="programs-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 id="programs-title" className="text-[26px] font-black md:text-[34px]">{content.programs.title}</h2>
-            <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
+            <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="site-glyph size-4" aria-hidden /></Link>
           </div>
           <div className="mt-8"><ProgramCards programs={programs} emptyText={content.programs.empty} /></div>
         </section>
@@ -80,7 +80,7 @@ function Hero({ content, open }: { content: HomeContent; open: PublicProgram | n
           <div className="min-w-0 md:ps-8 lg:ps-12">
             {badge ? (
               <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black px-3 py-1 text-[13px] font-semibold text-white">
-                <ChevronMark className="size-3.5 shrink-0 text-accent" />
+                <ChevronMark className="site-glyph size-3.5 shrink-0 text-accent" />
                 <span className="truncate">{badge}</span>
               </span>
             ) : null}
@@ -108,12 +108,12 @@ function Offerings({ content }: { content: HomeContent }) {
   const cols = offerings.items.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
   return (
     <section aria-labelledby="offerings-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
-      <h2 id="offerings-title" className="flex items-center gap-2 text-[26px] font-black md:text-[34px]"><ChevronMark className="size-6 shrink-0 text-accent" /> {offerings.title}</h2>
+      <h2 id="offerings-title" className="flex items-center gap-2 text-[26px] font-black md:text-[34px]"><ChevronMark className="site-glyph size-6 shrink-0 text-accent" /> {offerings.title}</h2>
       <ul className={cn('mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2', cols)}>
         {offerings.items.map((o) => (
           <li key={o.title}>
             <Card className="h-full p-6">
-              <span className="flex size-11 items-center justify-center rounded-[12px] bg-primary-soft text-link"><OfferingIconView name={o.icon} className="size-5" /></span>
+              <span className="site-icon flex size-11 items-center justify-center rounded-[12px] bg-primary-soft text-link"><OfferingIconView name={o.icon} className="size-5" /></span>
               <h3 className="mt-5 text-lg font-bold">{o.title}</h3>
               <p className="mt-2 text-[15px] leading-7 text-muted">{o.text}</p>
             </Card>
@@ -131,7 +131,7 @@ function Faq({ content, faq }: { content: HomeContent; faq: { id: string; questi
         <div>
           <h2 id="faq-title" className="text-[26px] font-black md:text-[30px]">{content.faq.title}</h2>
           {content.faq.subtitle ? <p className="mt-3 leading-8 text-muted">{content.faq.subtitle}</p> : null}
-          <Link href="/faq" className="mt-5 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی سؤال‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
+          <Link href="/faq" className="mt-5 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی سؤال‌ها <ArrowLeft className="site-glyph size-4" aria-hidden /></Link>
         </div>
         <HomeFaq items={faq} />
       </div>

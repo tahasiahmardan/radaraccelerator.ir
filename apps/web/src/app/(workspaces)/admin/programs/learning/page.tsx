@@ -24,7 +24,7 @@ export default async function AdminCoursesPage() {
           <p className="mt-1 text-muted">دوره‌ها مستقل ساخته می‌شوند و به یک یا چند برنامه داده می‌شوند؛ شرکت‌های پذیرفته‌شده‌ی آن برنامه‌ها یاد می‌گیرند.</p>
         </div>
         {data?.editable ? (
-          <Link href={`${ADMIN_COURSES}/new`} className={buttonVariants()}><Plus aria-hidden /> دوره‌ی جدید</Link>
+          <Link href={`${ADMIN_COURSES}/new`} className={buttonVariants({ variant: data.courses.length ? 'accent' : 'primary' })}><Plus aria-hidden /> دوره‌ی جدید</Link>
         ) : null}
       </div>
       <AdminProgramsTabs active="courses" />
@@ -58,7 +58,7 @@ export default async function AdminCoursesPage() {
             icon={<BookOpen aria-hidden />}
             title="هنوز دوره‌ای ساخته نشده"
             description="دوره بسازید، درس‌ها و ویدئوها را از کتابخانه‌ی منابع به آن اضافه کنید و آن را به برنامه‌ها بدهید."
-            action={data.editable ? <Link href={`${ADMIN_COURSES}/new`} className={buttonVariants()}><Plus aria-hidden /> دوره‌ی جدید</Link> : undefined}
+            action={data.editable ? <Link href={`${ADMIN_COURSES}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> دوره‌ی جدید</Link> : undefined}
           />
         </Card>
       )}

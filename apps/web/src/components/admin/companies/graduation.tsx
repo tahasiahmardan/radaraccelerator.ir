@@ -69,7 +69,7 @@ export function GraduationPanel({ enrollment: e, canManage }: { enrollment: Admi
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>انصراف</Button>
-            <Button onClick={() => void confirm()} disabled={busy} aria-busy={busy}>تأیید فارغ‌التحصیلی</Button>
+            <Button variant="accent" onClick={() => void confirm()} disabled={busy} aria-busy={busy}>تأیید فارغ‌التحصیلی</Button>
           </>
         }
       >

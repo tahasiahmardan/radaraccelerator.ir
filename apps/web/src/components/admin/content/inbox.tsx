@@ -162,7 +162,7 @@ export function Inbox({ data, canManage, filtered, prev, next }: { data: AdminMe
               {canManage ? (
                 <div className="flex items-center justify-end gap-3">
                   {saved ? <span role="status" className="text-sm text-success">ذخیره شد.</span> : null}
-                  <Button loading={busy} disabled={status === open.status && note === (open.note ?? '')} onClick={save}>ذخیره</Button>
+                  <Button variant="accent" loading={busy} disabled={status === open.status && note === (open.note ?? '')} onClick={save}>ذخیره</Button>
                 </div>
               ) : null}
             </div>

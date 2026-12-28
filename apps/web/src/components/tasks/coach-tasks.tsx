@@ -51,7 +51,7 @@ function TaskFormDialog({ open, onClose, companyId, members, programTasks, task,
     }
   }
   return (
-    <Dialog2 open={open} onClose={onClose} title={task ? 'ویرایش وظیفه' : 'وظیفه‌ی تازه'} footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button><Button onClick={save} loading={busy} disabled={v.title.trim().length < 3 || v.description.trim().length < 10 || (dueChanged && v.reason.trim().length < 5)}>{task ? 'ذخیره' : 'محول کردن وظیفه'}</Button></>}>
+    <Dialog2 open={open} onClose={onClose} title={task ? 'ویرایش وظیفه' : 'وظیفه‌ی تازه'} footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button><Button variant="accent" onClick={save} loading={busy} disabled={v.title.trim().length < 3 || v.description.trim().length < 10 || (dueChanged && v.reason.trim().length < 5)}>{task ? 'ذخیره' : 'محول کردن وظیفه'}</Button></>}>
       <div className="space-y-4">
         {error ? <Alert tone="danger" title="ثبت نشد">{error}</Alert> : null}
         {!task && programTasks.length ? (
@@ -121,7 +121,7 @@ export function CoachTasksBoard({ initial }: { initial: StaffTasksView }) {
             <h2 className="text-lg font-semibold">وظایف شرکت</h2>
             <p className="text-sm text-muted">وظایف برنامه و وظایفی که خودتان می‌سازید؛ با مهلت، اولویت و مسئول.</p>
           </div>
-          {initial.editable ? <Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> وظیفه‌ی تازه</Button> : null}
+          {initial.editable ? <Button variant="accent" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> وظیفه‌ی تازه</Button> : null}
         </div>
         <div className="border-t border-border">
           <TaskList tasks={initial.tasks} href={(id) => coachTaskHref(initial.companyId, id)} staff empty={{ title: 'هنوز وظیفه‌ای محول نشده است', text: initial.editable ? 'با «وظیفه‌ی تازه» یکی از وظایف برنامه یا وظیفه‌ی خودتان را به این شرکت محول کنید.' : 'برای این شرکت وظیفه‌ای ثبت نشده است.' }} />
@@ -160,7 +160,7 @@ function ReviewForm({ companyId, taskId, s, onDone }: { companyId: string; taskI
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => send('revision')} loading={busy === 'revision'} disabled={!!busy || feedback.trim().length < 10}><Undo2 className="size-4" aria-hidden /> درخواست اصلاح</Button>
-        <Button onClick={() => send('accepted')} loading={busy === 'accepted'} disabled={!!busy}><Check className="size-4" aria-hidden /> پذیرش و پایان وظیفه</Button>
+        <Button variant="accent" onClick={() => send('accepted')} loading={busy === 'accepted'} disabled={!!busy}><Check className="size-4" aria-hidden /> پذیرش و پایان وظیفه</Button>
       </div>
     </div>
   );
@@ -184,7 +184,7 @@ function CloseDialog({ open, onClose, task, to, onDone }: { open: boolean; onClo
     }
   }
   return (
-    <Dialog2 open={open} onClose={onClose} title={to === 'complete' ? `«${task.title}» انجام‌شده علامت بخورد؟` : `لغو «${task.title}»؟`} footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button><Button variant={to === 'cancel' ? 'destructive' : 'primary'} onClick={send} loading={busy} disabled={reason.trim().length < 5}>{to === 'complete' ? 'انجام شد' : 'لغو وظیفه'}</Button></>}>
+    <Dialog2 open={open} onClose={onClose} title={to === 'complete' ? `«${task.title}» انجام‌شده علامت بخورد؟` : `لغو «${task.title}»؟`} footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button><Button variant={to === 'cancel' ? 'destructive' : 'accent'} onClick={send} loading={busy} disabled={reason.trim().length < 5}>{to === 'complete' ? 'انجام شد' : 'لغو وظیفه'}</Button></>}>
       <div className="space-y-3">
         {error ? <Alert tone="danger" title="ثبت نشد">{error}</Alert> : null}
         <p className="text-[15px] leading-7 text-muted">{to === 'complete' ? 'وقتی کار بیرون از سامانه انجام شده یا ارسال تازه‌ای لازم نیست.' : 'وظیفه با سابقه‌اش می‌ماند و شرکت دلیل لغو را می‌بیند.'}</p>

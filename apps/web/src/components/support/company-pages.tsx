@@ -37,7 +37,7 @@ export async function CompanySupportPage() {
       <Header
         title="پشتیبانی"
         lead="سؤال یا مشکلی در کار با رادار دارید؟ تیکت ثبت کنید؛ کارشناسان پشتیبانی همین‌جا پاسخ می‌دهند. همه‌ی اعضای شرکت تیکت‌ها را می‌بینند."
-        action={<Link href={COMPANY_SUPPORT_NEW} className={buttonVariants()}><Plus className="size-4" aria-hidden /> تیکت جدید</Link>}
+        action={<Link href={COMPANY_SUPPORT_NEW} className={buttonVariants({ variant: 'accent' })}><Plus className="size-4" aria-hidden /> تیکت جدید</Link>}
       />
       {v ? <TicketsBody v={v} /> : <Failed what="تیکت‌ها" />}
     </div>

@@ -72,7 +72,9 @@ test.describe('company workspace', () => {
     await expect(page).toHaveURL(/\/workspace\/company$/);
     await page.waitForLoadState('networkidle');
     await page.locator('#p-nationalId').fill('123');
-    await page.getByRole('button', { name: 'ذخیره‌ی پروفایل' }).click();
+    const saveProfile = page.getByRole('button', { name: 'ذخیره‌ی پروفایل' });
+    await expect(saveProfile).toHaveClass(/\bbg-accent\b/);
+    await saveProfile.click();
     await expect(page.getByText('شناسه‌ی ملی ۱۱ رقم است.')).toBeVisible();
     await page.locator('#p-nationalId').fill('');
     await page.locator('#p-city').fill('اصفهان');
@@ -82,7 +84,7 @@ test.describe('company workspace', () => {
     await page.locator('#p-country').fill('عراق');
     await page.locator('#p-country').press('Enter');
     await expect(page.getByRole('list', { name: 'کشورهای مقصد' })).toContainText('عراق');
-    await page.getByRole('button', { name: 'ذخیره‌ی پروفایل' }).click();
+    await saveProfile.click();
     await expect(page.getByText('ذخیره شد.')).toBeVisible();
     await page.goto('/workspace/dashboard');
     await expect(page.getByText(/قدم انجام شده/)).toBeVisible();

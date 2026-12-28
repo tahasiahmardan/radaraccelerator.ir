@@ -257,7 +257,7 @@ export function StatusSection({ user, rights }: { user: AdminUserDetail; rights:
           <>
             <Button variant="ghost" onClick={() => setPending(null)}>انصراف</Button>
             <Button
-              variant={pending?.danger ? 'destructive' : 'primary'}
+              variant={pending?.danger ? 'destructive' : 'accent'}
               loading={s.busy}
               onClick={async () => {
                 if (!pending) return;

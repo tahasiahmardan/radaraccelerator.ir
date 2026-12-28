@@ -34,7 +34,7 @@ export default async function ContactPage() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 px-5 pt-14 sm:grid-cols-2 md:px-8 md:pt-20">
         {rows.map(({ Icon, label, value, href, ltr }) => (
           <Card key={label} className="flex items-start gap-4 p-6">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-primary-soft text-link"><Icon className="size-5" aria-hidden /></span>
+            <span className="site-icon flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-primary-soft text-link"><Icon className="size-5" aria-hidden /></span>
             <div className="min-w-0">
               <h2 className="text-sm font-medium text-muted">{label}</h2>
               {value ? (
@@ -71,7 +71,7 @@ function MapLink({ url }: { url: ContactContent['mapUrl'] & string }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 rounded-card border border-border bg-surface p-6 font-semibold text-link transition-colors hover:border-border-strong sm:col-span-2">
       دیدن نشانی روی نقشه
-      <ExternalLink className="size-4" aria-hidden />
+      <ExternalLink className="site-glyph size-4" aria-hidden />
     </a>
   );
 }

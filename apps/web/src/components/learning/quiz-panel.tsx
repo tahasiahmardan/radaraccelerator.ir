@@ -86,7 +86,7 @@ export function QuizPanel({ v, onResult }: { v: CompanyLessonView & { quiz: Quiz
         </ol>
         {can ? (
           <div className="flex justify-end">
-            <Button onClick={send} disabled={busy} aria-busy={busy}>
+            <Button variant="accent" onClick={send} disabled={busy} aria-busy={busy}>
               {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <ClipboardCheck aria-hidden />} {busy ? 'در حال بررسی…' : last ? 'ارسال دوباره' : 'ارسال پاسخ‌ها'}
             </Button>
           </div>

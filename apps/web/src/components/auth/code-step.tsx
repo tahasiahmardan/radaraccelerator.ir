@@ -109,7 +109,7 @@ export function CodeStep({
             {' '}اگر کد قبلی را دریافت کرده‌اید، آن را وارد کنید؛ در غیر این صورت از گزینه‌ی ارسال دوباره استفاده کنید.</>}
       </p>
       <button type="button" onClick={onBack} disabled={busy} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link underline decoration-transparent transition-colors duration-300 hover:decoration-current">
-        <ArrowRight className="size-4" aria-hidden />
+        <ArrowRight className="site-glyph size-4" aria-hidden />
         ویرایش شماره
       </button>
       <div className="mt-6">
@@ -138,7 +138,7 @@ export function CodeStep({
           </button>
         )}
       </div>
-      <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>
+      <Button type="submit" variant="accent" size="lg" className="mt-6 w-full" loading={busy}>
         {submitLabel}
       </Button>
     </form>

@@ -58,7 +58,7 @@ export function TypesManager({ initial, editable }: { initial: EventTypeView[]; 
                 {EVENT_TONES.map((x) => <option key={x} value={x}>{EVENT_TONE_LABELS[x]}</option>)}
               </Select>
             </Field>
-            <Button type="submit" disabled={busy === 'new'} aria-busy={busy === 'new'}>{busy === 'new' ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />} افزودن</Button>
+            <Button variant="accent" type="submit" disabled={busy === 'new'} aria-busy={busy === 'new'}>{busy === 'new' ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />} افزودن</Button>
           </form>
         </Card>
       ) : null}

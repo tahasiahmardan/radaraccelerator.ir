@@ -17,7 +17,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
   const saved = jar.get('radar_theme')?.value;
   const theme = saved === 'light' || saved === 'dark' ? saved : 'system';
   return (
-    <div className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div data-site-icons className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside
         className="relative hidden overflow-hidden bg-ink-block bg-cover bg-center p-12 text-on-ink lg:flex lg:flex-col"
         style={{

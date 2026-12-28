@@ -216,7 +216,7 @@ export function EvaluationEditor({ d, routes }: { d: EvaluationDetail; routes: E
                   کنار گذاشتن پیش‌نویس
                 </Button>
                 <div className="flex flex-col gap-2 sm:items-end">
-                  <Button onClick={askSubmit}>
+                  <Button variant="accent" onClick={askSubmit}>
                     <Send className="size-4" aria-hidden />
                     ثبت نهایی ارزیابی
                   </Button>
@@ -307,7 +307,7 @@ export function EvaluationEditor({ d, routes }: { d: EvaluationDetail; routes: E
         footer={
           <>
             <Button variant="secondary" onClick={() => setDialog(null)} disabled={busy}>هنوز نه</Button>
-            <Button onClick={submit} loading={busy}>ثبت نهایی</Button>
+            <Button variant="accent" onClick={submit} loading={busy}>ثبت نهایی</Button>
           </>
         }
       >

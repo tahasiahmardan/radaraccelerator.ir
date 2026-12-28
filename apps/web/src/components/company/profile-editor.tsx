@@ -245,7 +245,7 @@ export function ProfileEditor({ view, members }: { view: CompanyProfileView; mem
             <div className={cn('text-sm', error ? 'text-danger' : 'text-muted')} role="status" aria-live="polite">
               {error ?? (saved ? <span className="text-success">ذخیره شد.</span> : dirty ? 'تغییرات ذخیره نشده‌اند.' : view.updatedBy ? `آخرین تغییر: ${view.updatedBy.fullName}، ${formatSince(new Date(view.updatedAt))}` : 'هنوز چیزی ذخیره نشده است.')}
             </div>
-            <Button type="submit" loading={busy} disabled={!dirty}>ذخیره‌ی پروفایل</Button>
+            <Button variant="accent" type="submit" loading={busy} disabled={!dirty}>ذخیره‌ی پروفایل</Button>
           </div>
         ) : null}
       </form>

@@ -227,7 +227,7 @@ export function OrderPage({ order, paymentId }: { order: OrderView; paymentId: s
             </dl>
             <OrderActions order={order} />
             {paid && order.courseId ? (
-              <Link href={companyCourseHref(order.courseId)} className={buttonVariants({ className: 'w-full' })}>ورود به دوره</Link>
+              <Link href={companyCourseHref(order.courseId)} className={buttonVariants({ variant: 'accent', className: 'w-full' })}>ورود به دوره</Link>
             ) : null}
           </Card>
           <Card className="space-y-2 p-6">

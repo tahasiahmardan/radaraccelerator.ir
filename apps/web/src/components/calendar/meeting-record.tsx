@@ -77,7 +77,7 @@ export function MeetingRecordCard({ kind, eventId, initial }: { kind: CalendarKi
         {s.canRecord ? (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm leading-7 text-muted">هنوز صورت‌جلسه‌ای ثبت نشده است. خلاصه، تصمیم‌ها و اقدام‌های توافق‌شده را بنویسید تا پیگیری شوند.</p>
-            <Link href={recordEditHref(kind, eventId)} className={buttonVariants()}><Pencil aria-hidden /> نوشتن صورت‌جلسه</Link>
+            <Link href={recordEditHref(kind, eventId)} className={buttonVariants({ variant: 'accent' })}><Pencil aria-hidden /> نوشتن صورت‌جلسه</Link>
           </div>
         ) : (
           <p className="mt-2 text-sm leading-7 text-muted">{s.blocked ?? 'صورت‌جلسه‌ای ثبت نشده است.'}</p>
@@ -245,7 +245,7 @@ export function MeetingRecordEditor({ kind, eventId, initial }: { kind: Calendar
         )}
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link href={eventHref(kind, eventId)} className={buttonVariants({ variant: 'ghost' })}>انصراف</Link>
-          <Button disabled={busy} aria-busy={busy} onClick={() => void save()}>
+          <Button variant="accent" disabled={busy} aria-busy={busy} onClick={() => void save()}>
             {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : share && !r?.shared ? <Send aria-hidden /> : <Save aria-hidden />}
             {share && !r?.shared ? 'ذخیره و اشتراک' : 'ذخیره‌ی صورت‌جلسه'}
           </Button>

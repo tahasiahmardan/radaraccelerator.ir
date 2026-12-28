@@ -36,7 +36,7 @@ export default async function AdminProgramsPage({ searchParams }: { searchParams
           ) : null}
         </div>
         {canManage ? (
-          <Link href={`${PROGRAMS_BASE}/new`} className={buttonVariants()}>
+          <Link href={`${PROGRAMS_BASE}/new`} className={buttonVariants({ variant: data?.items.length ? 'accent' : 'primary' })}>
             <Plus aria-hidden /> برنامه‌ی جدید
           </Link>
         ) : null}

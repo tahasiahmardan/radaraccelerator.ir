@@ -213,7 +213,7 @@ export function ChargesEditor({ view }: { view: FinanceSettingsView }) {
           <Button variant="secondary" disabled={rows.length >= FINANCE_LIMITS.chargesMax} onClick={() => { setRows((xs) => [...xs, { label: rows.length ? '' : 'مالیات بر ارزش افزوده', percent: '', base: 'after_discount', enabled: true }]); setSaved(false); }}>
             <Plus aria-hidden /> ردیف تازه
           </Button>
-          <Button onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره‌ی مالیات</Button>
+          <Button variant="accent" onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره‌ی مالیات</Button>
         </div>
       ) : null}
       <div className="rounded-[12px] bg-surface-2 p-4">
@@ -271,7 +271,7 @@ export function GatewayEditor({ view }: { view: FinanceSettingsView }) {
       </Field>
       {editable ? (
         <div className="flex justify-end">
-          <Button onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره‌ی درگاه</Button>
+          <Button variant={enabled !== g.enabled || provider !== g.provider || merchantId !== g.merchantId ? 'accent' : 'primary'} onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره‌ی درگاه</Button>
         </div>
       ) : null}
     </div>
@@ -420,7 +420,7 @@ export function DiscountForm({ initial, options, canManage }: { initial: Discoun
       </section>
       <section className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <Switch label="کد فعال است" checked={d.active} disabled={ro} onChange={(e) => set({ active: e.target.checked })} />
-        {canManage ? <Button onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} {initial ? 'ذخیره‌ی تغییرات' : 'ساخت کد'}</Button> : null}
+        {canManage ? <Button variant="accent" onClick={save} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} {initial ? 'ذخیره‌ی تغییرات' : 'ساخت کد'}</Button> : null}
       </section>
     </div>
   );

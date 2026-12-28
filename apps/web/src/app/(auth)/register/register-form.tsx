@@ -106,7 +106,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
 
   if (step === 'setup' && setup) {
     const go = () => { router.replace(COMPANY_HOME); router.refresh(); };
-    return <PasswordSetup showIcon={false} status={setup} onDone={go} onSkip={go} />;
+    return <PasswordSetup accentAction showIcon={false} status={setup} onDone={go} onSkip={go} />;
   }
 
   if (step === 'existing') {
@@ -116,7 +116,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
         <p className="mt-2 leading-7 text-muted">
           با همین شماره وارد حساب قبلی خود شدید. اطلاعاتی که در این فرم نوشتید ذخیره نشد و حساب قبلی بدون تغییر ماند.
         </p>
-        <Link href={COMPANY_HOME} onClick={() => router.refresh()} className={cn(buttonVariants({ size: 'lg' }), 'mt-8 w-full')}>
+        <Link href={COMPANY_HOME} onClick={() => router.refresh()} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'mt-8 w-full')}>
           رفتن به فضای کاری
         </Link>
       </div>
@@ -133,7 +133,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
           </p>
           {program ? (
             <div className="mt-6 flex gap-3 rounded-card border border-primary/30 bg-primary-soft/60 p-4">
-              <BadgeCheck className="mt-0.5 size-5 shrink-0 text-link" aria-hidden />
+              <BadgeCheck className="site-glyph mt-0.5 size-5 shrink-0 text-link" aria-hidden />
               <div className="text-sm leading-6">
                 <div className="text-muted">برنامه‌ای که انتخاب کردید</div>
                 <Link href={`/programs/${program.path}`} className="font-semibold text-text-strong hover:underline">{program.title}</Link>
@@ -156,7 +156,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
             </Field>
             <Field id="companyName" label="نام شرکت یا تیم" hint="اگر هنوز شرکت ثبت‌شده ندارید، نام تیم را بنویسید." error={fieldErrors.companyName} required>
               <div className="relative">
-                <Building2 className="pointer-events-none absolute start-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
+                <Building2 className="site-glyph pointer-events-none absolute start-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
                 <Input
                   id="companyName"
                   name="companyName"
@@ -173,7 +173,7 @@ export function RegisterForm({ program, devHint }: { program: { title: string; p
             <MobileField value={details.mobile} onChange={set('mobile')} error={fieldErrors.mobile} required />
           </div>
           <FormError message={error} />
-          <Button type="submit" size="lg" className="mt-7 w-full" loading={busy}>دریافت کد تأیید</Button>
+          <Button type="submit" variant="accent" size="lg" className="mt-7 w-full" loading={busy}>دریافت کد تأیید</Button>
           <p className="mt-8 text-center text-sm text-muted">
             قبلاً ثبت‌نام کرده‌اید؟{' '}
             <Link href="/login" className="font-medium text-link hover:underline">ورود</Link>

@@ -106,7 +106,7 @@ export async function CompanyRequests() {
       <Header
         title={COMPANY_TITLE}
         lead="درخواست‌های منتورینگ شرکت شما، پیشنهادهای کوچ، تصمیم‌ها و جلسه‌های زمان‌بندی‌شده."
-        actions={view?.canRequest ? <Link href={`${MENTORS_HREF.company}#request`} className={buttonVariants()}><Plus aria-hidden /> درخواست منتورینگ</Link> : null}
+        actions={view?.canRequest ? <Link href={`${MENTORS_HREF.company}#request`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> درخواست منتورینگ</Link> : null}
       />
       <CommunicationTabs active="mentorship" mentors={item.state === 'active'} />
       {item.state === 'limited' ? <Alert tone="info" title="فقط مشاهده">درخواست تازه‌ی منتورینگ برای شرکت‌های در حال اجرای برنامه است.</Alert> : null}
@@ -234,7 +234,7 @@ export async function CoachRequests({ status }: { status?: string }) {
   const rows = await getMentorshipRequests(MENTORSHIP_API.coach, s).catch(() => null);
   return (
     <div className="space-y-6">
-      <Header title={COACH_TITLE} lead="درخواست‌های منتورینگ شرکت‌های برنامه‌های شما. برای درخواست‌های بدون منتور، منتور پیشنهاد دهید؛ درخواست‌ها را تأیید یا رد کنید و جلسه‌ی مشترک بگذارید." actions={<Link href={NEW_RECOMMENDATION_HREF} className={buttonVariants()}><Handshake aria-hidden /> پیشنهاد منتور</Link>} />
+      <Header title={COACH_TITLE} lead="درخواست‌های منتورینگ شرکت‌های برنامه‌های شما. برای درخواست‌های بدون منتور، منتور پیشنهاد دهید؛ درخواست‌ها را تأیید یا رد کنید و جلسه‌ی مشترک بگذارید." actions={<Link href={NEW_RECOMMENDATION_HREF} className={buttonVariants({ variant: 'accent' })}><Handshake aria-hidden /> پیشنهاد منتور</Link>} />
       <CoachMeetingsTabs active="mentorship" />
       <StatusFilter base={REQUESTS_HOME.coach} status={s} />
       {rows ? <RequestRows kind="coach" rows={rows} empty={{ title: s ? 'درخواستی با این وضعیت نیست' : 'هنوز درخواست منتورینگی ثبت نشده', text: 'درخواست‌های شرکت‌ها و پیشنهادهای شما این‌جا دیده می‌شوند.' }} /> : <Failed what="درخواست‌ها" />}

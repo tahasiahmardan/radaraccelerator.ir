@@ -28,7 +28,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         title="کاربران و دسترسی‌ها"
         subtitle={data ? `${formatNumber(data.counts.all)} کاربر، ${formatNumber(data.counts.admins)} مدیر` : undefined}
         current="users"
-        actions={canManage ? <Link href={`${USERS_BASE}/new`} className={buttonVariants()}><Plus aria-hidden /> کاربر جدید</Link> : null}
+        actions={canManage ? <Link href={`${USERS_BASE}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> کاربر جدید</Link> : null}
       />
       <Card className="min-w-0 overflow-hidden p-0">
         <UserFilters />

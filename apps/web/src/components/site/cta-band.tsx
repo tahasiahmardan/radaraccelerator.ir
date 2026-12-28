@@ -27,9 +27,8 @@ export function CtaBand({ title, text, cta, id = 'cta-title', variant = 'default
           <Link
             href={cta.href}
             className={cn(
-              buttonVariants({ size: 'lg' }),
+              buttonVariants({ variant: 'accent', size: 'lg' }),
               'shrink-0',
-              home && 'bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--color-accent)_88%,black)]',
               cta.href === '/contact' && 'font-normal',
             )}
           >

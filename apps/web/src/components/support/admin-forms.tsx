@@ -141,7 +141,7 @@ export function StaffReply({ t }: { t: AdminTicketView }) {
             </Select>
           </Field>
         ) : <span />}
-        <Button onClick={send} loading={busy === 'reply'} disabled={!!busy || body.trim().length < SUPPORT_LIMITS.bodyMin}>
+        <Button variant={!internal ? 'accent' : 'primary'} onClick={send} loading={busy === 'reply'} disabled={!!busy || body.trim().length < SUPPORT_LIMITS.bodyMin}>
           <Send className="size-4" aria-hidden /> {internal ? 'ثبت یادداشت' : 'ارسال پاسخ'}
         </Button>
       </div>

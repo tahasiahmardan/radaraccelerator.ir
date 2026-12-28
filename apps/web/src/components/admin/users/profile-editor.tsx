@@ -71,7 +71,7 @@ export function ProfileEditor({ profile, editable }: { profile: PermissionProfil
         {error ? <Alert tone="danger" title={error} /> : null}
         {editable ? (
           <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-            <Button type="submit" loading={busy}>{profile ? 'ذخیره‌ی تغییرات' : 'ساخت پروفایل'}</Button>
+            <Button variant="accent" type="submit" loading={busy}>{profile ? 'ذخیره‌ی تغییرات' : 'ساخت پروفایل'}</Button>
             <Button type="button" variant="ghost" onClick={() => router.push(PROFILES_BASE)}>انصراف</Button>
           </div>
         ) : null}

@@ -8,7 +8,7 @@ import { SiteNavLinks } from './site-nav-links';
 export function SiteHeader({ brand, signedInHref }: { brand: { name: string; tagline: string; logo?: BrandTokens['logo'] }; signedInHref: string | null }) {
   const strong = 'inline-flex h-10 items-center whitespace-nowrap rounded-control bg-text-strong px-2 text-sm sm:text-[14.5px] font-semibold text-bg transition-opacity duration-300 hover:opacity-85 sm:px-4';
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_oklab,var(--color-bg)_90%,transparent)] backdrop-blur">
+    <header data-site-icons className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_oklab,var(--color-bg)_90%,transparent)] backdrop-blur">
       <div className="relative mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-3 sm:gap-6 sm:px-4 md:px-8">
         <Link href="/" aria-label={`${brand.name}، صفحه‌ی اصلی`} className="flex min-w-0 items-center max-sm:[&_.text-\[11px\]]:hidden">
           <Logo name={brand.name} tagline={brand.tagline} logos={brand.logo} className="min-w-0 shrink" />

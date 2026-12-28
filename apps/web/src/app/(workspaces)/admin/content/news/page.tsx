@@ -44,7 +44,7 @@ export default async function NewsAdminPage({ searchParams }: { searchParams: Pr
         subtitle="اخبار و یادداشت‌های بلاگ سایت. انتشار را می‌توانید برای زمانی در آینده تنظیم کنید."
         current="news"
         newMessages={inbox?.counts.new}
-        actions={me.adminPermissions.includes('content.manage') ? <Link href={`${NEWS_BASE}/new`} className={buttonVariants()}><Plus aria-hidden /> مطلب تازه</Link> : null}
+        actions={me.adminPermissions.includes('content.manage') ? <Link href={`${NEWS_BASE}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> مطلب تازه</Link> : null}
       />
       <FilterChips label="وضعیت" items={STATUSES.map((s) => ({ href: href('status', s.key), label: s.label, count: data?.counts[s.key], current: status === s.key }))} />
       <Card className="min-w-0 overflow-hidden p-0">

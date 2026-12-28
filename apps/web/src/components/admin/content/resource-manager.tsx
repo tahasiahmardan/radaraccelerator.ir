@@ -59,7 +59,7 @@ export function ResourceManager({ initial, canManage }: { initial: AdminResource
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{`${formatNumber(items.filter((i) => i.status === 'published').length)} منبع منتشرشده، به همین ترتیب در صفحه‌ی «منابع و محتوا».`}</p>
-        {canManage ? <Button onClick={() => open('new')}><Plus aria-hidden /> منبع تازه</Button> : null}
+        {canManage ? <Button variant="accent" onClick={() => open('new')}><Plus aria-hidden /> منبع تازه</Button> : null}
       </div>
       {order.error ? <Alert tone="danger" title={order.error} /> : null}
       <Card className="p-0">
@@ -102,7 +102,7 @@ export function ResourceManager({ initial, canManage }: { initial: AdminResource
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
-            <Button loading={busy} onClick={save}>{editing === 'new' ? 'افزودن' : 'ذخیره'}</Button>
+            <Button variant="accent" loading={busy} onClick={save}>{editing === 'new' ? 'افزودن' : 'ذخیره'}</Button>
           </>
         }
       >

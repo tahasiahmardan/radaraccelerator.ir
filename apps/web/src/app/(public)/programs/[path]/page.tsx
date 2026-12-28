@@ -63,7 +63,7 @@ export default async function ProgramPage({ params }: Props) {
               <h2 id="who-title" className="text-2xl font-bold">این برنامه برای چه شرکت‌هایی است</h2>
               <ul className="mt-5 space-y-3">
                 {p.eligibility.map((t) => (
-                  <li key={t} className="flex gap-3 leading-8"><CheckCircle2 className="mt-1.5 size-5 shrink-0 text-link" aria-hidden />{t}</li>
+                  <li key={t} className="flex gap-3 leading-8"><CheckCircle2 className="site-glyph mt-1.5 size-5 shrink-0 text-link" aria-hidden />{t}</li>
                 ))}
               </ul>
             </section>
@@ -72,7 +72,7 @@ export default async function ProgramPage({ params }: Props) {
             <p className="rounded-card border border-dashed border-border-strong bg-surface px-6 py-10 text-center text-muted">جزئیات این برنامه به‌زودی منتشر می‌شود.</p>
           ) : null}
           <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">
-            <ArrowLeft className="size-4 rotate-180" aria-hidden /> همه‌ی برنامه‌ها
+            <ArrowLeft className="site-glyph size-4 rotate-180" aria-hidden /> همه‌ی برنامه‌ها
           </Link>
         </div>
         <aside aria-label="اطلاعات ثبت‌نام" className="order-first lg:sticky lg:top-24 lg:order-none lg:self-start">
@@ -106,7 +106,7 @@ function ApplyCard({ p, workspace }: { p: PublicProgramDetail; workspace: string
         <dl className="divide-y divide-border px-5">
           {facts.map(({ Icon, k, v }) => (
             <div key={k} className="flex items-center justify-between gap-4 py-3.5 text-[15px]">
-              <dt className="flex items-center gap-2 text-muted"><Icon className="size-4" aria-hidden />{k}</dt>
+              <dt className="flex items-center gap-2 text-muted"><Icon className="site-glyph size-4" aria-hidden />{k}</dt>
               <dd className="font-semibold text-text-strong">{v}</dd>
             </div>
           ))}
@@ -115,10 +115,10 @@ function ApplyCard({ p, workspace }: { p: PublicProgramDetail; workspace: string
       {p.applicationOpen ? (
         <div className="p-5 pt-2">
           {workspace ? (
-            <Link href={workspace} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>ادامه در فضای کاری <ArrowLeft aria-hidden /></Link>
+            <Link href={workspace} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full')}>ادامه در فضای کاری <ArrowLeft aria-hidden /></Link>
           ) : (
             <>
-              <Link href={`/register?program=${encodeURIComponent(p.path)}`} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>شروع درخواست <ArrowLeft aria-hidden /></Link>
+              <Link href={`/register?program=${encodeURIComponent(p.path)}`} className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full')}>شروع درخواست <ArrowLeft aria-hidden /></Link>
               <p className="mt-3 text-center text-[13px] text-muted">ابتدا با شماره‌ی موبایل ثبت‌نام می‌کنید.</p>
             </>
           )}

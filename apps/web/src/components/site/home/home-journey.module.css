@@ -25,7 +25,10 @@
 .marker {
   position: absolute;
   inset-block-start: 1rem;
-  inset-inline: 25%;
+  left: 50%;
+  width: 50%;
+  /* Keep horizontal centering independent of the scroll-driven translateY. */
+  translate: -50% 0;
   height: 5rem;
   will-change: transform;
   border-radius: 999px;
@@ -106,8 +109,9 @@
   color: white;
   display: grid;
   place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
+  /* 70% of the original diameter; the glyph stays proportional to its circle. */
+  width: 3.15rem;
+  height: 3.15rem;
   border-radius: 50%;
   transition: background-color var(--motion), color var(--motion), transform var(--motion);
 }
@@ -138,7 +142,7 @@
   .step { grid-template-columns: var(--rail) minmax(0, 1fr); min-block-size: 12rem; }
   .step:nth-child(n) .copy { grid-column: 2; padding-inline: var(--bridge) 0; }
   .step:nth-child(n) .connector { inset-inline: calc(var(--rail) + var(--rail-gap) + var(--dot-radius)) auto; }
-  .icon { width: 3.5rem; height: 3.5rem; }
+  .icon { width: 2.45rem; height: 2.45rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

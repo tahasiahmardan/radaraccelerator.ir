@@ -50,7 +50,7 @@ export function ContactForm() {
   if (sent) {
     return (
       <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center" role="status">
-        <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success"><CheckCircle2 className="size-6" aria-hidden /></span>
+        <span className="site-icon grid size-12 place-items-center rounded-full bg-success-soft text-success"><CheckCircle2 className="size-6" aria-hidden /></span>
         <h3 className="text-lg font-semibold text-text-strong">پیام شما رسید</h3>
         <p className="max-w-md text-[15px] leading-7 text-muted">همکاران ما پیام را می‌خوانند و از راهی که گذاشته‌اید پاسخ می‌دهند.</p>
         <Button variant="secondary" onClick={() => setSent(false)}>فرستادن پیام دیگر</Button>
@@ -95,7 +95,7 @@ export function ContactForm() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs leading-6 text-muted">اطلاعات تماس شما فقط برای پاسخ به همین پیام استفاده می‌شود.</p>
-          <Button type="submit" loading={busy}>فرستادن پیام</Button>
+          <Button type="submit" variant="accent" loading={busy}>فرستادن پیام</Button>
         </div>
       </form>
     </Card>

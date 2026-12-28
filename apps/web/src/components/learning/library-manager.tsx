@@ -164,7 +164,7 @@ function UploadCard({ categories, onDone }: { categories: string[]; onDone: (v: 
         </Field>
       </div>
       <div className="mt-4 flex justify-end">
-        <Button onClick={upload} disabled={busy || !file} aria-busy={busy}>
+        <Button variant="accent" onClick={upload} disabled={busy || !file} aria-busy={busy}>
           {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
           {busy ? 'در حال بارگذاری…' : 'بارگذاری در کتابخانه'}
         </Button>
@@ -265,7 +265,7 @@ function EditDialog({ r, categories, onClose, onDone }: { r: LibraryResourceView
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>انصراف</Button>
-          <Button onClick={save} disabled={busy} aria-busy={busy}>{busy ? 'در حال ذخیره…' : 'ذخیره'}</Button>
+          <Button variant="accent" onClick={save} disabled={busy} aria-busy={busy}>{busy ? 'در حال ذخیره…' : 'ذخیره'}</Button>
         </>
       }
     >

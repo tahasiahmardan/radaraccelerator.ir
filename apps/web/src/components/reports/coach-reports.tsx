@@ -59,7 +59,7 @@ function ReviewForm({ r, s, onDone }: { r: StaffReportDetail; s: ReportSubmissio
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => send('revision')} loading={busy === 'revision'} disabled={!!busy || feedback.trim().length < 10}><Undo2 className="size-4" aria-hidden /> درخواست اصلاح</Button>
-        <Button onClick={() => send('accepted')} loading={busy === 'accepted'} disabled={!!busy}><Check className="size-4" aria-hidden /> تأیید نهایی</Button>
+        <Button variant="accent" onClick={() => send('accepted')} loading={busy === 'accepted'} disabled={!!busy}><Check className="size-4" aria-hidden /> تأیید نهایی</Button>
       </div>
     </div>
   );

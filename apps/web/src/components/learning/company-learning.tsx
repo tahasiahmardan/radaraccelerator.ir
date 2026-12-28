@@ -152,7 +152,7 @@ export function CompanyCourse({ v }: { v: CompanyCourseView }) {
             </div>
             <LessonMeter done={v.done} total={total} className="mt-4" />
             {v.nextLessonId && v.status !== 'completed' && v.state === 'active' ? (
-              <Link href={companyLessonHref(v.course.id, v.nextLessonId)} className={`${buttonVariants()} mt-4 w-full`}>
+              <Link href={companyLessonHref(v.course.id, v.nextLessonId)} className={`${buttonVariants({ variant: 'accent' })} mt-4 w-full`}>
                 {v.status === 'in_progress' ? 'ادامه‌ی یادگیری' : 'شروع دوره'} <ArrowLeft aria-hidden />
               </Link>
             ) : null}

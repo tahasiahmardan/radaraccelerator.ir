@@ -5,7 +5,7 @@ export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p id="auth-error" role="alert" className="mt-3 flex items-start gap-2 text-sm leading-6 text-danger">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <CircleAlert className="site-glyph mt-0.5 size-4 shrink-0" aria-hidden />
       {message}
     </p>
   );
@@ -15,7 +15,7 @@ export function FormError({ message }: { message: string | null }) {
 export function TestCodeHint() {
   return (
     <div className="mt-8 flex gap-2 rounded-control border border-dashed border-border-strong bg-surface-2 p-3 text-xs leading-6 text-muted">
-      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <Info className="site-glyph mt-0.5 size-4 shrink-0" aria-hidden />
       <span>محیط آزمایشی: کد تأیید ۱۱۱۱۱ است. فهرست حساب‌های آزمایشی در docs/process/test-accounts.md.</span>
     </div>
   );

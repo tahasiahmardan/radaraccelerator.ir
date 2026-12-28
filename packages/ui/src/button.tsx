@@ -8,6 +8,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-primary text-on-primary hover:bg-[color-mix(in_oklab,var(--color-primary)_88%,black)]',
+        /** Reserve for the main action in a decision, not every primary button. */
+        accent: 'bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--color-accent)_88%,black)]',
         secondary: 'border border-border-strong bg-surface text-text hover:bg-surface-2',
         ghost: 'text-text hover:bg-surface-2',
         /** Geometric direction (D-12): black call-to-action on a primary-blue block. */

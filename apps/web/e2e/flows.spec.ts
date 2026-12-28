@@ -138,6 +138,8 @@ test('level-1 company sees a gated Learning Center with a CTA to its next admiss
   await expect(page.getByText('قدم بعدی شما')).toBeVisible();
   const cta = page.getByRole('main').getByRole('link', { name: /تکمیل پروفایل|فرم درخواست پذیرش|ادامه‌ی درخواست/ });
   await expect(cta).toHaveAttribute('href', /^\/workspace\/company(\/application)?$/);
+  await expect(cta).toHaveClass(/\bbg-accent\b/);
+  await expect(page.getByRole('main').locator(':is(a, button).bg-accent:visible')).toHaveCount(1);
 });
 
 test('graduated company sees archived modules as read-only', async ({ page }) => {
@@ -188,6 +190,38 @@ test('logout ends the session', async ({ page }) => {
 });
 
 test.describe('public home page', () => {
+  test('public icon hover changes only the icon, preserving custom artwork and CTA arrows', async ({ page }) => {
+    await page.goto('/');
+    const tile = page.locator('section[aria-labelledby="offerings-title"] .site-icon').first();
+    const { before, accent, ink } = await tile.evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'background: var(--color-accent); color: var(--color-on-accent)';
+      el.appendChild(probe);
+      const { backgroundColor: accent, color: ink } = getComputedStyle(probe);
+      probe.remove();
+      return { before: getComputedStyle(el).backgroundColor, accent, ink };
+    });
+    expect(before).not.toBe(accent);
+    await tile.hover();
+    await expect(tile).toHaveCSS('background-color', accent);
+    await expect(tile.locator('svg')).toHaveCSS('color', ink);
+
+    const faq = page.locator('section[aria-labelledby="faq-title"] button').first();
+    await faq.hover();
+    await expect(tile).toHaveCSS('background-color', before);
+    await expect(faq.locator('svg')).toHaveCSS('background-color', accent);
+    await expect(faq.locator('svg')).toHaveCSS('color', ink);
+
+    await expect(page.locator('#offerings-title svg')).toHaveCount(0);
+    // The small program badge in the hero is not a CTA. Only its links are exempt.
+    const heroLinks = page.locator('section[aria-labelledby="hero-title"] a');
+    await expect(heroLinks.first()).toBeVisible();
+    await expect(heroLinks.locator('.site-icon, .site-glyph')).toHaveCount(0);
+    const excluded = page.locator('section[aria-labelledby="journey-title"], section[aria-labelledby="closing-title"]');
+    await expect(excluded).toHaveCount(2);
+    await expect(excluded.locator('.site-icon, .site-glyph')).toHaveCount(0);
+  });
+
   test('shows live content, the open program badge and roadmap, FAQ and structured data', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -238,7 +272,9 @@ test.describe('public programs', () => {
     await expect(page).toHaveURL(/\/programs\/next-export-acceleration$/);
     await expect(page.getByRole('heading', { level: 1, name: /دوره‌ی بعدی شتاب‌دهی صادرات/ })).toBeVisible();
     await expect(page.getByText('مهلت ارسال درخواست')).toBeVisible();
-    await page.getByRole('link', { name: 'شروع درخواست' }).click();
+    const apply = page.getByRole('link', { name: 'شروع درخواست' });
+    await expect(apply).toHaveClass(/\bbg-accent\b/);
+    await apply.click();
     await expect(page).toHaveURL(/\/register\?program=next-export-acceleration$/);
   });
 
@@ -262,6 +298,19 @@ test.describe('public programs', () => {
 });
 
 test.describe('public content pages', () => {
+  test('only the main action uses the accent on informational pages and forms', async ({ page }) => {
+    for (const path of ['/about', '/services', '/contact', '/login', '/register', '/forgot-password']) {
+      await page.goto(path);
+      const main = page.getByRole('main');
+      const action = path === '/about' || path === '/services'
+        ? main.locator('section[aria-labelledby="cta-title"] a')
+        : main.locator('form button[type="submit"]');
+      await expect(action).toBeVisible();
+      await expect(action).toHaveClass(/\bbg-accent\b/);
+      await expect(main.locator(':is(a, button).bg-accent')).toHaveCount(1);
+    }
+  });
+
   test('every page in the site menu opens with its own heading', async ({ page }) => {
     await page.goto('/');
     const footer = page.locator('footer');
@@ -797,5 +846,33 @@ test('news and blog featured images upload directly and follow publication', asy
     await brandCall(req, 'put', path, { article: { ...cleared, status: 'archived' }, expectedUpdatedAt: cleared.updatedAt });
   } finally {
     await visitor.close();
+  }
+});
+
+test('home roadmap marker stays centered in the rail while scrolling', async ({ page }) => {
+  await page.goto('/');
+  const roadmap = page.locator('section[aria-labelledby="journey-title"]');
+  const marker = roadmap.locator('div[aria-hidden="true"] > span');
+  await expect(marker).toBeAttached();
+  for (const width of [390, 834, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const steps = roadmap.locator('li');
+    const diameter = await steps.first().locator('button > span[aria-hidden="true"] > svg').evaluate(svg => {
+      const icon = svg.parentElement!;
+      return icon.offsetWidth / parseFloat(getComputedStyle(document.documentElement).fontSize);
+    });
+    expect(diameter).toBeCloseTo(width < 768 ? 2.45 : 3.15, 1);
+    for (const step of [steps.first(), steps.last(), steps.first()]) {
+      await step.evaluate((row) => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(step.locator('[aria-current="step"]')).toBeVisible();
+      const alignment = await marker.evaluate((thumb) => {
+        const rail = thumb.parentElement!.getBoundingClientRect();
+        const rect = thumb.getBoundingClientRect();
+        return { width: rect.width, railWidth: rail.width, left: rect.left - rail.left, right: rail.right - rect.right };
+      });
+      expect(alignment.width).toBeGreaterThan(0);
+      expect(alignment.width).toBeCloseTo(alignment.railWidth / 2, 1);
+      expect(alignment.left).toBeCloseTo(alignment.right, 1);
+    }
   }
 });

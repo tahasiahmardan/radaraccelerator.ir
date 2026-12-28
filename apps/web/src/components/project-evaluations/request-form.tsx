@@ -73,7 +73,7 @@ export function RequestEvaluationForm({ view }: { view: CoachProjectEvaluationsV
         </Field>
         {error ? <Alert tone="danger" title="درخواست فرستاده نشد">{error}</Alert> : null}
         <div className="flex justify-end">
-          <Button type="submit" loading={busy}>
+          <Button variant="accent" type="submit" loading={busy}>
             <Send className="size-4" aria-hidden />
             فرستادن به شورا
           </Button>

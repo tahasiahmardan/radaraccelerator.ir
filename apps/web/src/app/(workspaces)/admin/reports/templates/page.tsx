@@ -33,7 +33,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
         {canManage ? (
-          <Link href={`${TEMPLATES_BASE}/new`} className={buttonVariants()}>
+          <Link href={`${TEMPLATES_BASE}/new`} className={buttonVariants({ variant: data?.items.length ? 'accent' : 'primary' })}>
             <Plus aria-hidden /> قالب جدید
           </Link>
         ) : null}

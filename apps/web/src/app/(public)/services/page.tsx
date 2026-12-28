@@ -24,12 +24,12 @@ export default async function ServicesPage() {
           {services.items.map((s) => {
             const body = (
               <>
-                <span className="flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><OfferingIconView name={s.icon} className="size-6" /></span>
+                <span className="site-icon flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><OfferingIconView name={s.icon} className="size-6" /></span>
                 <h2 className="mt-6 text-xl font-bold">{s.title}</h2>
                 <p className="mt-2 flex-1 text-[15px] leading-7 text-muted">{s.text}</p>
                 {s.href ? (
                   <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link">
-                    بیشتر بدانید <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
+                    بیشتر بدانید <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
                   </span>
                 ) : null}
               </>

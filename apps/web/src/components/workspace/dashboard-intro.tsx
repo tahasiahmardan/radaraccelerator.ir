@@ -27,7 +27,7 @@ export function DashboardIntro({ me, nav }: { me: Me; nav: WorkspaceNavigation }
             </div>
           </div>
           {nextGate ? (
-            <Link href={nextGate.href} className={buttonVariants({ variant: 'primary' })}>
+            <Link href={nextGate.href} className={buttonVariants({ variant: 'accent' })}>
               {nextGate.label}
               <ArrowLeft aria-hidden />
             </Link>

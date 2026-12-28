@@ -69,7 +69,7 @@ export default async function AdminProgramPage({ params, searchParams }: { param
               </Link>
             ) : null}
             {editable ? (
-              <Link href={setupHref(p.id, 'general')} className={buttonVariants()}>
+              <Link href={setupHref(p.id, 'general')} className={buttonVariants({ variant: p.status === 'draft' ? 'accent' : 'primary' })}>
                 <Settings2 aria-hidden /> تنظیم برنامه
               </Link>
             ) : null}

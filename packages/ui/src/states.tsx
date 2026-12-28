@@ -20,7 +20,7 @@ const ICON_BG = {
 export function StatePanel({ icon, title, description, action, className, tone = 'neutral' }: StateProps) {
   return (
     <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
-      {icon ? <div className={cn('flex size-12 items-center justify-center rounded-[14px] [&_svg]:size-6', ICON_BG[tone])}>{icon}</div> : null}
+      {icon ? <div className={cn('site-icon flex size-12 items-center justify-center rounded-[14px] [&_svg]:size-6', ICON_BG[tone])}>{icon}</div> : null}
       <h2 className="mt-4 text-[17px] font-semibold">{title}</h2>
       {description ? <p className="mt-1.5 max-w-[42ch] text-[14.5px] leading-7 text-muted">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}

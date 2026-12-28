@@ -156,7 +156,7 @@ export function TemplateBuilder({ template, canManage, initialTab = 'build' }: {
           </div>
         </div>
         {editable ? (
-          <Button className="md:shrink-0" onClick={() => setPublishOpen(true)} disabled={!changedSinceVersion}>
+          <Button variant={changedSinceVersion && tab !== 'settings' && (tab !== 'build' || def.sections.length > 0) ? 'accent' : 'primary'} className="md:shrink-0" onClick={() => setPublishOpen(true)} disabled={!changedSinceVersion}>
             <Send aria-hidden /> انتشار نسخه‌ی {formatNumber(nextVersion)}
           </Button>
         ) : null}
@@ -283,7 +283,7 @@ function PublishDialog({ open, onClose, def, number, publish }: { open: boolean;
         ) : (
           <>
             <Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button>
-            <Button
+            <Button variant="accent"
               loading={busy}
               onClick={async () => {
                 setBusy(true);

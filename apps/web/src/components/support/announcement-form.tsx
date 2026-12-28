@@ -62,12 +62,12 @@ export function AnnouncementForm({ programs, all }: { programs: { id: string; ti
         <div className="space-y-3 rounded-control border border-border p-4">
           <p className="text-sm">{`این اطلاعیه برای اعضای ${formatNumber(reach)} شرکت فرستاده می‌شود و پس از آن تغییر نمی‌کند.`}</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={send} loading={busy}><Send className="size-4" aria-hidden /> بفرست</Button>
+            <Button variant="accent" onClick={send} loading={busy}><Send className="size-4" aria-hidden /> بفرست</Button>
             <Button variant="secondary" onClick={() => setConfirm(false)} disabled={busy}>انصراف</Button>
           </div>
         </div>
       ) : (
-        <Button onClick={() => setConfirm(true)} disabled={!ready}><Send className="size-4" aria-hidden /> فرستادن اطلاعیه</Button>
+        <Button variant="accent" onClick={() => setConfirm(true)} disabled={!ready}><Send className="size-4" aria-hidden /> فرستادن اطلاعیه</Button>
       )}
     </Card>
   );

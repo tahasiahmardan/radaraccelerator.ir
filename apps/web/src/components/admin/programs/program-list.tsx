@@ -28,7 +28,7 @@ export function ProgramList({ data, query, canManage }: { data: AdminProgramPage
         icon={<FolderKanban aria-hidden />}
         title="هنوز برنامه‌ای ساخته نشده است"
         description="هر برنامه‌ی شتاب‌دهی با چند مرحله‌ی کوتاه ساخته می‌شود و تا انتشار، فقط در پنل دیده می‌شود."
-        action={canManage ? <Link href={`${PROGRAMS_BASE}/new`} className={buttonVariants({ size: 'sm' })}>ساخت اولین برنامه</Link> : undefined}
+        action={canManage ? <Link href={`${PROGRAMS_BASE}/new`} className={buttonVariants({ variant: 'accent', size: 'sm' })}>ساخت اولین برنامه</Link> : undefined}
       />
     );
   }

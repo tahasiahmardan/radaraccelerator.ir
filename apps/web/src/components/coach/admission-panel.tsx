@@ -121,7 +121,7 @@ function CurrentAction({ s, applicationId, active }: { s: StageProgress; applica
   };
   return (
     <div className="mt-3">
-      <Button onClick={start} loading={busy}>
+      <Button variant="accent" onClick={start} loading={busy}>
         <PenLine className="size-4" aria-hidden />
         {e ? 'ادامه‌ی ارزیابی' : `شروع ${s.label}`}
       </Button>
@@ -320,7 +320,7 @@ function ConditionReview({ c, index, applicationId, companyId, onChange }: { c: 
               <Field id={`note-${c.id}`} label="یادداشت داخلی (اختیاری)" hint="فقط کادر برنامه می‌بیند.">
                 <Textarea id={`note-${c.id}`} rows={2} maxLength={1500} value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
-              <Button onClick={send} loading={busy} disabled={verdict === 'needs_changes' && feedback.trim().length < 10}>
+              <Button variant="accent" onClick={send} loading={busy} disabled={verdict === 'needs_changes' && feedback.trim().length < 10}>
                 <Send className="size-4" aria-hidden /> ثبت بررسی
               </Button>
             </>

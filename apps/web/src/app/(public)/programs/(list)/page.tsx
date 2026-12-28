@@ -70,7 +70,7 @@ function PastPrograms({ programs }: { programs: PublicProgram[] }) {
               <span className="min-w-0 font-semibold text-text-strong">{p.title}</span>
               <span className="flex items-center gap-3 text-sm text-muted">
                 {p.startsOn ? <span>{p.endsOn ? `${programDay(p.startsOn)} تا ${programDay(p.endsOn)}` : programDay(p.startsOn)}</span> : null}
-                <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
+                <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
               </span>
             </Link>
           </li>

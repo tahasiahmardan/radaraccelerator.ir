@@ -141,7 +141,7 @@ export function ProjectReviewEditor({ r }: { r: ProjectReviewView }) {
                     <Save className="size-4" aria-hidden />
                     ذخیره‌ی پیش‌نویس
                   </Button>
-                  <Button
+                  <Button variant="accent"
                     onClick={() => {
                       setShowErrors(true);
                       if (!blockers) setDialog('submit');
@@ -181,7 +181,7 @@ export function ProjectReviewEditor({ r }: { r: ProjectReviewView }) {
         footer={
           <>
             <Button variant="secondary" onClick={() => setDialog(null)} disabled={!!busy}>هنوز نه</Button>
-            <Button onClick={() => run('submit')} loading={busy === 'submit'}>ثبت نهایی</Button>
+            <Button variant="accent" onClick={() => run('submit')} loading={busy === 'submit'}>ثبت نهایی</Button>
           </>
         }
       >

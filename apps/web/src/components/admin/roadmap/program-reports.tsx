@@ -261,7 +261,7 @@ export function ProgramReportsEditor({ initial }: { initial: ProgramReportsView 
           <Button variant="secondary" onClick={() => change([...items, empty(firstForm)])} disabled={items.length >= REPORT_ACTIVITIES_MAX || !view.forms.length}><Plus className="size-4" aria-hidden /> گزارش تازه</Button>
           <div className="flex items-center gap-3">
             {dirty ? <span className="text-sm text-muted">تغییرات ذخیره نشده</span> : null}
-            <Button onClick={save} loading={busy} disabled={!dirty}><Save className="size-4" aria-hidden /> ذخیره‌ی گزارش‌ها</Button>
+            <Button variant="accent" onClick={save} loading={busy} disabled={!dirty}><Save className="size-4" aria-hidden /> ذخیره‌ی گزارش‌ها</Button>
           </div>
         </div>
       ) : null}

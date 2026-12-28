@@ -120,7 +120,7 @@ export function CompanyTaskView({ t }: { t: CompanyTaskDetail }) {
             </Field>
             <AttachmentPicker id="task-files" files={files} setFiles={setFiles} uploadUrl={`/workspace/company/tasks/${t.id}/files`} fileHref={companyFileHref} label="فایل‌ها و مدارک" />
             <div className="flex justify-end">
-              <Button onClick={send} loading={busy} disabled={note.trim().length < 10}><Send className="size-4" aria-hidden /> ارسال برای کوچ</Button>
+              <Button variant="accent" onClick={send} loading={busy} disabled={note.trim().length < 10}><Send className="size-4" aria-hidden /> ارسال برای کوچ</Button>
             </div>
           </Card>
         ) : null}

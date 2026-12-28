@@ -62,7 +62,7 @@ function Confirm({ open, title, children, onClose, onConfirm, busy, label, dange
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button>
-          <Button variant={danger ? 'destructive' : 'primary'} onClick={onConfirm} loading={busy}>{label}</Button>
+          <Button variant={danger ? 'destructive' : 'accent'} onClick={onConfirm} loading={busy}>{label}</Button>
         </>
       }
     >
@@ -110,7 +110,7 @@ function HeldPanel({ d, base }: { d: AdminApplicantDetail; base: string }) {
         </Field>
       ) : null}
       <div className="flex justify-end">
-        <Button variant={action === 'reject' ? 'destructive' : 'primary'} onClick={() => setConfirm(true)} disabled={note.trim().length < 5}>
+        <Button variant={action === 'reject' ? 'destructive' : 'accent'} onClick={() => setConfirm(true)} disabled={note.trim().length < 5}>
           {action === 'reject' ? 'رد و اعلام به شرکت' : 'ادامه به مرحله‌ی بعد'}
         </Button>
       </div>
@@ -241,7 +241,7 @@ function AnnouncePanel({ d, base }: { d: AdminApplicantDetail; base: string }) {
       ) : null}
 
       <div className="flex justify-end">
-        <Button onClick={() => setConfirm(true)} disabled={!ready}>
+        <Button variant="accent" onClick={() => setConfirm(true)} disabled={!ready}>
           <Megaphone className="size-4" aria-hidden /> اعلام نتیجه
         </Button>
       </div>

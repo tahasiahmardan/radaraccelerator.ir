@@ -98,7 +98,7 @@ export function LessonView({ initial }: { initial: CompanyLessonView }) {
             ) : v.canComplete ? (
               <>
                 <p className="mt-2 text-sm leading-7 text-muted">وقتی درس را خواندید یا دیدید، آن را تمام‌شده علامت بزنید تا پیشرفت شرکت ثبت شود.</p>
-                <Button onClick={complete} disabled={busy} aria-busy={busy} className="mt-4 w-full">
+                <Button variant="accent" onClick={complete} disabled={busy} aria-busy={busy} className="mt-4 w-full">
                   {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />} {busy ? 'در حال ثبت…' : 'این درس را تمام کردم'}
                 </Button>
               </>
@@ -113,7 +113,7 @@ export function LessonView({ initial }: { initial: CompanyLessonView }) {
           </Card>
           <nav aria-label="درس قبلی و بعدی" className="grid gap-2">
             {v.next ? (
-              <Link href={companyLessonHref(v.course.id, v.next.id)} className={`${buttonVariants({ variant: v.done ? 'primary' : 'secondary' })} w-full justify-between`}>
+              <Link href={companyLessonHref(v.course.id, v.next.id)} className={`${buttonVariants({ variant: v.done ? 'accent' : 'secondary' })} w-full justify-between`}>
                 <span className="truncate">{`درس بعد: ${v.next.title}`}</span> <ArrowLeft aria-hidden />
               </Link>
             ) : (

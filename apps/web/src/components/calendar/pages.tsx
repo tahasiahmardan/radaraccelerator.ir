@@ -88,7 +88,7 @@ export async function CalendarHome({ kind, search }: { kind: CalendarKind; searc
   const actions = (
     <>
       {view?.canManageTypes ? <Link href={EVENT_TYPES_HREF} className={buttonVariants({ variant: 'secondary' })}><Tags aria-hidden /> نوع‌های رویداد</Link> : null}
-      {view?.canCreate ? <Link href={newEventHref(kind, mode === 'day' ? anchor : undefined)} className={buttonVariants()}><Plus aria-hidden /> رویداد تازه</Link> : null}
+      {view?.canCreate ? <Link href={newEventHref(kind, mode === 'day' ? anchor : undefined)} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> رویداد تازه</Link> : null}
     </>
   );
   return (

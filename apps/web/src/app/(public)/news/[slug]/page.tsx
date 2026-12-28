@@ -56,7 +56,7 @@ export default async function ArticlePage({ params }: Props) {
         {a.coverImageUrl ? <img src={a.coverImageUrl} alt={a.title} className="mb-8 aspect-video w-full rounded-hero object-cover" /> : null}
         <RichText source={a.body} />
         <Link href="/news" className="mt-12 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">
-          <ArrowLeft className="size-4 rotate-180" aria-hidden /> همه‌ی اخبار و یادداشت‌ها
+          <ArrowLeft className="site-glyph size-4 rotate-180" aria-hidden /> همه‌ی اخبار و یادداشت‌ها
         </Link>
       </article>
       {a.related.length ? (

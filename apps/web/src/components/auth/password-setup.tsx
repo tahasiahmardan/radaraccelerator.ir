@@ -10,7 +10,16 @@ import { OtpInput } from './otp-input';
 import { useCountdown } from './code-step';
 import { PasswordField } from './password-field';
 
-export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { status: PasswordStatus; showIcon?: boolean; onDone: () => void; onSkip?: () => void }) {
+export function PasswordSetup({
+  status, onDone, onSkip, showIcon = true, accentAction = false,
+}: {
+  status: PasswordStatus;
+  showIcon?: boolean;
+  accentAction?: boolean;
+  onDone: () => void;
+  onSkip?: () => void;
+}) {
+  const submitVariant = accentAction ? 'accent' : 'primary';
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -59,23 +68,23 @@ export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { sta
   }
   if (needsCode && !proof) return (
     <form onSubmit={verifyCode} noValidate>
-      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      {showIcon ? <span className="site-icon mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
       <h1 className="text-[26px] font-bold">تأیید شماره موبایل</h1>
       <p className="mt-2 leading-7 text-muted">ابتدا شماره موبایل خود را تأیید کنید، سپس رمز عبور را تعیین خواهید کرد.</p>
       <div className="mt-6 space-y-4">
         {sent ? <OtpInput label="کد تأیید" value={code} onChange={setCode} onComplete={setCode} disabled={busy} /> : null}
-        <Button type="button" variant="secondary" className="w-full" loading={busy && !sent} disabled={busy || resendIn > 0} onClick={requestCode}>
+        <Button type="button" variant={accentAction && !sent ? 'accent' : 'secondary'} className="w-full" loading={busy && !sent} disabled={busy || resendIn > 0} onClick={requestCode}>
           {resendIn > 0 ? `ارسال دوباره تا ${resendIn} ثانیه` : 'دریافت کد تأیید شماره'}
         </Button>
       </div>
       <FormError message={error} />
-      {sent ? <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>تأیید کد و ادامه</Button> : null}
+      {sent ? <Button type="submit" variant={submitVariant} size="lg" className="mt-6 w-full" loading={busy}>تأیید کد و ادامه</Button> : null}
       {onSkip && !status.requiresMfa ? <Button type="button" variant="secondary" size="lg" className="mt-3 w-full" disabled={busy} onClick={onSkip}>فعلاً نه</Button> : null}
     </form>
   );
   return (
     <form onSubmit={submit} noValidate>
-      {showIcon ? <span className="mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
+      {showIcon ? <span className="site-icon mb-6 flex size-12 items-center justify-center rounded-[14px] bg-primary-soft text-link"><KeyRound className="size-6" aria-hidden /></span> : null}
       <h1 className="text-[26px] font-bold">{status.hasPassword ? 'تغییر رمز عبور' : 'تعیین رمز عبور'}</h1>
       <p className="mt-2 leading-7 text-muted">{status.requiresMfa ? 'رمز عبور حداقل ۸ نویسه داشته باشد. ورود بعدی با رمز عبور و کد پیامکی انجام می‌شود.' : 'با تعیین رمز، دفعات بعد می‌توانید بدون پیامک وارد شوید. رمز عبور حداقل ۸ نویسه داشته باشد.'}</p>
       <div className="mt-6 space-y-4">
@@ -84,7 +93,7 @@ export function PasswordSetup({ status, onDone, onSkip, showIcon = true }: { sta
         <PasswordField id="confirm-password" label="تکرار رمز عبور" value={confirm} onChange={setConfirm} disabled={busy} />
       </div>
       <FormError message={error} />
-      <Button type="submit" size="lg" className="mt-6 w-full" loading={busy}>ذخیره رمز عبور</Button>
+      <Button type="submit" variant={submitVariant} size="lg" className="mt-6 w-full" loading={busy}>ذخیره رمز عبور</Button>
       {onSkip && !status.requiresMfa ? <Button type="button" variant="secondary" size="lg" className="mt-3 w-full" disabled={busy} onClick={onSkip}>فعلاً نه</Button> : null}
     </form>
   );

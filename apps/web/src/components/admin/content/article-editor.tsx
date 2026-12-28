@@ -271,7 +271,7 @@ export function ArticleEditor({ article, canManage }: { article: AdminArticle | 
           {error ? <Alert tone="danger" title={error} /> : null}
           {notice ? <p role="status" className="text-sm text-success">{notice}</p> : null}
           {canManage ? (
-            <Button type="submit" loading={busy} disabled={!!article && !dirty} className="w-full">
+            <Button variant="accent" type="submit" loading={busy} disabled={!!article && !dirty} className="w-full">
               {article ? 'ذخیره' : 'ساخت مطلب'}
             </Button>
           ) : null}

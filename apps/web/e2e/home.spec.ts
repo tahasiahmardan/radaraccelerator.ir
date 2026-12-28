@@ -25,14 +25,6 @@ test('home screenshots', async ({ page, context }) => {
       await expect.poll(() => backdrop.evaluate((image) => image instanceof HTMLImageElement ? image.naturalWidth : 0)).toBeGreaterThan(0);
       const journey = page.locator('#journey-title');
       await expect(journey).toBeVisible();
-      const marker = page.locator('section[aria-labelledby="journey-title"] div[aria-hidden="true"] > span');
-      const alignment = await marker.evaluate((thumb) => {
-        const rail = thumb.parentElement!.getBoundingClientRect();
-        const rect = thumb.getBoundingClientRect();
-        return { width: rect.width, railWidth: rail.width, left: rect.left - rail.left, right: rail.right - rect.right };
-      });
-      expect(alignment.width).toBeCloseTo(alignment.railWidth / 2, 1);
-      expect(alignment.left).toBeCloseTo(alignment.right, 1);
       await expect(hero.locator('#journey-title')).toHaveCount(0);
       await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 0)');
       await expect(hero.getByRole('link').first()).toHaveCSS('color', 'rgb(0, 0, 0)');

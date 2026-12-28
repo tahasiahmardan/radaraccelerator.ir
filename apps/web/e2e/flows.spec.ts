@@ -799,3 +799,26 @@ test('news and blog featured images upload directly and follow publication', asy
     await visitor.close();
   }
 });
+
+test('home roadmap marker stays centered in the rail while scrolling', async ({ page }) => {
+  await page.goto('/');
+  const roadmap = page.locator('section[aria-labelledby="journey-title"]');
+  const marker = roadmap.locator('div[aria-hidden="true"] > span');
+  await expect(marker).toBeAttached();
+  for (const width of [390, 834, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const steps = roadmap.locator('li');
+    for (const step of [steps.first(), steps.last(), steps.first()]) {
+      await step.evaluate((row) => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(step.locator('[aria-current="step"]')).toBeVisible();
+      const alignment = await marker.evaluate((thumb) => {
+        const rail = thumb.parentElement!.getBoundingClientRect();
+        const rect = thumb.getBoundingClientRect();
+        return { width: rect.width, railWidth: rail.width, left: rect.left - rail.left, right: rail.right - rect.right };
+      });
+      expect(alignment.width).toBeGreaterThan(0);
+      expect(alignment.width).toBeCloseTo(alignment.railWidth / 2, 1);
+      expect(alignment.left).toBeCloseTo(alignment.right, 1);
+    }
+  }
+});

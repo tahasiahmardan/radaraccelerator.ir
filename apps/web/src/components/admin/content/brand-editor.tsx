@@ -338,7 +338,7 @@ export function BrandEditor({ view, canEdit }: { view: BrandSettingsView; canEdi
               <Button type="button" variant="ghost" disabled={isDefault} onClick={() => { setB(def); setSaved(false); }}>
                 <RotateCcw aria-hidden /> رنگ‌های برندبوک
               </Button>
-              <Button type="submit" loading={busy} disabled={!dirty}>ذخیره برای همه</Button>
+              <Button variant="accent" type="submit" loading={busy} disabled={!dirty}>ذخیره برای همه</Button>
             </div>
           </div>
         ) : null}

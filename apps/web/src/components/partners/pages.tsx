@@ -236,7 +236,7 @@ export async function AdminPartners() {
       <Header
         title="شرکا و ارائه‌دهندگان خدمات"
         lead="فهرست شرکا و ارائه‌دهندگان خدمات برای شرکت‌های پذیرفته‌شده. فقط شریک منتشرشده و فقط به شرکت‌های برنامه‌های انتخاب‌شده نشان داده می‌شود."
-        actions={view?.canManage ? <Link href={`${ADMIN_PARTNERS}/new`} className={buttonVariants()}><Plus aria-hidden /> شریک تازه</Link> : null}
+        actions={view?.canManage ? <Link href={`${ADMIN_PARTNERS}/new`} className={buttonVariants({ variant: view.partners.length ? 'accent' : 'primary' })}><Plus aria-hidden /> شریک تازه</Link> : null}
       />
       <AdminCompaniesTabs active="partners" open={view?.openRequests} />
       {!view ? <Failed what="شرکا" /> : (
@@ -259,7 +259,7 @@ export async function AdminPartners() {
                 </ul>
               </Card>
             ) : (
-              <Card><StatePanel icon={<Store aria-hidden />} title="هنوز شریکی ثبت نشده" description="شریک را با معرفی، خدمات، کشورها و راه تماس ثبت کنید و منتشر کنید." action={view.canManage ? <Link href={`${ADMIN_PARTNERS}/new`} className={buttonVariants()}><Plus aria-hidden /> شریک تازه</Link> : undefined} /></Card>
+              <Card><StatePanel icon={<Store aria-hidden />} title="هنوز شریکی ثبت نشده" description="شریک را با معرفی، خدمات، کشورها و راه تماس ثبت کنید و منتشر کنید." action={view.canManage ? <Link href={`${ADMIN_PARTNERS}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> شریک تازه</Link> : undefined} /></Card>
             )}
           </div>
           <div className="min-w-0"><CategoryManager initial={view.categories} canManage={view.canManage} /></div>

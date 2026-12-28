@@ -31,7 +31,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
         title="کاربران و دسترسی‌ها"
         subtitle="پروفایل مجوز مجموعه‌ای نام‌دار از دسترسی‌هاست. هر مدیر یک یا چند پروفایل می‌گیرد و دسترسی‌اش جمع آن‌هاست."
         current="profiles"
-        actions={canEdit ? <Link href={`${PROFILES_BASE}/new`} className={buttonVariants()}><Plus aria-hidden /> پروفایل جدید</Link> : null}
+        actions={canEdit ? <Link href={`${PROFILES_BASE}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> پروفایل جدید</Link> : null}
       />
       {saved ? <Alert tone="success" title="پروفایل ذخیره شد" /> : null}
       {!profiles ? (

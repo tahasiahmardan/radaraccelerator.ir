@@ -137,7 +137,7 @@ function audienceLine(c: DiscountCodeRow) {
 export async function FinanceDiscountsPage() {
   await requireModule('admin', 'admin.finance');
   const v = await getFinanceDiscounts().catch(() => null);
-  const action = v?.canManage ? <Link href={`${FINANCE_DISCOUNTS}/new`} className={buttonVariants()}><Plus aria-hidden /> کد تازه</Link> : null;
+  const action = v?.canManage ? <Link href={`${FINANCE_DISCOUNTS}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> کد تازه</Link> : null;
   return (
     <div className="space-y-6">
       <FinanceHeader title="کدهای تخفیف" lead="تخفیف همیشه در سرور حساب و بررسی می‌شود. کد حذف نمی‌شود؛ غیرفعال می‌شود تا سفارش‌های قبلی پیوندشان را داشته باشند." current="discounts" actions={action} />

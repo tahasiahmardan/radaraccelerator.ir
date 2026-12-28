@@ -62,7 +62,7 @@ export function GatePage({ item, next }: { item: NavItem; next?: NextStep | null
             </div>
           ) : null}
           {cta ? (
-            <Link href={cta.href} className={buttonVariants({ variant: 'primary' })}>
+            <Link href={cta.href} className={buttonVariants({ variant: 'accent' })}>
               {cta.label}
               <ArrowLeft aria-hidden />
             </Link>

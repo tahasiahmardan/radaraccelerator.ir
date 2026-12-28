@@ -39,7 +39,7 @@ export function EvaluateButton({ applicationId, evaluationId, state, label, size
   const verb = state === 'draft' ? 'ادامه‌ی ارزیابی' : 'ارزیابی';
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button size={size} variant={state === 'draft' ? 'secondary' : 'primary'} onClick={go} loading={busy} aria-label={`${verb} ${label}`}>
+      <Button size={size} variant={size === 'md' ? 'accent' : state === 'draft' ? 'secondary' : 'primary'} onClick={go} loading={busy} aria-label={`${verb} ${label}`}>
         <PenLine className="size-4" aria-hidden />
         {verb}
       </Button>

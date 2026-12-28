@@ -125,7 +125,7 @@ function Decide({ base, r, onDone }: { base: string; r: MentorshipRequestView; o
       <p className="mt-1 text-sm leading-7 text-muted">{r.mentor ? 'با تأیید، منتورینگ فعال می‌شود و جلسه‌ها زمان‌بندی می‌شوند. اگر رد کنید، دلیل کوتاه آن را شرکت می‌بیند.' : 'این درخواست هنوز منتور ندارد؛ اول منتوری پیشنهاد دهید یا با دلیل ردش کنید.'}</p>
       {error && !open ? <Alert tone="danger" title={error} className="mt-3" /> : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        {r.mentor ? <Button onClick={() => void send('approve')} disabled={busy} aria-busy={busy}><Check aria-hidden /> تأیید منتورینگ</Button> : null}
+        {r.mentor ? <Button variant="accent" onClick={() => void send('approve')} disabled={busy} aria-busy={busy}><Check aria-hidden /> تأیید منتورینگ</Button> : null}
         <Button variant="secondary" onClick={() => setOpen(true)} disabled={busy}><X aria-hidden /> رد درخواست</Button>
       </div>
       <Dialog
@@ -185,7 +185,7 @@ function Recommend({ base, r, mentors, onDone }: { base: string; r: MentorshipRe
       <Field id="rec-note" label="یادداشت برای شرکت و منتور" optional error={errors.note}>
         <Textarea id="rec-note" rows={2} value={note} maxLength={MENTORSHIP_LIMITS.reasonMax} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      <Button onClick={() => void send()} disabled={busy || !mentorId} aria-busy={busy}>ثبت پیشنهاد</Button>
+      <Button variant="accent" onClick={() => void send()} disabled={busy || !mentorId} aria-busy={busy}>ثبت پیشنهاد</Button>
     </Card>
   );
 }
@@ -296,7 +296,7 @@ function ReportForm({ base, eventId, report, onCancel, onDone }: { base: string;
       <Checkbox label="پیگیری‌ها انجام شده است" checked={done} onChange={(e) => setDone(e.target.checked)} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onCancel} disabled={busy}>انصراف</Button>
-        <Button onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null} ذخیره‌ی گزارش</Button>
+        <Button variant="accent" onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null} ذخیره‌ی گزارش</Button>
       </div>
     </div>
   );
@@ -337,7 +337,7 @@ function Schedule({ kind, base, r, cal, onDone }: { kind: MentorshipKind; base: 
   if (!open) {
     return (
       <div className="border-t border-border px-5 py-4">
-        <Button onClick={() => setOpen(true)}><CalendarPlus aria-hidden /> زمان‌بندی جلسه</Button>
+        <Button variant="accent" onClick={() => setOpen(true)}><CalendarPlus aria-hidden /> زمان‌بندی جلسه</Button>
       </div>
     );
   }
@@ -379,7 +379,7 @@ function Schedule({ kind, base, r, cal, onDone }: { kind: MentorshipKind; base: 
       ) : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>انصراف</Button>
-        <Button onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <ChevronLeft aria-hidden />} ثبت جلسه در تقویم</Button>
+        <Button variant="accent" onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <ChevronLeft aria-hidden />} ثبت جلسه در تقویم</Button>
       </div>
     </div>
   );

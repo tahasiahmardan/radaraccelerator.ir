@@ -91,7 +91,7 @@ export function BuyPanel({ initial }: { initial: OrderQuote }) {
         )}
       </div>
       <Breakdown b={quote.breakdown} code={applied} />
-      <Button className="w-full" size="lg" disabled={busy !== null} aria-busy={busy === 'order'} onClick={order}>{busy === 'order' ? <Spin /> : null} ثبت سفارش و صدور پیش‌فاکتور</Button>
+      <Button variant="accent" className="w-full" size="lg" disabled={busy !== null} aria-busy={busy === 'order'} onClick={order}>{busy === 'order' ? <Spin /> : null} ثبت سفارش و صدور پیش‌فاکتور</Button>
       <p className="text-center text-[13px] leading-6 text-muted">مبلغ نهایی در سرور حساب می‌شود و تا پایان مهلت سفارش ثابت می‌ماند. پرداخت در قدم بعد و از درگاه بانکی انجام می‌شود.</p>
     </div>
   );
@@ -134,7 +134,7 @@ export function OrderActions({ order }: { order: OrderView }) {
       {error ? <Alert tone="danger" title={error} /> : null}
       {order.payBlocked ? <Alert tone="warning" title="پرداخت آنلاین در دسترس نیست">{order.payBlocked}</Alert> : null}
       {order.canPay ? (
-        <Button className="w-full" size="lg" disabled={busy !== null} aria-busy={busy === 'pay'} onClick={pay}>
+        <Button variant="accent" className="w-full" size="lg" disabled={busy !== null} aria-busy={busy === 'pay'} onClick={pay}>
           {busy === 'pay' ? <Spin /> : <CreditCard aria-hidden />} {retry ? 'پرداخت دوباره' : 'پرداخت آنلاین'} {formatToman(order.breakdown.totalIrr)}
         </Button>
       ) : null}

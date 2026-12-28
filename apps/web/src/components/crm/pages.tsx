@@ -128,7 +128,7 @@ function List({ ws, data, query }: { ws: CrmWorkspace; data: CrmListView; query:
         icon={<Handshake aria-hidden />}
         title="هنوز رابطه‌ای ثبت نشده است"
         description="سازمان‌ها، نهادها، شرکای بالقوه، حامیان و مخاطبان تجاری رادار را این‌جا ثبت کنید تا پیگیری‌ها و تاریخچه‌ی ارتباط یک‌جا بماند."
-        action={data.canEdit ? <Link href={crmNewHref(ws)} className={buttonVariants({ size: 'sm' })}><Plus aria-hidden /> رابطه‌ی تازه</Link> : undefined}
+        action={data.canEdit ? <Link href={crmNewHref(ws)} className={buttonVariants({ variant: 'accent', size: 'sm' })}><Plus aria-hidden /> رابطه‌ی تازه</Link> : undefined}
       />
     );
   }
@@ -209,7 +209,7 @@ export async function CrmListPage({ ws, search }: { ws: CrmWorkspace; search: Cr
   const only = (k: string, v: string) => query.get(k) === v && [...query.keys()].filter((x) => x !== 'page').length === 1;
   return (
     <div className="space-y-6">
-      <Header title="CRM داخلی" lead={LEAD} actions={data?.canEdit ? <Link href={crmNewHref(ws)} className={buttonVariants()}><Plus aria-hidden /> رابطه‌ی تازه</Link> : null} />
+      <Header title="CRM داخلی" lead={LEAD} actions={data?.canEdit ? <Link href={crmNewHref(ws)} className={buttonVariants({ variant: data.rows.length ? 'accent' : 'primary' })}><Plus aria-hidden /> رابطه‌ی تازه</Link> : null} />
       <CompaniesTabs ws={ws} active="crm" />
       {!data ? <Failed what="فهرست روابط" /> : (
         <>

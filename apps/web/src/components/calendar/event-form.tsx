@@ -342,7 +342,7 @@ export function EventForm({ kind, options, event, cal, defaultDay, me }: { kind:
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={busy}>انصراف</Button>
-          <Button type="submit" disabled={busy} aria-busy={busy}>
+          <Button variant="accent" type="submit" disabled={busy} aria-busy={busy}>
             {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : <Save aria-hidden />} {event ? 'ذخیره‌ی تغییرات' : 'ساختن رویداد'}
           </Button>
         </div>

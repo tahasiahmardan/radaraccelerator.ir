@@ -233,7 +233,7 @@ export function StepFooter({ program, step, busy, submitLabel }: { program: Admi
       ) : (
         <span />
       )}
-      <Button type="submit" loading={busy}>
+      <Button variant="accent" type="submit" loading={busy}>
         {submitLabel ?? (next ? `ذخیره و ادامه: ${PROGRAM_STEP_LABELS[next]}` : 'ذخیره')}
         <ArrowLeft aria-hidden />
       </Button>

@@ -555,7 +555,7 @@ export function ReviewStep({ program: p, admission }: { program: AdminProgramDet
         <div className="mt-6 flex flex-wrap-reverse items-center justify-between gap-3 border-t border-border pt-5">
           <Button type="button" variant="secondary" onClick={() => void go(setupHref(p.id, 'admission'))}>مرحله‌ی قبل</Button>
           {p.status === 'draft' ? (
-            <Button type="button" disabled={!ready} onClick={() => setConfirm(true)}>انتشار برنامه</Button>
+            <Button variant="accent" type="button" disabled={!ready} onClick={() => setConfirm(true)}>انتشار برنامه</Button>
           ) : (
             <Button type="button" onClick={() => router.push(programHref(p.id))}>بازگشت به صفحه‌ی برنامه</Button>
           )}
@@ -569,7 +569,7 @@ export function ReviewStep({ program: p, admission }: { program: AdminProgramDet
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(false)}>انصراف</Button>
-            <Button loading={busy} onClick={publish}>انتشار</Button>
+            <Button variant="accent" loading={busy} onClick={publish}>انتشار</Button>
           </>
         }
       >

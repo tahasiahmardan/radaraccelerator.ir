@@ -148,7 +148,7 @@ export function BuilderEditor({ source, initial, saved }: { source: ReportSource
         </Alert>
       ) : null}
       <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-        <Button onClick={apply} loading={pending}>نمایش گزارش</Button>
+        <Button variant="accent" onClick={apply} loading={pending}>نمایش گزارش</Button>
         <Button variant="ghost" onClick={() => { setColumns(source.defaultColumns); setFilters([]); setMatch('all'); setSort(source.defaultSort); setQ(''); setProblems([]); }}>
           بازگشت به پیش‌فرض
         </Button>

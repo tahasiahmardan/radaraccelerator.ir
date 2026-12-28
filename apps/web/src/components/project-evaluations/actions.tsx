@@ -65,7 +65,7 @@ export function EvaluationAction({ kind, endpoint, updatedAt }: { kind: 'cancel'
   };
   return (
     <>
-      <Button variant={cancel ? 'ghost' : 'secondary'} className={cancel ? 'w-full text-danger' : 'w-full'} onClick={() => setOpen(true)}>
+      <Button variant={cancel ? 'ghost' : 'accent'} className={cancel ? 'w-full text-danger' : 'w-full'} onClick={() => setOpen(true)}>
         {cancel ? <Ban className="size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />}
         {cancel ? 'لغو درخواست' : 'بستن با ارزیابی‌های ثبت‌شده'}
       </Button>
@@ -76,7 +76,7 @@ export function EvaluationAction({ kind, endpoint, updatedAt }: { kind: 'cancel'
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>انصراف</Button>
-            <Button variant={cancel ? 'destructive' : 'primary'} onClick={run} loading={busy} disabled={short}>{cancel ? 'لغو درخواست' : 'بستن و حساب نتیجه'}</Button>
+            <Button variant={cancel ? 'destructive' : 'accent'} onClick={run} loading={busy} disabled={short}>{cancel ? 'لغو درخواست' : 'بستن و حساب نتیجه'}</Button>
           </>
         }
       >

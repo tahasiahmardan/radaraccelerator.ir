@@ -138,6 +138,8 @@ test('level-1 company sees a gated Learning Center with a CTA to its next admiss
   await expect(page.getByText('قدم بعدی شما')).toBeVisible();
   const cta = page.getByRole('main').getByRole('link', { name: /تکمیل پروفایل|فرم درخواست پذیرش|ادامه‌ی درخواست/ });
   await expect(cta).toHaveAttribute('href', /^\/workspace\/company(\/application)?$/);
+  await expect(cta).toHaveClass(/\bbg-accent\b/);
+  await expect(page.getByRole('main').locator(':is(a, button).bg-accent:visible')).toHaveCount(1);
 });
 
 test('graduated company sees archived modules as read-only', async ({ page }) => {

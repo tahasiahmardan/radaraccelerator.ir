@@ -117,7 +117,7 @@ export function CourseInfoForm({ view, programs, onSaved, readOnly }: { view: Ad
       </div>
       {ro ? null : (
         <div className="mt-5 flex justify-end">
-          <Button onClick={save} disabled={busy} aria-busy={busy}><Save aria-hidden /> {busy ? 'در حال ذخیره…' : view ? 'ذخیره‌ی اطلاعات' : 'ساختن دوره'}</Button>
+          <Button variant={!view ? 'accent' : 'primary'} onClick={save} disabled={busy} aria-busy={busy}><Save aria-hidden /> {busy ? 'در حال ذخیره…' : view ? 'ذخیره‌ی اطلاعات' : 'ساختن دوره'}</Button>
         </div>
       )}
     </Card>
@@ -310,7 +310,7 @@ function LessonsEditor({ view, onSaved }: { view: AdminCourseView; onSaved: (v: 
           </Button>
           <div className="flex items-center gap-3">
             {dirty ? <span className="text-sm text-muted">تغییرات ذخیره نشده</span> : null}
-            <Button onClick={save} disabled={busy || !dirty} aria-busy={busy}><Save aria-hidden /> {busy ? 'در حال ذخیره…' : 'ذخیره‌ی درس‌ها'}</Button>
+            <Button variant={dirty ? 'accent' : 'primary'} onClick={save} disabled={busy || !dirty} aria-busy={busy}><Save aria-hidden /> {busy ? 'در حال ذخیره…' : 'ذخیره‌ی درس‌ها'}</Button>
           </div>
         </div>
       )}

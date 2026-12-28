@@ -58,7 +58,7 @@ export function CannedResponses({ v }: { v: CannedResponsesView }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{v.items.length ? `${n(active)} پاسخ فعال از ${n(v.items.length)}` : 'هنوز پاسخ آماده‌ای ساخته نشده است.'}</p>
-        {v.canManage ? <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> پاسخ آماده‌ی تازه</Button> : null}
+        {v.canManage ? <Button variant="accent" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> پاسخ آماده‌ی تازه</Button> : null}
       </div>
       {!v.canManage ? <Alert tone="info" title="فقط مشاهده">برای ساختن و ویرایش پاسخ‌های آماده مجوز «مدیریت پشتیبانی» لازم است.</Alert> : null}
       {v.items.length ? (
@@ -112,7 +112,7 @@ function CannedDialog({ item, categories, onClose }: { item: CannedResponseView 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>انصراف</Button>
-          <Button onClick={submit} loading={busy} disabled={title.trim().length < CANNED_LIMITS.titleMin || body.trim().length < CANNED_LIMITS.bodyMin}><Save className="size-4" aria-hidden /> ذخیره</Button>
+          <Button variant="accent" onClick={submit} loading={busy} disabled={title.trim().length < CANNED_LIMITS.titleMin || body.trim().length < CANNED_LIMITS.bodyMin}><Save className="size-4" aria-hidden /> ذخیره</Button>
         </>
       }
     >
@@ -145,7 +145,7 @@ export function TicketCategories({ v }: { v: TicketCategoriesView }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted">شرکت‌ها هنگام ثبت تیکت یکی از دسته‌های فعال را انتخاب می‌کنند، به همین ترتیب. دسته حذف نمی‌شود؛ غیرفعال کردن آن را از فرم شرکت برمی‌دارد و تیکت‌های قبلی دسته‌ی خود را نگه می‌دارند.</p>
-        {v.canManage ? <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> دسته‌ی تازه</Button> : null}
+        {v.canManage ? <Button variant="accent" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> دسته‌ی تازه</Button> : null}
       </div>
       {move.error ? <Alert tone="danger" title="جابه‌جا نشد">{move.error}</Alert> : null}
       <Card className="overflow-hidden p-0">
@@ -196,7 +196,7 @@ function CategoryDialog({ item, onClose }: { item: AdminTicketCategoryView | nul
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>انصراف</Button>
-          <Button onClick={submit} loading={busy} disabled={name.trim().length < 2}><Save className="size-4" aria-hidden /> ذخیره</Button>
+          <Button variant="accent" onClick={submit} loading={busy} disabled={name.trim().length < 2}><Save className="size-4" aria-hidden /> ذخیره</Button>
         </>
       }
     >
@@ -316,7 +316,7 @@ export function HoursForm({ v }: { v: SupportHoursView }) {
       </Card>
       {!ro ? (
         <div className="flex justify-end">
-          <Button onClick={submit} loading={busy}><Save className="size-4" aria-hidden /> ذخیره‌ی ساعات کاری</Button>
+          <Button variant="accent" onClick={submit} loading={busy}><Save className="size-4" aria-hidden /> ذخیره‌ی ساعات کاری</Button>
         </div>
       ) : null}
       <p className="text-[13px] text-muted">{v.updatedByName && v.updatedAt ? `آخرین تغییر: ${v.updatedByName} · ${formatJalaliDate(new Date(v.updatedAt), { day: 'numeric', month: 'long', year: 'numeric' })}` : null}</p>

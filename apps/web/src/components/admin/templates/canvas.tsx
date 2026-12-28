@@ -54,7 +54,7 @@ export function Canvas({ def, setDef, issues, editable }: { def: FormDefinition;
           پرسش‌ها در بخش‌ها چیده می‌شوند؛ مثلاً «اطلاعات شرکت» و «ارزیابی آمادگی صادراتی». با اولین بخش شروع کنید.
         </p>
         {editable ? (
-          <Button className="mt-5" onClick={addSection}>
+          <Button variant="accent" className="mt-5" onClick={addSection}>
             <Plus aria-hidden /> افزودن اولین بخش
           </Button>
         ) : null}

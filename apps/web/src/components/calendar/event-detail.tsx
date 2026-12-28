@@ -185,7 +185,7 @@ export function EventDetail({ kind, event, cal }: { kind: CalendarKind; event: C
         footer={
           <>
             <Button variant="ghost" onClick={() => setDialog(null)} disabled={busy}>انصراف</Button>
-            <Button onClick={() => void act('complete')} disabled={busy} aria-busy={busy}>برگزار شد</Button>
+            <Button variant="accent" onClick={() => void act('complete')} disabled={busy} aria-busy={busy}>برگزار شد</Button>
           </>
         }
       >

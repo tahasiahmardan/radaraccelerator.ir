@@ -88,7 +88,7 @@ export function NewUserForm({ canPrivileged, canSuper }: { canPrivileged: boolea
         </section>
         {error ? <Alert tone="danger" title={error} /> : null}
         <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-          <Button type="submit" loading={busy}>ساخت حساب</Button>
+          <Button variant="accent" type="submit" loading={busy}>ساخت حساب</Button>
           <Button type="button" variant="ghost" onClick={() => router.push(USERS_BASE)}>انصراف</Button>
         </div>
       </Card>

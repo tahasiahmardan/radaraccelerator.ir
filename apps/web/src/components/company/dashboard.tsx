@@ -56,7 +56,7 @@ function StepsHero({ d }: { d: CompanyDashboard }) {
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-4">
         {next.cta ? (
-          <Link href={next.cta.href} className={buttonVariants()}>
+          <Link href={next.cta.href} className={buttonVariants({ variant: 'accent' })}>
             {next.cta.label} <ArrowLeft aria-hidden />
           </Link>
         ) : null}

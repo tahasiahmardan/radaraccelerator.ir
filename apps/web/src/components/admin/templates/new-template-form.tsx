@@ -40,7 +40,7 @@ export function NewTemplateForm() {
         <InfoFields value={value} onChange={setValue} errors={errors} disabled={busy} />
         {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
         <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-          <Button type="submit" loading={busy}>ساخت و رفتن به فرم‌ساز</Button>
+          <Button variant="accent" type="submit" loading={busy}>ساخت و رفتن به فرم‌ساز</Button>
           <Link href={TEMPLATES_BASE} className="inline-flex min-h-11 items-center px-3 text-[15px] font-medium text-muted hover:text-text-strong">انصراف</Link>
         </div>
       </form>

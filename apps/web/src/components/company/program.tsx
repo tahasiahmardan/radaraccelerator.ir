@@ -71,7 +71,7 @@ function Preview({ v, next }: { v: CompanyProgramView; next: NextStep | null }) 
             <p className="mt-1 text-[15px] leading-7 text-muted">بعد از پذیرش، نقشه‌ی راه اختصاصی شما با اهداف، نقاط عطف و مهلت‌ها همین‌جا باز می‌شود و کوچ برنامه آن را با شما پیش می‌برد.</p>
             {next ? <p className="mt-2 text-sm text-text"><span className="font-semibold text-text-strong">قدم بعدی شما: </span>{next.title}</p> : null}
           </div>
-          {next ? <Link href={next.cta.href} className={buttonVariants()}>{next.cta.label} <ArrowLeft aria-hidden /></Link> : null}
+          {next ? <Link href={next.cta.href} className={buttonVariants({ variant: 'accent' })}>{next.cta.label} <ArrowLeft aria-hidden /></Link> : null}
         </div>
         {phases.length ? (
           <ol className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-3">

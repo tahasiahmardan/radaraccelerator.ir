@@ -189,7 +189,7 @@ function Footer({ onClose, busy, label, danger, disabled, onConfirm }: { onClose
   return (
     <>
       <Button variant="secondary" onClick={onClose} disabled={busy}>انصراف</Button>
-      <Button variant={danger ? 'destructive' : 'primary'} onClick={onConfirm} loading={busy} disabled={disabled}>{label}</Button>
+      <Button variant={danger ? 'destructive' : 'accent'} onClick={onConfirm} loading={busy} disabled={disabled}>{label}</Button>
     </>
   );
 }
@@ -363,7 +363,7 @@ export function CoachRoadmap({ initial }: { initial: StaffRoadmapView }) {
           <span className="grid size-12 place-items-center rounded-[14px] bg-primary-soft text-link"><MapPinned className="size-6" aria-hidden /></span>
           <h2 className="mt-4 text-lg font-semibold">این شرکت هنوز نقشه‌ی راه ندارد</h2>
           <p className="mt-1 max-w-md text-sm leading-7 text-muted">برای این برنامه الگوی نقشه‌ی راه تعریف نشده است. می‌توانید نقشه‌ی راه این شرکت را از صفر بسازید؛ مدیر برنامه هم می‌تواند الگو را در تنظیمات برنامه تعریف کند.</p>
-          {edit ? <Button className="mt-5" onClick={() => send({ op: 'start' })} loading={busy}><Plus className="size-4" aria-hidden /> ساختن نقشه‌ی راه</Button> : null}
+          {edit ? <Button variant="accent" className="mt-5" onClick={() => send({ op: 'start' })} loading={busy}><Plus className="size-4" aria-hidden /> ساختن نقشه‌ی راه</Button> : null}
         </Card>
       )}
     </div>

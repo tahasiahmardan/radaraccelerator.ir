@@ -63,7 +63,7 @@ export function FaqManager({ initial, canManage }: { initial: AdminFaqItem[]; ca
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{`${formatNumber(published)} پرسش منتشرشده، ${formatNumber(onHome)} در صفحه‌ی خانه (حداکثر ۶ تای اول نشان داده می‌شود).`}</p>
-        {canManage ? <Button onClick={() => open('new')}><Plus aria-hidden /> پرسش تازه</Button> : null}
+        {canManage ? <Button variant="accent" onClick={() => open('new')}><Plus aria-hidden /> پرسش تازه</Button> : null}
       </div>
       {order.error ? <Alert tone="danger" title={order.error} /> : null}
       <Card className="p-0">
@@ -103,7 +103,7 @@ export function FaqManager({ initial, canManage }: { initial: AdminFaqItem[]; ca
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
-            <Button loading={busy} onClick={save}>{editing === 'new' ? 'افزودن' : 'ذخیره'}</Button>
+            <Button variant="accent" loading={busy} onClick={save}>{editing === 'new' ? 'افزودن' : 'ذخیره'}</Button>
           </>
         }
       >

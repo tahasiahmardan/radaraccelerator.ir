@@ -52,7 +52,7 @@ export function StatusPanel({ program: p, canManage }: { program: AdminProgramDe
       {canManage ? (
         <div className="mt-4 flex flex-wrap gap-2">
           {PROGRAM_TRANSITIONS[p.status].map((to, i) => (
-            <Button key={to} variant={i === 0 && !DANGER.has(key(to)) ? 'primary' : 'secondary'} disabled={blocked(to)} onClick={() => setTarget(to)}>
+            <Button key={to} variant={i === 0 && !DANGER.has(key(to)) ? (p.status === 'draft' ? 'primary' : 'accent') : 'secondary'} disabled={blocked(to)} onClick={() => setTarget(to)}>
               {PROGRAM_TRANSITION_LABELS[key(to)]}
             </Button>
           ))}
@@ -69,7 +69,7 @@ export function StatusPanel({ program: p, canManage }: { program: AdminProgramDe
         footer={
           <>
             <Button variant="ghost" onClick={() => setTarget(null)}>انصراف</Button>
-            <Button variant={target && DANGER.has(key(target)) ? 'destructive' : 'primary'} loading={busy} onClick={apply}>
+            <Button variant={target && DANGER.has(key(target)) ? 'destructive' : 'accent'} loading={busy} onClick={apply}>
               {target ? PROGRAM_TRANSITION_LABELS[key(target)] : ''}
             </Button>
           </>

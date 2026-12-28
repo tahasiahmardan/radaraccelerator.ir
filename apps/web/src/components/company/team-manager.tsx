@@ -71,7 +71,7 @@ export function TeamManager({ team }: { team: TeamView }) {
               <p className="text-sm text-muted">{`${toPersianDigits(String(team.members.length))} نفر از حداکثر ${toPersianDigits(String(team.max))}`}</p>
             </div>
             {team.canManage ? (
-              <Button onClick={() => open({ kind: 'add' })} disabled={full}>
+              <Button variant="accent" onClick={() => open({ kind: 'add' })} disabled={full}>
                 <UserPlus aria-hidden /> افزودن عضو
               </Button>
             ) : null}
@@ -137,7 +137,7 @@ export function TeamManager({ team }: { team: TeamView }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => setMode(null)}>انصراف</Button>
-            <Button loading={busy} onClick={() => void submit()}>{mode?.kind === 'edit' ? 'ذخیره' : 'افزودن'}</Button>
+            <Button variant="accent" loading={busy} onClick={() => void submit()}>{mode?.kind === 'edit' ? 'ذخیره' : 'افزودن'}</Button>
           </>
         }
       >

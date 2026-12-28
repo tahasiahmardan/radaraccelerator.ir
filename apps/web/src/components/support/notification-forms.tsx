@@ -99,7 +99,7 @@ function SettingDialog({ item, channels, onClose }: { item: NotificationSettingV
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>انصراف</Button>
-          <Button onClick={submit} loading={busy} disabled={title.trim().length < 3 || body.trim().length < 10}><Save className="size-4" aria-hidden /> ذخیره</Button>
+          <Button variant="accent" onClick={submit} loading={busy} disabled={title.trim().length < 3 || body.trim().length < 10}><Save className="size-4" aria-hidden /> ذخیره</Button>
         </>
       }
     >

@@ -78,7 +78,7 @@ export function ResetForm() {
       </>}
       <p className="mt-5 text-sm leading-7 text-muted">اگر کد پیامکی نمی‌رسد یا شماره‌ی موبایل شما تغییر کرده است، با پشتیبانی تماس بگیرید.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Link href="/login" className={cn(buttonVariants({ variant: 'accent', size: 'lg' }), 'w-full')}>بازگشت به ورود</Link>
+        <Link href="/login" className={cn(buttonVariants({ variant: step === 'done' ? 'accent' : 'secondary', size: 'lg' }), 'w-full')}>بازگشت به ورود</Link>
         <Link href="/contact" className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full')}>تماس با پشتیبانی</Link>
       </div>
     </div>

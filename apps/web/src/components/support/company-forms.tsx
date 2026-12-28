@@ -72,7 +72,7 @@ export function NewTicketForm({ categories }: { categories: TicketCategoryView[]
       </Card>
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted">همه‌ی اعضای شرکت تیکت و پاسخ‌ها را می‌بینند.</p>
-        <Button type="submit" loading={busy} disabled={!categoryId || subject.trim().length < SUPPORT_LIMITS.subjectMin || body.trim().length < 10}>
+        <Button variant="accent" type="submit" loading={busy} disabled={!categoryId || subject.trim().length < SUPPORT_LIMITS.subjectMin || body.trim().length < 10}>
           <Send className="size-4" aria-hidden /> ثبت تیکت
         </Button>
       </div>
@@ -121,7 +121,7 @@ export function CompanyTicketActions({ t }: { t: CompanyTicketView }) {
                 <CheckCircle2 className="size-4" aria-hidden /> مشکل حل شد، تیکت را ببند
               </Button>
             ) : <span />}
-            <Button onClick={() => run('reply', '/messages', { body, fileIds: files.map((f) => f.id) })} loading={busy === 'reply'} disabled={!!busy || body.trim().length < SUPPORT_LIMITS.bodyMin}>
+            <Button variant="accent" onClick={() => run('reply', '/messages', { body, fileIds: files.map((f) => f.id) })} loading={busy === 'reply'} disabled={!!busy || body.trim().length < SUPPORT_LIMITS.bodyMin}>
               <Send className="size-4" aria-hidden /> ارسال پاسخ
             </Button>
           </div>
@@ -169,7 +169,7 @@ function RateCard({ t, busy, run }: { t: CompanyTicketView; busy: string | null;
         <Textarea id="rate-comment" rows={3} value={comment} maxLength={SUPPORT_LIMITS.ratingCommentMax} onChange={(e) => setComment(e.target.value)} />
       </Field>
       <div className="flex justify-end">
-        <Button onClick={() => run('rate', '/rating', { rating, comment })} loading={busy === 'rate'} disabled={!!busy || !rating}>ثبت امتیاز</Button>
+        <Button variant="accent" onClick={() => run('rate', '/rating', { rating, comment })} loading={busy === 'rate'} disabled={!!busy || !rating}>ثبت امتیاز</Button>
       </div>
     </Card>
   );

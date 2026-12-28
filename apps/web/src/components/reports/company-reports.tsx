@@ -120,7 +120,7 @@ export function CompanyReportView({ r }: { r: CompanyReportDetail }) {
             <FormRenderer definition={r.form.definition} answers={answers} onChange={change} errors={errors} idPrefix="rep" files={support} />
             <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={() => call('save')} loading={busy === 'save'} disabled={!!busy || !dirty}><Save className="size-4" aria-hidden /> ذخیره‌ی پیش‌نویس</Button>
-              <Button onClick={() => call('send')} loading={busy === 'send'} disabled={!!busy}><Send className="size-4" aria-hidden /> ارسال گزارش</Button>
+              <Button variant="accent" onClick={() => call('send')} loading={busy === 'send'} disabled={!!busy}><Send className="size-4" aria-hidden /> ارسال گزارش</Button>
             </div>
           </Card>
         ) : latest && r.form && (r.status === 'submitted' || r.status === 'accepted') ? (

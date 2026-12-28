@@ -163,7 +163,7 @@ export async function CoachConversations({ filter }: { filter?: string }) {
         actions={
           <>
             <Link href={COACH_PROFILE_HREF} className={buttonVariants({ variant: 'secondary' })}><UserRound aria-hidden /> پروفایل حرفه‌ای</Link>
-            <Link href={`${CONVERSATION_HOME.coach}/new`} className={buttonVariants()}><Plus aria-hidden /> گفت‌وگوی تازه</Link>
+            <Link href={`${CONVERSATION_HOME.coach}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> گفت‌وگوی تازه</Link>
           </>
         }
       />

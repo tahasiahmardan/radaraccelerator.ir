@@ -379,7 +379,7 @@ export function BlockEditor({ block, canManage, viewingVersion }: { block: Conte
                   دیدن در سایت <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               ) : null}
-              <Button type="submit" loading={busy} disabled={!dirty && !viewingVersion}>انتشار</Button>
+              <Button variant="accent" type="submit" loading={busy} disabled={!dirty && !viewingVersion}>انتشار</Button>
             </div>
           </div>
         ) : null}

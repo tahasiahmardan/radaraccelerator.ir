@@ -120,7 +120,7 @@ export function ProgramTasksEditor({ initial }: { initial: ProgramTasksView }) {
           <Button variant="secondary" onClick={() => change([...tasks, empty()])} disabled={tasks.length >= PROGRAM_TASKS_MAX}><Plus className="size-4" aria-hidden /> وظیفه‌ی تازه</Button>
           <div className="flex items-center gap-3">
             {dirty ? <span className="text-sm text-muted">تغییرات ذخیره نشده</span> : null}
-            <Button onClick={save} loading={busy} disabled={!dirty}><Save className="size-4" aria-hidden /> ذخیره‌ی وظایف</Button>
+            <Button variant="accent" onClick={save} loading={busy} disabled={!dirty}><Save className="size-4" aria-hidden /> ذخیره‌ی وظایف</Button>
           </div>
         </div>
       ) : null}

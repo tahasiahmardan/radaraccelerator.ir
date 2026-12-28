@@ -65,6 +65,7 @@ function ChooseProgram({ page }: { page: ApplicationPage }) {
     }
   };
   const ready = page.completion.percent === 100;
+  const nextProgram = page.openPrograms.find((p) => p.formReady && !p.applied);
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -91,7 +92,7 @@ function ChooseProgram({ page }: { page: ApplicationPage }) {
                       <div className="mt-0.5 text-sm text-muted">{p.applyUntil ? `مهلت درخواست: ${day(p.applyUntil)}` : 'مهلت درخواست اعلام می‌شود'}</div>
                       {blocked ? <div className="mt-1 text-sm text-muted">{blocked}</div> : null}
                     </div>
-                    <Button className="w-full sm:w-auto" disabled={!!blocked || !!busy} loading={busy === p.id} onClick={() => void start(p.id)}>
+                    <Button variant={p.id === nextProgram?.id ? 'accent' : 'primary'} className="w-full sm:w-auto" disabled={!!blocked || !!busy} loading={busy === p.id} onClick={() => void start(p.id)}>
                       شروع درخواست
                     </Button>
                   </li>
@@ -351,7 +352,7 @@ function DraftEditor({ detail, page }: { detail: ApplicationDetail; page: Applic
                     {step > 0 ? (
                       <Button variant="ghost" onClick={() => go(step - 1)}><ArrowRight className="size-4" aria-hidden /> قبلی</Button>
                     ) : <span />}
-                    <Button variant={step + 1 === review ? 'primary' : 'secondary'} onClick={() => go(step + 1)}>
+                    <Button variant="accent" onClick={() => go(step + 1)}>
                       {step + 1 === review ? 'بازبینی و ارسال' : `بعدی: ${sections[step + 1]!.title}`}
                       <ArrowLeft className="size-4" aria-hidden />
                     </Button>
@@ -399,7 +400,7 @@ function DraftEditor({ detail, page }: { detail: ApplicationDetail; page: Applic
         footer={
           <>
             <Button variant="ghost" disabled={busy} onClick={() => setDialog(null)}>بازگشت</Button>
-            <Button loading={busy} onClick={() => void submit()}><Send className="size-4" aria-hidden /> ارسال درخواست</Button>
+            <Button variant="accent" loading={busy} onClick={() => void submit()}><Send className="size-4" aria-hidden /> ارسال درخواست</Button>
           </>
         }
       >
@@ -535,7 +536,7 @@ function Review({
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button size="lg" disabled={!editable || blockers.length > 0} onClick={onSubmit}><Send className="size-4" aria-hidden /> ارسال درخواست</Button>
+          <Button variant="accent" size="lg" disabled={!editable || blockers.length > 0} onClick={onSubmit}><Send className="size-4" aria-hidden /> ارسال درخواست</Button>
           <span className="text-sm text-muted">قبل از ارسال، یک بار دیگر تأیید می‌خواهیم.</span>
         </div>
       </Card>

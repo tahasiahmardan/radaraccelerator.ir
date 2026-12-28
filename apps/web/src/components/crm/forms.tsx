@@ -133,7 +133,7 @@ export function NewRecordForm({ ws, owners }: { ws: CrmWorkspace; owners: CrmPer
       {error ? <Alert tone="danger" title={error} /> : null}
       <RecordFields d={d} set={(p) => setD((x) => ({ ...x, ...p }))} errors={errors} owners={owners} prefix="crm-new" />
       <div className="flex justify-end border-t border-border pt-5">
-        <Button
+        <Button variant="accent"
           disabled={busy}
           aria-busy={busy}
           onClick={async () => {
@@ -370,7 +370,7 @@ export function ContactsCard({ ws, record }: { ws: CrmWorkspace; record: CrmReco
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
-            <Button disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره</Button>
+            <Button variant="accent" disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <Spin /> : <Save aria-hidden />} ذخیره</Button>
           </>
         }
       >

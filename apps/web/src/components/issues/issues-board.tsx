@@ -100,7 +100,7 @@ function NewIssue({ view, base, onDone }: { view: CoachIssuesView; base: string;
       footer={
         <>
           <Button variant="secondary" onClick={onDone} disabled={call.busy}>انصراف</Button>
-          <Button onClick={save} loading={call.busy}>ثبت</Button>
+          <Button variant="accent" onClick={save} loading={call.busy}>ثبت</Button>
         </>
       }
     >
@@ -266,7 +266,7 @@ export function IssuesBoard({ view }: { view: CoachIssuesView }) {
           <h2 id="issues-h" className="text-lg font-semibold">مشکلات، ریسک‌ها و اقدام‌های اصلاحی</h2>
           <p className="text-sm text-muted">فقط تیم شتاب‌دهنده و مدیر می‌بینند؛ شرکت این بخش را نمی‌بیند.</p>
         </div>
-        {view.editable ? <Button onClick={() => setAdding(true)}><Plus aria-hidden /> ثبت مشکل</Button> : null}
+        {view.editable ? <Button variant="accent" onClick={() => setAdding(true)}><Plus aria-hidden /> ثبت مشکل</Button> : null}
       </div>
       <div role="group" aria-label="وضعیت" className="flex gap-1.5">
         {(['open', 'resolved', 'all'] as const).map((k) => (

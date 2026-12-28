@@ -70,7 +70,7 @@ export function SettingsPanel({
           {message ? <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-[14px] text-success' : 'text-[14px] text-danger'}>{message.text}</p> : null}
           {editable ? (
             <div className="border-t border-border pt-5">
-              <Button type="submit" loading={busy === 'info'} disabled={!dirty}>ذخیره‌ی مشخصات</Button>
+              <Button variant="accent" type="submit" loading={busy === 'info'} disabled={!dirty}>ذخیره‌ی مشخصات</Button>
             </div>
           ) : null}
         </form>

@@ -209,7 +209,7 @@ export function PartnerForm({ initial, categories, programs }: { initial: AdminP
         </Field>
       </section>
       <div className="flex justify-end border-t border-border pt-5">
-        <Button onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} {initial ? 'ذخیره‌ی تغییرات' : 'ساختن شریک'}</Button>
+        <Button variant="accent" onClick={() => void save()} disabled={busy} aria-busy={busy}>{busy ? <Spin /> : <Save aria-hidden />} {initial ? 'ذخیره‌ی تغییرات' : 'ساختن شریک'}</Button>
       </div>
     </Card>
   );
@@ -280,7 +280,7 @@ export function CategoryManager({ initial, canManage }: { initial: PartnerCatego
             {editing?.id === c.id ? (
               <div className="flex flex-1 flex-wrap items-center gap-2">
                 <Input aria-label="نام دسته" className="min-w-0 flex-1" value={editing.name} maxLength={PARTNER_LIMITS.categoryMax} onChange={(e) => setEditing({ id: c.id, name: e.target.value })} />
-                <Button size="sm" disabled={busy} onClick={async () => done(await run(() => api<PartnerCategoryView[]>(`/admin/partners/categories/${c.id}`, { method: 'PUT', body: { name: editing.name } })))}>ذخیره</Button>
+                <Button variant="accent" size="sm" disabled={busy} onClick={async () => done(await run(() => api<PartnerCategoryView[]>(`/admin/partners/categories/${c.id}`, { method: 'PUT', body: { name: editing.name } })))}>ذخیره</Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
               </div>
             ) : (

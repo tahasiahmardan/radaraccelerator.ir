@@ -40,7 +40,7 @@ export function ImportUpload({ target }: { target: ImportTargetView }) {
 
   return (
     <>
-      <Button size="sm" onClick={() => { setOpen(true); setFile(null); setError(null); }}>
+      <Button variant="accent" size="sm" onClick={() => { setOpen(true); setFile(null); setError(null); }}>
         <Upload aria-hidden className="size-4" />
         بارگذاری فایل
       </Button>
@@ -52,7 +52,7 @@ export function ImportUpload({ target }: { target: ImportTargetView }) {
           footer={
             <>
               <Button variant="secondary" onClick={() => setOpen(false)}>انصراف</Button>
-              <Button onClick={send} loading={busy} disabled={!file}>ادامه: نگاشت ستون‌ها</Button>
+              <Button variant="accent" onClick={send} loading={busy} disabled={!file}>ادامه: نگاشت ستون‌ها</Button>
             </>
           }
         >
@@ -142,7 +142,7 @@ export function ImportMapping({ job }: { job: ImportJobView }) {
         </Alert>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={check} loading={busy}>بررسی ردیف‌ها</Button>
+        <Button variant="accent" onClick={check} loading={busy}>بررسی ردیف‌ها</Button>
         <CancelImport job={job} />
       </div>
     </div>
@@ -171,7 +171,7 @@ export function ImportCommit({ job }: { job: ImportJobView }) {
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)} disabled={!job.canCommit}>ورود {ready.toLocaleString('fa-IR')} ردیف</Button>
+      <Button variant="accent" onClick={() => setOpen(true)} disabled={!job.canCommit}>ورود {ready.toLocaleString('fa-IR')} ردیف</Button>
       {open ? (
         <Dialog
           open
@@ -180,7 +180,7 @@ export function ImportCommit({ job }: { job: ImportJobView }) {
           footer={
             <>
               <Button variant="secondary" onClick={() => setOpen(false)}>انصراف</Button>
-              <Button onClick={commit} loading={busy}>ورود {ready.toLocaleString('fa-IR')} ردیف</Button>
+              <Button variant="accent" onClick={commit} loading={busy}>ورود {ready.toLocaleString('fa-IR')} ردیف</Button>
             </>
           }
         >

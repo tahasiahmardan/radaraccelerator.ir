@@ -73,7 +73,7 @@ export function SaveReport({ definition, saved }: { definition: ReportDefinition
           footer={
             <>
               <Button variant="secondary" onClick={() => setOpen(null)}>انصراف</Button>
-              <Button onClick={submit} loading={busy} disabled={name.trim().length < 2}><Save className="size-4" aria-hidden /> ذخیره</Button>
+              <Button variant="accent" onClick={submit} loading={busy} disabled={name.trim().length < 2}><Save className="size-4" aria-hidden /> ذخیره</Button>
             </>
           }
         >

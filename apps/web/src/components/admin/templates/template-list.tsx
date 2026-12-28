@@ -24,7 +24,7 @@ export function TemplateList({ items, filtered, canManage }: { items: FormTempla
         icon={<ClipboardList aria-hidden />}
         title="هنوز قالبی ساخته نشده است"
         description="فرم درخواست، فرم ارزیابی یا گزارش را یک بار بسازید و در برنامه‌ها و فعالیت‌ها دوباره به کار ببرید."
-        action={canManage ? <Link href={`${TEMPLATES_BASE}/new`} className={buttonVariants({ size: 'sm' })}>ساخت اولین قالب</Link> : undefined}
+        action={canManage ? <Link href={`${TEMPLATES_BASE}/new`} className={buttonVariants({ variant: 'accent', size: 'sm' })}>ساخت اولین قالب</Link> : undefined}
       />
     );
   }

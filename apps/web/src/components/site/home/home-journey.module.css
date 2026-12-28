@@ -25,7 +25,10 @@
 .marker {
   position: absolute;
   inset-block-start: 1rem;
-  inset-inline: 25%;
+  left: 50%;
+  width: 50%;
+  /* Keep horizontal centering independent of the scroll-driven translateY. */
+  translate: -50% 0;
   height: 5rem;
   will-change: transform;
   border-radius: 999px;

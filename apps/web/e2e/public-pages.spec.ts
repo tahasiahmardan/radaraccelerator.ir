@@ -31,9 +31,13 @@ for (const pg of PAGES) {
         const hero = page.locator('section[aria-labelledby="section-heading"]');
         if (pg.id === 'article') {
           await expect(hero).toHaveCount(0);
-          await expect(page.getByRole('navigation', { name: 'مسیر صفحه' })).toBeVisible();
+          const breadcrumb = page.getByRole('navigation', { name: 'مسیر صفحه' });
+          await expect(breadcrumb).toBeVisible();
+          const detailHero = page.locator('div.rounded-hero').filter({ has: breadcrumb });
+          await expect(detailHero).toHaveCSS('background-color', theme === 'dark' ? 'rgb(53, 189, 209)' : 'rgb(11, 18, 21)');
+          await expect(detailHero.locator('h1')).toHaveCSS('color', theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
         } else {
-          await expect(hero).toHaveCSS('background-color', 'rgb(235, 247, 250)');
+          await expect(hero).toHaveCSS('background-color', theme === 'dark' ? 'rgb(53, 189, 209)' : 'rgb(235, 247, 250)');
           await expect(hero.locator('nav')).toHaveCount(0);
           await expect(hero.locator('h1')).toBeVisible();
           await expect(hero.locator('svg[aria-hidden="true"]')).toHaveCount(1);

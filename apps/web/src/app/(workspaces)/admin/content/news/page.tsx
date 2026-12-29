@@ -3,6 +3,7 @@ import { buttonVariants, Card } from '@radar/ui';
 import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArticleImport } from '@/components/admin/content/article-import';
 import { ArticleList } from '@/components/admin/content/article-list';
 import { ContentHeader, FilterChips, NEWS_BASE } from '@/components/admin/content/bits';
 import { SearchBox } from '@/components/admin/content/search-box';
@@ -46,6 +47,7 @@ export default async function NewsAdminPage({ searchParams }: { searchParams: Pr
         newMessages={inbox?.counts.new}
         actions={me.adminPermissions.includes('content.manage') ? <Link href={`${NEWS_BASE}/new`} className={buttonVariants({ variant: 'accent' })}><Plus aria-hidden /> مطلب تازه</Link> : null}
       />
+      {me.adminPermissions.includes('content.manage') ? <ArticleImport /> : null}
       <FilterChips label="وضعیت" items={STATUSES.map((s) => ({ href: href('status', s.key), label: s.label, count: data?.counts[s.key], current: status === s.key }))} />
       <Card className="min-w-0 overflow-hidden p-0">
         <div className="flex flex-wrap items-center gap-2 p-3">

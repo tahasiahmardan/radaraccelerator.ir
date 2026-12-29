@@ -38,6 +38,7 @@ import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AccessService } from '../access/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { FEATURED_OWNER, FilesService } from '../files/files.service.js';
 import { ARTICLE_IMAGE_PURPOSE, validateFeaturedImage } from '../files/featured-images.module.js';
 import { BrandingService } from '../branding/branding.module.js';
 import { UserDirectoryService } from '../identity/user-directory.service.js';
@@ -64,6 +65,7 @@ export class ContentAdminService {
     private readonly audit: AuditService,
     private readonly users: UserDirectoryService,
     private readonly cms: CmsService,
+    private readonly files: FilesService,
     private readonly branding: BrandingService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
@@ -163,6 +165,66 @@ export class ContentAdminService {
   private async slugFree(slug: string, except?: string) {
     const other = await this.prisma.client.article.findUnique({ where: { slug }, select: { id: true } });
     if (other && other.id !== except) throw new BadRequestException({ message: 'این نشانی برای مطلب دیگری استفاده شده است.', fields: { slug: 'این نشانی برای مطلب دیگری استفاده شده است.' } });
+  }
+
+  /** Slug identifies a single item. A retry is never an implicit update. */
+  async publishFromApi(
+    actor: Actor & { source: 'automation' | 'import' },
+    input: ArticleInput,
+    cover?: { name: string; base64: string },
+    expectedUpdatedAt?: string,
+  ) {
+    await this.manage(actor);
+    const db = this.prisma.client;
+    const before = await db.article.findUnique({ where: { slug: input.slug } });
+    const conflict = () => new ConflictException('نشانی تکراری است یا نسخه‌ی مطلب تغییر کرده است.');
+    if (expectedUpdatedAt === undefined) {
+      if (before) throw conflict();
+    } else {
+      if (!before || before.updatedAt.toISOString() !== new Date(expectedUpdatedAt).toISOString()) throw conflict();
+      // Automation may not take over a manually created article, even with its timestamp.
+      if (actor.source === 'automation' && !(await db.auditLog.findFirst({ where: {
+        actorId: actor.id, action: 'article.created', entityType: 'article', entityId: before.id,
+        data: { path: ['source'], equals: 'automation' },
+      } }))) throw new ForbiddenException();
+    }
+
+    let coverFileId: string | undefined;
+    if (cover) {
+      const body = Buffer.from(cover.base64, 'base64');
+      if (body.length > 512 * 1024 || body.toString('base64') !== cover.base64) {
+        throw new BadRequestException('تصویر معتبر نیست یا بیش از ۵۱۲ کیلوبایت است.');
+      }
+      const file = await this.files.store({
+        owner: FEATURED_OWNER, purpose: ARTICLE_IMAGE_PURPOSE, name: cover.name, body,
+        kinds: ['image'], maxMb: 0.5, actorId: actor.id,
+      });
+      coverFileId = file.id;
+    }
+
+    try {
+      return await db.$transaction(async (tx) => {
+        const data = { ...this.articleData(input), ...(coverFileId ? { coverFileId } : {}), updatedBy: actor.id };
+        const item = before
+          ? await tx.article.update({ where: { id: before.id, updatedAt: before.updatedAt }, data })
+          : await tx.article.create({ data });
+        await tx.auditLog.create({ data: {
+          actorId: actor.id, ip: actor.ip, action: before ? 'article.updated' : 'article.created',
+          entityType: 'article', entityId: item.id,
+          data: { source: actor.source, title: item.title, slug: item.slug, status: item.status,
+            coverFileId: item.coverFileId, publishedAt: item.publishedAt?.toISOString() ?? null },
+        } });
+        return { id: item.id, slug: item.slug, status: item.status, publishedAt: item.publishedAt,
+          updatedAt: item.updatedAt, coverFileId: item.coverFileId };
+      });
+    } catch (error) {
+      // Only remove this request's new upload if a failed/ambiguous commit did not reference it.
+      if (coverFileId && !(await db.article.count({ where: { coverFileId } }))) {
+        await this.files.remove(FEATURED_OWNER, coverFileId);
+      }
+      if (error instanceof Error && 'code' in error && (error.code === 'P2002' || error.code === 'P2025')) throw conflict();
+      throw error;
+    }
   }
 
   async createArticle(actor: Actor, input: ArticleInput): Promise<AdminArticle> {

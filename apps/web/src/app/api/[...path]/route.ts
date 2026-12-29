@@ -18,6 +18,10 @@ async function proxy(req: NextRequest, { params }: { params: Promise<{ path: str
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
   }
+  // Don't forward credentials to unrelated API routes.
+  if (path.join('/') === 'v1/content/articles' && req.headers.has('authorization')) {
+    headers.set('authorization', req.headers.get('authorization')!);
+  }
   const fwd = req.headers.get('x-forwarded-for');
   if (fwd) headers.set('x-forwarded-for', fwd);
 

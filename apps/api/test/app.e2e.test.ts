@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { createHash, randomBytes } from 'node:crypto';
+import { APP_CONFIG, type AppConfig } from '../src/core/config.js';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -725,6 +727,74 @@ describe('website & content admin (Admin spec §7, D-13)', () => {
     status: 'draft',
     publishedAt: null,
     ...over,
+  });
+
+  it('scopes bearer requests to publishing and refuses manual takeover and revoked keys', async () => {
+    const config = app.get<AppConfig>(APP_CONFIG);
+    const prev = config.contentPublisher;
+    const secret = randomBytes(32).toString('base64url');
+    const auth = 'Bearer ' + secret;
+    const path = '/v1/content/articles';
+    const slug = 'key-' + Date.now().toString(36);
+    const input = { article: article(slug) };
+    const cookie = await signIn(SUPER);
+    const actor = await prisma.client.user.findUniqueOrThrow({ where: { mobile: SUPER } });
+    const keyHash = createHash('sha256').update(secret).digest('hex');
+    try {
+      config.contentPublisher = { actorId: actor.id, keyHash };
+      await http().post(path).set('Authorization', 'Bearer ' + 'x'.repeat(43)).send(input).expect(401);
+      await http().get('/admin/content/articles').set('Authorization', auth).expect(401);
+      const a = (await http().post(path).set('Authorization', auth).send(input).expect(201)).body;
+      const update = { input: { article: article(slug, { title: 'عنوان تازه' }) }, expectedUpdatedAt: a.updatedAt };
+      await http().put(path).set('Authorization', auth).send(update).expect(200);
+      const manual = article(slug + '-manual');
+      const original = (await http().post('/admin/content/articles').set('Cookie', cookie).send(manual).expect(201)).body;
+      await http().put(path).set('Authorization', auth).send({
+        input: { article: manual }, expectedUpdatedAt: original.updatedAt,
+      }).expect(403);
+      delete config.contentPublisher;
+      await http().post(path).set('Authorization', auth).send(input).expect(401);
+    } finally {
+      if (prev) config.contentPublisher = prev;
+      else delete config.contentPublisher;
+    }
+  });
+
+  it('checks publishing access, storage, scheduled visibility, duplicates and versions on the real HTTP pipeline', async () => {
+    const path = '/v1/content/articles';
+    const slug = 'api-' + Date.now().toString(36);
+    const input = { article: article(slug) };
+    const cookie = await signIn(SUPER);
+    const send = () => http().post(path).set('Cookie', cookie);
+    await http().post(path).send(input).expect(401);
+    await http().post(path).set('Authorization', 'Bearer invalid').send(input).expect(401);
+    await send().set('Authorization', 'Bearer invalid').send(input).expect(401);
+    await send().set('Origin', 'https://other.invalid').send(input).expect(403);
+    await http().post(path).set('Cookie', await signIn(FINANCE)).send(input).expect(403);
+    await send().send({ article: article(slug, { coverFileId: '00000000-0000-4000-8000-000000000001' }) }).expect(400);
+    await send().send({ article: article(slug, { status: 'published' }) }).expect(400);
+    await send().send({ ...input, cover: { name: 'bad.png', base64: 'dGVzdA==' } }).expect(400);
+    await send().send({ ...input, cover: { name: 'bad.png', base64: 'x'.repeat(900000) } }).expect(413);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const cover = { name: 'cover.png', base64: png.toString('base64') };
+    const later = new Date(Date.now() + 86400000).toISOString();
+    const planned = { article: article(slug, { status: 'published', publishedAt: later }), cover };
+    const created = (await send().send(planned).expect(201)).body;
+    expect(created.coverFileId).toBeTruthy();
+    await http().get('/articles/' + slug).expect(404);
+    await send().send(planned).expect(409);
+    const revision = { input: { article: article(slug, {
+      status: 'published', publishedAt: new Date(Date.now() - 60000).toISOString(), featured: true,
+    }) }, expectedUpdatedAt: created.updatedAt };
+    const saved = (await http().put(path).set('Cookie', cookie).send(revision).expect(200)).body;
+    expect(saved.coverFileId).toBe(created.coverFileId);
+    await http().put(path).set('Cookie', cookie).send(revision).expect(409);
+    await http().get('/articles/' + slug).expect(200);
+    await http().get('/featured-images/' + created.coverFileId).expect(200);
+    expect(await prisma.client.article.count({ where: { slug } })).toBe(1);
+    expect(await prisma.client.auditLog.count({ where: { entityId: created.id, entityType: 'article' } })).toBe(2);
+    await http().put(path).set('Cookie', cookie).send({ input, expectedUpdatedAt: saved.updatedAt }).expect(200);
+    await http().get('/articles/' + slug).expect(404);
   });
 
   it('creates, schedules and publishes an article; a stale save and a taken slug are refused', async () => {

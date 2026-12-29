@@ -7,7 +7,9 @@ import { json, raw } from 'express';
 export function configureApp(app: INestApplication): INestApplication {
   app.use(cookieParser());
   // One 512 KiB cover (base64) plus the article. Keep the global JSON ceiling unchanged.
-  app.use('/v1/content/articles', json({ limit: '850kb', inflate: false }));
+  // Nest detects an existing global JSON parser by function name, even on a mounted path.
+  const publishingJson = json({ limit: '850kb', inflate: false });
+  app.use('/v1/content/articles', publishingJson.bind(null));
   // File uploads arrive as a raw application/octet-stream body (P-35); JSON routes are unaffected.
   // The learning library also takes videos, so its uploads get a larger ceiling (6.2a, P-45).
   app.use('/admin/learning/library', raw({ type: 'application/octet-stream', limit: `${VIDEO_MAX_MB + 1}mb` }));

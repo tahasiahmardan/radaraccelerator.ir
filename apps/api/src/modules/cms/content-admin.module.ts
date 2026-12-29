@@ -21,6 +21,8 @@ import { AccessModule } from '../access/access.module.js';
 import { RequireCapability } from '../access/capability.guard.js';
 import { BrandingModule } from '../branding/branding.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { FilesModule } from '../files/files.module.js';
+import { PublishingController, PublishingGuard } from './publishing.controller.js';
 import { CmsModule } from './cms.module.js';
 import { ContentAdminService, type Actor } from './content-admin.service.js';
 import { ContactDashboardWidget } from './dashboard-widget.js';
@@ -179,8 +181,8 @@ export class ContactController {
 
 /** Separate from CmsModule so it can use identity (names of editors) without an import cycle. */
 @Module({
-  imports: [AccessModule, IdentityModule, CmsModule, BrandingModule],
-  controllers: [ContentAdminController, ContactController],
-  providers: [ContentAdminService, ContactDashboardWidget],
+  imports: [AccessModule, IdentityModule, CmsModule, BrandingModule, FilesModule],
+  controllers: [PublishingController, ContentAdminController, ContactController],
+  providers: [PublishingGuard, ContentAdminService, ContactDashboardWidget],
 })
 export class ContentAdminModule {}

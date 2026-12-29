@@ -1,11 +1,13 @@
 import { BadRequestException, StandardSchemaValidationPipe, type INestApplication } from '@nestjs/common';
 import { BRAND_FONT_MAX_MB, BRAND_LOGO_MAX_MB, FEATURED_IMAGE_MAX_MB, MAX_UPLOAD_MB, VIDEO_MAX_MB } from '@radar/contracts';
 import cookieParser from 'cookie-parser';
-import { raw } from 'express';
+import { json, raw } from 'express';
 
 /** Shared by main.ts and tests so both run the exact same pipeline. */
 export function configureApp(app: INestApplication): INestApplication {
   app.use(cookieParser());
+  // One 512 KiB cover (base64) plus the article. Keep the global JSON ceiling unchanged.
+  app.use('/v1/content/articles', json({ limit: '850kb', inflate: false }));
   // File uploads arrive as a raw application/octet-stream body (P-35); JSON routes are unaffected.
   // The learning library also takes videos, so its uploads get a larger ceiling (6.2a, P-45).
   app.use('/admin/learning/library', raw({ type: 'application/octet-stream', limit: `${VIDEO_MAX_MB + 1}mb` }));

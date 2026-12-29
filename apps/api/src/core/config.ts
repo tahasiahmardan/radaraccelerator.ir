@@ -5,6 +5,8 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   webOrigin: string;
+  /** Content automation is disabled unless both values are configured on the API. */
+  contentPublisher?: { actorId: string; keyHash: string };
   /** Dev/test only. */
   otpFixedCode: string | null;
   cookieSecure: boolean;
@@ -39,7 +41,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (nodeEnv === 'production' && otpFixedCode) {
     throw new Error('OTP_DEV_FIXED_CODE must not be set when APP_ENV=production');
   }
+  const actorId = env.CONTENT_PUBLISHER_USER_ID?.trim();
+  const keyHash = env.CONTENT_PUBLISHER_KEY_SHA256?.trim();
+  if ((actorId || keyHash) && (!actorId || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(actorId)
+    || !keyHash || !/^[a-f0-9]{64}$/i.test(keyHash))) {
+    throw new Error('Configure both CONTENT_PUBLISHER_USER_ID (UUID) and CONTENT_PUBLISHER_KEY_SHA256 (hex digest)');
+  }
   return {
+    ...(actorId && keyHash ? { contentPublisher: { actorId, keyHash } } : {}),
     env: nodeEnv,
     port: Number(env.PORT ?? 4000),
     databaseUrl,

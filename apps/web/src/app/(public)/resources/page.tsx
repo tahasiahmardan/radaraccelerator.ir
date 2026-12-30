@@ -46,6 +46,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
                 const Icon = ICON[r.kind];
                 const external = r.href.startsWith('https://');
                 const pdf = r.kind === 'file' && r.href.startsWith('/export-kit/') && r.href.endsWith('.pdf');
+                const mediaAction = pdf ? 'دانلود PDF' : r.kind === 'video' ? 'تماشای ویدیو' : null;
                 return (
                   <li key={r.id}>
                     <Link
@@ -61,7 +62,17 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
                       <h2 className="mt-5 text-lg font-bold leading-snug">{r.title}</h2>
                       <p className="mt-2 flex-1 text-[15px] leading-7 text-muted">{r.summary}</p>
                       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link">
-                        {external ? <>باز کردن <ExternalLink className="site-glyph size-4" aria-hidden /><span className="sr-only">(در زبانه‌ی جدید)</span></> : <>{pdf ? 'دانلود PDF' : r.kind === 'video' ? 'تماشای ویدیو' : 'مشاهده'} <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden /></>}
+                        {external ? (
+                          <>باز کردن <ExternalLink className="site-glyph size-4" aria-hidden /><span className="sr-only">(در زبانه‌ی جدید)</span></>
+                        ) : (
+                          <>
+                            {mediaAction ?? 'مشاهده'}
+                            <ArrowLeft
+                              className={`size-4 transition-transform group-hover:-translate-x-1 ${mediaAction ? 'site-glyph duration-200' : 'duration-300'}`}
+                              aria-hidden
+                            />
+                          </>
+                        )}
                       </span>
                     </Link>
                   </li>

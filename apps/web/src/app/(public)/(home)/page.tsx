@@ -43,7 +43,7 @@ export default async function HomePage() {
         <section aria-labelledby="programs-title" className="mx-auto max-w-[1200px] px-5 pt-20 md:px-8 md:pt-24">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 id="programs-title" className="text-[26px] font-black md:text-[34px]">{content.programs.title}</h2>
-            <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="site-glyph size-4" aria-hidden /></Link>
+            <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی برنامه‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
           </div>
           <div className="mt-8"><ProgramCards programs={programs} emptyText={content.programs.empty} /></div>
         </section>
@@ -131,7 +131,7 @@ function Faq({ content, faq }: { content: HomeContent; faq: { id: string; questi
         <div>
           <h2 id="faq-title" className="text-[26px] font-black md:text-[30px]">{content.faq.title}</h2>
           {content.faq.subtitle ? <p className="mt-3 leading-8 text-muted">{content.faq.subtitle}</p> : null}
-          <Link href="/faq" className="mt-5 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی سؤال‌ها <ArrowLeft className="site-glyph size-4" aria-hidden /></Link>
+          <Link href="/faq" className="mt-5 inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">همه‌ی سؤال‌ها <ArrowLeft className="size-4" aria-hidden /></Link>
         </div>
         <HomeFaq items={faq} />
       </div>

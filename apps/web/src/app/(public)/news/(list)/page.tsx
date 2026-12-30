@@ -73,9 +73,9 @@ function Pager({ page, pages, type }: { page: number; pages: number; type: Artic
   const cls = 'inline-flex h-11 items-center gap-1.5 rounded-control border border-border bg-surface px-4 text-[14.5px] font-medium hover:border-border-strong';
   return (
     <nav aria-label="صفحه‌بندی" className="mt-10 flex items-center justify-between gap-4">
-      {page > 1 ? <Link href={href(type, page - 1)} rel="prev" className={cls}><ChevronRight className="site-glyph size-4" aria-hidden /> قبلی</Link> : <span />}
+      {page > 1 ? <Link href={href(type, page - 1)} rel="prev" className={cls}><ChevronRight className="size-4" aria-hidden /> قبلی</Link> : <span />}
       <span className="text-sm text-muted">{`صفحه‌ی ${formatNumber(page)} از ${formatNumber(pages)}`}</span>
-      {page < pages ? <Link href={href(type, page + 1)} rel="next" className={cn(cls)}>بعدی <ChevronLeft className="site-glyph size-4" aria-hidden /></Link> : <span />}
+      {page < pages ? <Link href={href(type, page + 1)} rel="next" className={cn(cls)}>بعدی <ChevronLeft className="size-4" aria-hidden /></Link> : <span />}
     </nav>
   );
 }

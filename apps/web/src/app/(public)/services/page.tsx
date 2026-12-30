@@ -29,7 +29,7 @@ export default async function ServicesPage() {
                 <p className="mt-2 flex-1 text-[15px] leading-7 text-muted">{s.text}</p>
                 {s.href ? (
                   <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link">
-                    بیشتر بدانید <ArrowLeft className="site-glyph size-4 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden />
+                    بیشتر بدانید <ArrowLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
                   </span>
                 ) : null}
               </>

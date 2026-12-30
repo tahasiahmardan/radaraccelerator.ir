@@ -41,7 +41,7 @@ export default async function ContentPagesPage() {
                   </div>
                   <div className="relative z-[1] flex items-center gap-1">
                     {meta.path ? (
-                      <a href={meta.path} target="_blank" rel="noreferrer" className="grid size-11 place-items-center rounded-control text-muted hover:bg-surface-2 hover:text-text-strong" aria-label={`دیدن ${meta.label} در سایت`}>
+                      <a href={meta.path} target="_blank" rel="noreferrer" className="grid size-11 place-items-center rounded-control text-muted hover:bg-surface-2" aria-label={`دیدن ${meta.label} در سایت`}>
                         <ExternalLink className="size-4" aria-hidden />
                       </a>
                     ) : null}

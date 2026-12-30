@@ -72,7 +72,7 @@ export default async function ProgramPage({ params }: Props) {
             <p className="rounded-card border border-dashed border-border-strong bg-surface px-6 py-10 text-center text-muted">جزئیات این برنامه به‌زودی منتشر می‌شود.</p>
           ) : null}
           <Link href="/programs" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-link hover:underline">
-            <ArrowLeft className="site-glyph size-4 rotate-180" aria-hidden /> همه‌ی برنامه‌ها
+            <ArrowLeft className="size-4 rotate-180" aria-hidden /> همه‌ی برنامه‌ها
           </Link>
         </div>
         <aside aria-label="اطلاعات ثبت‌نام" className="order-first lg:sticky lg:top-24 lg:order-none lg:self-start">

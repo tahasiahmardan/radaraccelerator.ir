@@ -71,7 +71,7 @@ function MapLink({ url }: { url: ContactContent['mapUrl'] & string }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 rounded-card border border-border bg-surface p-6 font-semibold text-link transition-colors hover:border-border-strong sm:col-span-2">
       دیدن نشانی روی نقشه
-      <ExternalLink className="site-glyph size-4" aria-hidden />
+      <ExternalLink className="size-4" aria-hidden />
     </a>
   );
 }

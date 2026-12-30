@@ -25,7 +25,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
     <div>
       <div className="relative max-w-[520px]">
         <label htmlFor={inputId} className="sr-only">جست‌وجو در سؤالات</label>
-        <Search className="site-glyph pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           id={inputId}
           type="search"

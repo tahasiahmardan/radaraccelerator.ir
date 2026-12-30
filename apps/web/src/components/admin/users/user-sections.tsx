@@ -233,7 +233,7 @@ export function DemoPasswordSection({ user, rights }: { user: AdminUserDetail; r
     setPassword(''); setConfirm('');
   }
   return (
-    <SectionCard title="ورود آزمایشی با رمز عبور" description="با تعیین رمز اختصاصی، حساب فعال می‌شود و نشست‌های قبلی پایان می‌یابند. رمز دست‌کم ۱۲ نویسه باشد." id="demo-login">
+    <SectionCard title="ورود آزمایشی با رمز عبور" description="با تعیین رمز اختصاصی، حساب فعال می‌شود و نشست‌های قبلی پایان می‌یابند. رمز دست‌کم ۸ نویسه باشد. از رمز اختصاصی و متنوع استفاده کنید." id="demo-login">
       <form className="space-y-4" onSubmit={submit}>
         <PasswordField id="demo-new-password" label="رمز عبور آزمایشی" value={password} onChange={setPassword} disabled={s.busy} />
         <PasswordField id="demo-confirm-password" label="تکرار رمز عبور" value={confirm} onChange={setConfirm} disabled={s.busy} />

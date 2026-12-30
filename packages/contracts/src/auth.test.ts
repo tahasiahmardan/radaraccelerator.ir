@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newPasswordSchema, normalizeMobile, registerSchema, requestOtpSchema, verifyOtpSchema } from './auth.js';
+import { demoPasswordSchema, newPasswordSchema, normalizeMobile, registerSchema, requestOtpSchema, verifyOtpSchema } from './auth.js';
 
 describe('normalizeMobile', () => {
   it.each([
@@ -57,5 +57,17 @@ describe('newPasswordSchema', () => {
     expect(newPasswordSchema.safeParse('Abcd123').success).toBe(false);
     expect(newPasswordSchema.safeParse('aaaaaaaa').success).toBe(false);
     expect(newPasswordSchema.parse('رمزعبور۱۲۳')).toBe('رمزعبور۱۲۳');
+  });
+});
+
+describe('demoPasswordSchema', () => {
+  it('accepts eight varied characters and longer existing passwords', () => {
+    expect(demoPasswordSchema.parse({ password: 'Abcd1234' }).password).toBe('Abcd1234');
+    expect(demoPasswordSchema.parse({ password: 'Abcd1234efGH' }).password).toBe('Abcd1234efGH');
+  });
+  it('rejects seven characters, repeated characters and passwords above the maximum', () => {
+    expect(demoPasswordSchema.safeParse({ password: 'Abcd123' }).success).toBe(false);
+    expect(demoPasswordSchema.safeParse({ password: '11111111' }).success).toBe(false);
+    expect(demoPasswordSchema.safeParse({ password: 'Abcd1234'.repeat(17) }).success).toBe(false);
   });
 });

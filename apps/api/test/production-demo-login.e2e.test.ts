@@ -44,7 +44,7 @@ it('only a real super admin can provision a non-admin demo password; login and r
     await prisma.client.roleAssignment.create({ data: { userId: user.id, role: 'company_member' } });
     await prisma.client.roleAssignment.create({ data: { userId: privileged.id, role: 'admin' } });
     await prisma.client.companyMember.create({ data: { userId: user.id, companyId: company.id, memberRole: 'owner' } });
-    const password = randomBytes(18).toString('base64url');
+    const password = randomBytes(6).toString('base64url'); // exactly eight characters
     const endpoint = `/admin/users/${user.id}/demo-password`;
     await http().post('/auth/demo/sign-in').send({ username, password }).expect(401);
     await http().post('/auth/otp/request').send({ mobile: username }).expect(400);
@@ -52,7 +52,8 @@ it('only a real super admin can provision a non-admin demo password; login and r
     await http().put(`/admin/users/${user.id}/status`).set('Cookie', admin).send({ status: 'active' }).expect(400);
     await http().put(endpoint).set('Cookie', manager).send({ password }).expect(403);
     await http().put(`/admin/users/${privileged.id}/demo-password`).set('Cookie', admin).send({ password }).expect(400);
-    await http().put(endpoint).set('Cookie', admin).send({ password: 'short' }).expect(400);
+    await http().put(endpoint).set('Cookie', admin).send({ password: 'Abcd123' }).expect(400);
+    await http().put(endpoint).set('Cookie', admin).send({ password: '11111111' }).expect(400);
     const activated = await http().put(endpoint).set('Cookie', admin).send({ password }).expect(200);
     expect(activated.body).toEqual({ ok: true });
     const stored = await prisma.client.passwordCredential.findUniqueOrThrow({ where: { userId: user.id } });

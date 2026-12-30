@@ -151,7 +151,7 @@ export const demoLoginSchema = z.object({
   password: existingPasswordSchema,
 }).strict();
 export const demoPasswordSchema = z.object({
-  password: newPasswordSchema.refine(v => v.length >= 12, 'رمز آزمایشی باید دست‌کم ۱۲ نویسه باشد.'),
+  password: newPasswordSchema,
 }).strict();
 export const verifySetupCodeSchema = z.object({ code: verifyOtpSchema.shape.code });
 export const adminMfaSchema = z.object({

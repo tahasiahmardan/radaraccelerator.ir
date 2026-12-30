@@ -14,7 +14,8 @@ const PAGES = [
   { id: 'services', url: '/services' },
   { id: 'resources', url: '/resources' },
   { id: 'news', url: '/news' },
-  { id: 'article', url: '/news/test-news-1' },
+  { id: 'article', url: '/news/test-news-1', detail: true },
+  { id: 'program', url: '/programs/next-export-acceleration', detail: true },
   { id: 'faq', url: '/faq' },
   { id: 'contact', url: '/contact' },
 ];
@@ -29,19 +30,21 @@ for (const pg of PAGES) {
         await page.locator('main h1').waitFor();
         await page.evaluate(() => document.fonts.ready);
         const hero = page.locator('section[aria-labelledby="section-heading"]');
-        if (pg.id === 'article') {
-          await expect(hero).toHaveCount(0);
-          const breadcrumb = page.getByRole('navigation', { name: 'مسیر صفحه' });
-          await expect(breadcrumb).toBeVisible();
-          const detailHero = page.locator('div.rounded-hero').filter({ has: breadcrumb });
-          await expect(detailHero).toHaveCSS('background-color', theme === 'dark' ? 'rgb(53, 189, 209)' : 'rgb(11, 18, 21)');
-          await expect(detailHero.locator('h1')).toHaveCSS('color', theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
+        await expect(hero).toHaveCSS('background-color', theme === 'dark' ? 'rgb(53, 189, 209)' : 'rgb(235, 247, 250)');
+        await expect(hero.locator('nav')).toHaveCount(0);
+        await expect(hero.locator('h1')).toBeVisible();
+        await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 0)');
+        await expect(hero.locator('p')).not.toBeEmpty();
+        if (pg.detail) {
+          await expect(hero.locator('svg')).toHaveCount(0);
+          if (pg.id === 'article') await expect(hero.locator('time')).toBeVisible();
+          if (pg.id === 'program') await expect(hero.getByText('در حال ثبت‌نام')).toBeVisible();
+          const title = await hero.locator('h1').boundingBox();
+          const copy = await hero.locator('p').boundingBox();
+          if (vp.name === 'mobile') expect(copy!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+          else expect(copy!.x + copy!.width).toBeLessThanOrEqual(title!.x);
         } else {
-          await expect(hero).toHaveCSS('background-color', theme === 'dark' ? 'rgb(53, 189, 209)' : 'rgb(235, 247, 250)');
-          await expect(hero.locator('nav')).toHaveCount(0);
-          await expect(hero.locator('h1')).toBeVisible();
           await expect(hero.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-          await expect(hero.locator('p')).not.toBeEmpty();
           const illustration = hero.locator('svg');
           await expect(illustration).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           await expect(illustration.locator('[fill="var(--section-hero-accent)"]')).toHaveCSS('fill', 'rgb(254, 167, 48)');

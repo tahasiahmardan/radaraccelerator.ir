@@ -31,9 +31,6 @@
 [data-theme='light'] {
   color-scheme: light;
   --section-hero-bg: #ebf7fa;
-  --page-hero-bg: var(--color-ink-block);
-  --page-hero-text: var(--color-on-ink);
-  --page-hero-crumb: 60%;
   --color-bg: var(--brand-bg);
   --color-surface: #ffffff;
   --color-surface-2: #f5f7f7;
@@ -71,9 +68,6 @@
 [data-theme='dark'] {
   color-scheme: dark;
   --section-hero-bg: var(--color-primary);
-  --page-hero-bg: var(--color-primary);
-  --page-hero-text: var(--color-on-primary);
-  --page-hero-crumb: 80%;
   --color-bg: #0e1416;
   --color-surface: #141c1f;
   --color-surface-2: #1a2427;
@@ -111,9 +105,6 @@
   [data-theme='system'] {
     color-scheme: dark;
     --section-hero-bg: var(--color-primary);
-    --page-hero-bg: var(--color-primary);
-    --page-hero-text: var(--color-on-primary);
-    --page-hero-crumb: 80%;
     --color-bg: #0e1416;
     --color-surface: #141c1f;
     --color-surface-2: #1a2427;

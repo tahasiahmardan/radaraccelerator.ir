@@ -5,8 +5,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { PageHero } from '@/components/site/page-hero';
 import { programDay, programStatusLabel } from '@/components/site/programs/program-format';
+import { SectionHero } from '@/components/site/section-hero';
 import { formatNumber } from '@/lib/format';
 import { getBranding, getMe, getPublicProgram } from '@/lib/server-api';
 import { siteUrl } from '@/lib/site-url';
@@ -39,13 +39,12 @@ export default async function ProgramPage({ params }: Props) {
   return (
     <>
       <StructuredData p={p} provider={brand?.name ?? 'رادار'} />
-      <PageHero
-        crumbs={[{ href: '/', label: 'خانه' }, { href: '/programs', label: 'برنامه‌ها' }, { label: p.title }]}
+      <SectionHero
         title={p.title}
-        meta={<Badge dot className={cn(status.tone === 'open' ? 'bg-primary text-black' : 'bg-on-ink/10 text-on-ink')}>{status.label}</Badge>}
+        meta={<Badge dot className={status.tone === 'open' ? 'bg-primary text-black ring-1 ring-black/25' : 'bg-black/10 text-black'}>{status.label}</Badge>}
       >
         {p.summary}
-      </PageHero>
+      </SectionHero>
 
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-5 pt-12 md:px-8 md:pt-16 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-12">

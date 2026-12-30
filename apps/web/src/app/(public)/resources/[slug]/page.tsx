@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { PageHero } from '@/components/site/page-hero';
 import { RichText } from '@/components/site/rich-text';
+import { SectionHero } from '@/components/site/section-hero';
 import { pageMetadata } from '@/lib/page-metadata';
 import { getResources } from '@/lib/server-api';
 import { lessons } from '../lessons';
@@ -35,12 +35,7 @@ export default async function ResourcePage({ params }: Props) {
   const back = `/resources?kind=${item.kind}`;
   return (
     <>
-      <PageHero
-        crumbs={[{ href: '/', label: 'خانه' }, { href: '/resources', label: 'منابع و محتوا' }, { href: back, label: kind }, { label: item.title }]}
-        title={item.title}
-      >
-        {item.summary}
-      </PageHero>
+      <SectionHero title={item.title}>{item.summary}</SectionHero>
       <article className="mx-auto max-w-[760px] px-5 pt-12 md:px-8 md:pt-16">
         {lesson.video ? (
           <figure className="mb-8">

@@ -40,6 +40,10 @@
   text-wrap: balance;
 }
 
+.meta {
+  margin-block-start: .375rem;
+}
+
 .row p {
   margin: 0;
   font-size: .9375rem;
@@ -62,6 +66,10 @@
     gap: clamp(1.5rem, 5vw, 5rem);
     padding: .75rem 2rem;
   }
+
+  /* CMS titles can be much longer than section names. Keep room for the lead. */
+  .detail { grid-template-columns: fit-content(48%) minmax(0, 1fr); }
+  .heading:only-child { grid-column: 1 / -1; }
 
   .icon { --icon-size: clamp(3.75rem, 6vw, 4.625rem); }
   .row p { max-width: 43rem; justify-self: end; font-size: 1rem; line-height: 1.7; }

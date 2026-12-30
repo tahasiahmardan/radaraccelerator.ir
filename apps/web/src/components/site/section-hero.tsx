@@ -57,19 +57,31 @@ const artwork = {
   ),
 };
 
-/** Public section landing pages only. Article and program details retain PageHero. */
-export function SectionHero({ page, title, children }: { page: keyof typeof artwork; title: string; children: ReactNode }) {
+type SectionHeroProps = {
+  /** Only landing pages have an illustration. */
+  page?: keyof typeof artwork;
+  title: string;
+  meta?: ReactNode;
+  children?: ReactNode;
+};
+
+export function SectionHero({ page, title, meta, children }: SectionHeroProps) {
   return (
     <section aria-labelledby="section-heading" className={styles.hero}>
-      <div className={styles.row}>
+      <div className={page ? styles.row : `${styles.row} ${styles.detail}`}>
         <div className={styles.heading}>
-          <svg aria-hidden="true" focusable="false" className={styles.icon} viewBox="0 0 64 64" fill="none"
-            stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round">
-            {artwork[page]}
-          </svg>
-          <h1 id="section-heading">{title}</h1>
+          {page ? (
+            <svg aria-hidden="true" focusable="false" className={styles.icon} viewBox="0 0 64 64" fill="none"
+              stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round">
+              {artwork[page]}
+            </svg>
+          ) : null}
+          <div>
+            <h1 id="section-heading">{title}</h1>
+            {meta ? <div className={styles.meta}>{meta}</div> : null}
+          </div>
         </div>
-        <p>{children}</p>
+        {children ? <p>{children}</p> : null}
       </div>
     </section>
   );

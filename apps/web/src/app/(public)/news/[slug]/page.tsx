@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ArticleCard, articleDate } from '@/components/site/article-card';
-import { PageHero } from '@/components/site/page-hero';
 import { RichText } from '@/components/site/rich-text';
+import { SectionHero } from '@/components/site/section-hero';
 import { jsonLd, pageMetadata } from '@/lib/page-metadata';
 import { getArticle, getBranding } from '@/lib/server-api';
 import { siteUrl } from '@/lib/site-url';
@@ -38,12 +38,11 @@ export default async function ArticlePage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
-      <PageHero
-        crumbs={[{ href: '/', label: 'خانه' }, { href: '/news', label: 'اخبار و بلاگ' }, { label: a.title }]}
+      <SectionHero
         title={a.title}
         meta={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-ink/70">
-            <span className="rounded-full bg-on-ink/10 px-2.5 py-0.5 font-semibold text-on-ink">{ARTICLE_TYPE_LABEL[a.type]}</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="rounded-full bg-black/10 px-2.5 py-0.5 font-semibold">{ARTICLE_TYPE_LABEL[a.type]}</span>
             <time dateTime={a.publishedAt}>{articleDate(a.publishedAt)}</time>
             <span aria-hidden>·</span>
             <span>{`${a.readingMinutes.toLocaleString('fa-IR')} دقیقه مطالعه`}</span>
@@ -51,7 +50,7 @@ export default async function ArticlePage({ params }: Props) {
         }
       >
         {a.excerpt}
-      </PageHero>
+      </SectionHero>
       <article className="mx-auto max-w-[760px] px-5 pt-12 md:px-8 md:pt-16">
         {a.coverImageUrl ? <img src={a.coverImageUrl} alt={a.title} className="mb-8 aspect-video w-full rounded-hero object-cover" /> : null}
         <RichText source={a.body} />

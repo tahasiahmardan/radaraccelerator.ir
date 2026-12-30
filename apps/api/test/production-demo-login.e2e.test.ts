@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -21,20 +22,59 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 
-it('rejects activation or OTP login for a non-dialable demo account', async () => {
-  const http = () => request(app.getHttpServer());
-  const superMobile = '09000000021';
-  await prisma.client.otpChallenge.deleteMany({ where: { mobile: superMobile } });
-  await http().post('/auth/otp/request').send({ mobile: superMobile }).expect(200);
-  const signIn = await http().post('/auth/otp/verify').send({ mobile: superMobile, code: '11111' }).expect(200);
-  const cookie = ([] as string[]).concat(signIn.headers['set-cookie'] ?? []).find(c => c.startsWith('radar_session='))!.split(';')[0]!;
-  const mobile = 'demo-user-integration';
-  const user = await prisma.client.user.create({ data: { fullName: 'کاربر نمایشی', mobile, status: 'inactive' } });
+const http = () => request(app.getHttpServer());
+async function signIn(mobile: string) {
+  await prisma.client.otpChallenge.deleteMany({ where: { mobile } });
+  await http().post('/auth/otp/request').send({ mobile }).expect(200);
+  const response = await http().post('/auth/otp/verify').send({ mobile, code: '11111' }).expect(200);
+  return ([] as string[]).concat(response.headers['set-cookie'] ?? []).find(c => c.startsWith('radar_session='))!.split(';')[0]!;
+}
+
+it('only a real super admin can provision a non-admin demo password; login and revocation work without OTP', async () => {
+  const admin = await signIn('09000000021');
+  const manager = await signIn('09000000023');
+  const username = 'demo-user-03';
+  const user = await prisma.client.user.create({ data: { fullName: 'کاربر نمایشی', mobile: username, status: 'inactive' } });
+  const privileged = await prisma.client.user.create({ data: { fullName: 'مدیر نمایشی', mobile: 'demo-user-11', status: 'inactive' } });
+  const company = await prisma.client.company.create({ data: { name: 'شرکت تست ورود' } });
   try {
-    await http().put(`/admin/users/${user.id}/status`).set('Cookie', cookie).send({ status: 'active' }).expect(400);
-    await http().post('/auth/otp/request').send({ mobile }).expect(400);
-    expect((await prisma.client.user.findUniqueOrThrow({ where: { id: user.id } })).status).toBe('inactive');
+    await prisma.client.roleAssignment.create({ data: { userId: user.id, role: 'company_member' } });
+    await prisma.client.roleAssignment.create({ data: { userId: privileged.id, role: 'admin' } });
+    await prisma.client.companyMember.create({ data: { userId: user.id, companyId: company.id, memberRole: 'owner' } });
+    const password = randomBytes(18).toString('base64url');
+    const endpoint = `/admin/users/${user.id}/demo-password`;
+    await http().post('/auth/demo/sign-in').send({ username, password }).expect(401);
+    await http().post('/auth/otp/request').send({ mobile: username }).expect(400);
+    await http().post('/auth/password/sign-in').send({ mobile: username, password }).expect(400);
+    await http().put(`/admin/users/${user.id}/status`).set('Cookie', admin).send({ status: 'active' }).expect(400);
+    await http().put(endpoint).set('Cookie', manager).send({ password }).expect(403);
+    await http().put(`/admin/users/${privileged.id}/demo-password`).set('Cookie', admin).send({ password }).expect(400);
+    await http().put(endpoint).set('Cookie', admin).send({ password: 'short' }).expect(400);
+    const activated = await http().put(endpoint).set('Cookie', admin).send({ password }).expect(200);
+    expect(activated.body).toEqual({ ok: true });
+    const stored = await prisma.client.passwordCredential.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(stored.hash).not.toContain(password);
+    await http().post('/auth/demo/sign-in').send({ username, password: 'incorrect' }).expect(401);
+    const response = await http().post('/auth/demo/sign-in').send({ username, password }).expect(200);
+    expect(response.body).toEqual({ ok: true });
+    const cookie = ([] as string[]).concat(response.headers['set-cookie'] ?? []).find(c => c.startsWith('radar_session='))!.split(';')[0]!;
+    const me = await http().get('/me').set('Cookie', cookie).expect(200);
+    expect(me.body.id).toBe(user.id);
+    expect(me.body.roles).toEqual(['company_member']);
+    await http().get('/admin/users').set('Cookie', cookie).expect(403);
+    await http().put(`/admin/users/${user.id}/roles`).set('Cookie', admin).send({ roles: ['super_admin'] }).expect(400);
+    const replacement = randomBytes(18).toString('base64url');
+    await http().put(endpoint).set('Cookie', admin).send({ password: replacement }).expect(200);
+    await http().get('/me').set('Cookie', cookie).expect(401);
+    await http().post('/auth/demo/sign-in').send({ username, password }).expect(401);
+    const signedAgain = await http().post('/auth/demo/sign-in').send({ username, password: replacement }).expect(200);
+    const secondCookie = ([] as string[]).concat(signedAgain.headers['set-cookie'] ?? []).find(c => c.startsWith('radar_session='))!.split(';')[0]!;
+    await http().put(`/admin/users/${user.id}/status`).set('Cookie', admin).send({ status: 'inactive' }).expect(200);
+    await http().get('/me').set('Cookie', secondCookie).expect(401);
+    await http().post('/auth/demo/sign-in').send({ username, password: replacement }).expect(401);
+    await http().post('/auth/demo/sign-in').send({ username: 'demo-user-21', password }).expect(400);
   } finally {
-    await prisma.client.user.delete({ where: { id: user.id } });
+    await prisma.client.user.deleteMany({ where: { id: { in: [user.id, privileged.id] } } });
+    await prisma.client.company.delete({ where: { id: company.id } });
   }
 });

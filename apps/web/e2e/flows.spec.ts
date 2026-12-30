@@ -378,9 +378,15 @@ test.describe('public content pages', () => {
 
   test('resources can be filtered by kind', async ({ page }) => {
     await page.goto('/resources');
+    const items = page.getByRole('list', { name: 'منابع' }).getByRole('listitem');
+    const videos = items.filter({ has: page.getByText('ویدیو', { exact: true }) });
+    await expect(videos.first()).toBeVisible();
+    const count = await videos.count();
+    expect(count).toBeLessThan(await items.count());
     await page.getByRole('navigation', { name: 'نوع منبع' }).getByRole('link', { name: 'ویدیو' }).click();
     await expect(page).toHaveURL(/kind=video/);
-    await expect(page.getByRole('list', { name: 'منابع' }).getByRole('listitem')).toHaveCount(1);
+    await expect(items).toHaveCount(count);
+    await expect(videos).toHaveCount(count);
   });
 });
 

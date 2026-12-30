@@ -4,6 +4,7 @@ import {
   PRIVILEGED_ROLES,
   toAsciiDigits,
   normalizeMobile,
+  isDemoLoginId,
   type ActivityEntry,
   type AdminUserDetail,
   type AdminUserPage,
@@ -19,6 +20,7 @@ import { AccessService } from '../access/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CompaniesService } from '../companies/companies.service.js';
 import { SessionService } from './session.service.js';
+import { hashPassword } from './password.service.js';
 
 type Actor = { id: string; ip: string | null };
 
@@ -125,7 +127,7 @@ export class UsersAdminService {
     const before = await this.target(id);
     await this.guardPrivilegedTarget(actor.id, id);
     if (status === 'active' && before.mobile.startsWith('demo-user-') && !normalizeMobile(before.mobile)) {
-      throw new BadRequestException('حساب نمایشی بدون شمارهٔ واقعی قابل فعال‌سازی نیست.');
+      throw new BadRequestException('حساب نمایشی فقط از مسیر تعیین رمز آزمایشی قابل فعال‌سازی است.');
     }
     if (before.status === status) return this.detail(id);
     if (status !== 'active') await this.guardLastSuperAdmin(id);
@@ -137,10 +139,40 @@ export class UsersAdminService {
     return this.detail(id);
   }
 
+  /** Only a signed-in real super administrator can activate/rotate a known demo credential. */
+  async setDemoPassword(actor: Actor, id: string, password: string): Promise<{ ok: true }> {
+    await this.access.require(actor.id, 'users.permissions');
+    const admin = await this.prisma.client.user.findUnique({ where: { id: actor.id }, select: {
+      mobile: true, status: true, roles: { select: { role: true } },
+    } });
+    if (!admin || admin.status !== 'active' || !normalizeMobile(admin.mobile) || !admin.roles.some(r => r.role === 'super_admin')) {
+      throw new ForbiddenException('فقط مدیر ارشد واقعی می‌تواند رمز آزمایشی تعیین کند.');
+    }
+    const target = await this.target(id);
+    if (!isDemoLoginId(target.mobile) || target.status === 'archived' || await this.access.isAdministrator(id)) {
+      throw new BadRequestException('برای این حساب امکان ورود آزمایشی وجود ندارد.');
+    }
+    const hash = await hashPassword(password);
+    await this.prisma.client.$transaction(async tx => {
+      const updated = await tx.user.updateMany({
+        where: { id, mobile: target.mobile, status: { not: 'archived' }, roles: { none: { role: { in: [...PRIVILEGED_ROLES] } } } },
+        data: { status: 'active' },
+      });
+      if (updated.count !== 1) throw new ConflictException('وضعیت حساب تغییر کرده؛ دوباره تلاش کنید.');
+      await tx.passwordCredential.upsert({ where: { userId: id }, create: { userId: id, hash }, update: { hash } });
+      await this.sessions.revokeAll(id, tx);
+      await tx.auditLog.create({ data: {
+        actorId: actor.id, action: 'user.demo_password_set', entityType: 'user', entityId: id, ip: actor.ip,
+      } });
+    });
+    return { ok: true };
+  }
+
   async setRoles(actor: Actor, id: string, roles: AssignableRole[]): Promise<AdminUserDetail> {
     await this.access.require(actor.id, 'users.manage');
     if (id === actor.id) throw new BadRequestException('نقش‌های خودتان را نمی‌توانید تغییر دهید.');
-    await this.target(id);
+    const target = await this.target(id);
+    if (isDemoLoginId(target.mobile) && roles.some(r => PRIVILEGED_ROLES.includes(r))) throw new BadRequestException('حساب آزمایشی رمزی نمی‌تواند نقش مدیریتی داشته باشد.');
     const current = (await this.access.rolesAndProfiles([id])).get(id)!.roles;
     await this.checkRoleChange(actor.id, current, roles);
     const next = [...new Set(roles)];

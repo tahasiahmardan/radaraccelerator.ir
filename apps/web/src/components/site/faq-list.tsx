@@ -74,7 +74,7 @@ function FaqQuestion({ item }: { item: FaqItem }) {
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-semibold"
           onClick={() => setExpanded((open) => !open)}>
           {item.question}
-          <span aria-hidden className={`site-icon grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
+          <span aria-hidden className={`site-icon grid size-7 shrink-0 place-items-center rounded-full border border-border text-muted transition-[background-color,color,transform,rotate] duration-300 motion-reduce:transition-none ${expanded ? 'rotate-45' : ''}`}>+</span>
         </button>
       </h3>
       <div id={answerId} aria-hidden={!expanded}

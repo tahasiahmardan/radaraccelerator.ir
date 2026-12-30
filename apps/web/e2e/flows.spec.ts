@@ -96,6 +96,39 @@ test('invalid mobile shows an inline error', async ({ page }) => {
   await expect(page.locator('#mobile-error')).toContainText('شماره‌ی موبایل معتبر نیست');
 });
 
+test('auth error icon keeps its semantic colors on hover', async ({ page, context }) => {
+  for (const theme of ['light', 'dark']) {
+    await context.addCookies([{ name: 'radar_theme', value: theme, url: process.env.WEB_URL ?? 'http://localhost:3000' }]);
+    await page.goto('/login?demo=1');
+    await page.getByRole('button', { name: 'ورود با رمز عبور' }).click();
+    const icon = page.locator('#auth-error svg');
+    await expect(icon).toBeVisible();
+    await expect(icon).not.toHaveClass(/\bsite-glyph\b/);
+    const before = await icon.evaluate(el => {
+      const style = getComputedStyle(el);
+      return { color: style.color, background: style.backgroundColor, shadow: style.boxShadow };
+    });
+    await icon.hover();
+    await page.waitForTimeout(350); // the normal site hover transition is 300ms
+    await expect(icon).toHaveCSS('color', before.color);
+    await expect(icon).toHaveCSS('background-color', before.background);
+    await expect(icon).toHaveCSS('box-shadow', before.shadow);
+
+    // Non-error controls keep their existing site hover behavior.
+    const eye = page.getByRole('button', { name: 'نمایش رمز عبور' });
+    const accent = await eye.evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--color-accent)';
+      el.appendChild(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    await eye.hover();
+    await expect(eye).toHaveCSS('background-color', accent);
+  }
+});
+
 test('wrong code shows an error and keeps the user on the code step', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('شماره‌ی موبایل').fill(ACCOUNTS.companyL2);

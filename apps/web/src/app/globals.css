@@ -92,6 +92,7 @@ html[data-theme='dark'] [data-logo-theme='dark'] { display: block; }
 }
 
 /* Only opt-in icons in the public and auth layouts, never workspace controls.
+   Error indicators must not opt in: their semantic danger colors stay constant.
    A tile already has a background; inline glyphs need a halo without changing layout. */
 :where([data-site-icons]) :is(.site-icon, .site-glyph) {
   transition-property: background-color, color, box-shadow, transform, translate, rotate;

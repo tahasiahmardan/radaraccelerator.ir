@@ -11,6 +11,9 @@ import { PrismaService } from '../src/core/prisma.service.js';
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://radar:radar@localhost:5432/radar_test';
 process.env.APP_ENV = 'test';
 process.env.OTP_DEV_FIXED_CODE = '11111';
+// Like the other integration suites, isolate this test from the shared runner IP's OTP quota.
+// This is test-only; the Production limits remain unchanged.
+process.env.OTP_MAX_PER_IP_HOUR = '100000';
 
 let app: INestApplication;
 let prisma: PrismaService;

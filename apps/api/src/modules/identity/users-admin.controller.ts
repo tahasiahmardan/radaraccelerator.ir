@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import {
   createUserSchema,
+  demoPasswordSchema,
   setUserProfilesSchema,
   setUserRolesSchema,
   setUserStatusSchema,
@@ -43,6 +44,11 @@ export class UsersAdminController {
   @Put(':id/status')
   status(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: setUserStatusSchema }) body: z.output<typeof setUserStatusSchema>) {
     return this.users.setStatus({ id: user.id, ip: clientIp(req) }, id, body.status);
+  }
+
+  @Put(':id/demo-password')
+  demoPassword(@CurrentUser() user: SessionUser, @Req() req: RadarRequest, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: demoPasswordSchema }) body: z.output<typeof demoPasswordSchema>) {
+    return this.users.setDemoPassword({ id: user.id, ip: clientIp(req) }, id, body.password);
   }
 
   @Put(':id/roles')

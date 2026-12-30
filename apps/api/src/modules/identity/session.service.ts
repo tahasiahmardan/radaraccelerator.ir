@@ -1,3 +1,4 @@
+import { isDemoLoginId } from '@radar/contracts';
 import type { Prisma } from '@radar/db';
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
@@ -6,7 +7,7 @@ import { APP_CONFIG, type AppConfig } from '../../core/config.js';
 import { AccessService } from '../access/access.service.js';
 import { PrismaService } from '../../core/prisma.service.js';
 
-export type SessionAuthMethod = 'otp' | 'password' | 'mfa';
+export type SessionAuthMethod = 'otp' | 'password' | 'mfa' | 'demo_password';
 
 export const SESSION_COOKIE = 'radar_session';
 const TOUCH_INTERVAL_MS = 5 * 60_000;
@@ -39,7 +40,7 @@ export class SessionService {
         userId,
         authMethod,
         tokenHash: sha256(token),
-        expiresAt: new Date(Date.now() + this.config.sessionDays * 86_400_000),
+        expiresAt: new Date(Date.now() + (authMethod === 'demo_password' ? 8 * 3_600_000 : this.config.sessionDays * 86_400_000)),
         ip: meta.ip,
         userAgent: meta.userAgent?.slice(0, 300) ?? null,
       },
@@ -58,9 +59,12 @@ export class SessionService {
     const db = this.prisma.client;
     const s = await db.session.findUnique({
       where: { tokenHash: sha256(token) },
-      include: { user: { select: { status: true } } },
+      include: { user: { select: { status: true, mobile: true } } },
     });
     if (!s || s.revokedAt || s.expiresAt <= new Date() || s.user.status !== 'active') return null;
+    if (s.authMethod === 'demo_password' || s.user.mobile.startsWith('demo-user-')) {
+      if (s.authMethod !== 'demo_password' || !isDemoLoginId(s.user.mobile) || await this.access.isAdministrator(s.userId)) return null;
+    }
     // A password-enabled admin cannot reuse a pre-enrolment or password-only session.
     // Check current roles, including users promoted after their original sign-in.
     if (s.authMethod !== 'mfa' && await db.passwordCredential.findUnique({ where: { userId: s.userId }, select: { userId: true } })) {

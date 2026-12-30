@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { ActivityList } from '@/components/admin/users/activity-list';
 import { BackLink, StatusBadge, USERS_BASE } from '@/components/admin/users/bits';
 import { canEditTarget, type EditRights } from '@/components/admin/users/rights';
-import { AccountSection, PermissionsSection, RolesSection, StatusSection } from '@/components/admin/users/user-sections';
+import { AccountSection, DemoPasswordSection, PermissionsSection, RolesSection, StatusSection } from '@/components/admin/users/user-sections';
 import { requireModule } from '@/components/workspace/workspace-route';
 import { formatJalaliDate, formatSince, toPersianDigits } from '@/lib/format';
 import { getAdminUser, getPermissionProfiles } from '@/lib/server-api';
@@ -25,7 +25,7 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
     superActor: me.roles.includes('super_admin'),
   };
   const facts = [
-    { icon: Smartphone, label: 'موبایل', value: <span dir="ltr">{toPersianDigits(user.mobile)}</span> },
+    { icon: Smartphone, label: user.mobile.startsWith('demo-user-') ? 'شناسهٔ آزمایشی' : 'موبایل', value: <span dir="ltr">{user.mobile.startsWith('demo-user-') ? user.mobile : toPersianDigits(user.mobile)}</span> },
     { icon: Mail, label: 'ایمیل', value: user.email ? <span dir="ltr">{user.email}</span> : 'ثبت نشده' },
     { icon: CalendarDays, label: 'عضویت', value: formatJalaliDate(new Date(user.createdAt), { dateStyle: 'medium' }) },
     { icon: Clock, label: 'آخرین ورود', value: user.lastSeenAt ? formatSince(new Date(user.lastSeenAt)) : 'هنوز وارد نشده' },
@@ -61,6 +61,7 @@ export default async function AdminUserPage({ params, searchParams }: { params: 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <AccountSection user={user} editable={canEditTarget(rights, user)} />
+          <DemoPasswordSection user={user} rights={rights} />
           <RolesSection user={user} rights={rights} />
           <PermissionsSection user={user} profiles={profiles} rights={rights} />
         </div>

@@ -60,6 +60,7 @@ pnpm install --frozen-lockfile --lockfile-only --ignore-scripts --config.dangero
 | `ADMIN_NAME` | نام مدیر ارشد | نام مدیر ارشد | اختیاری |
 | `OTP_DEV_FIXED_CODE` | `11111` (تا وصل شدن سرویس پیامک) | **تعریف نشود.** اگر تعریف شود، API بالا نمی‌آید | |
 | `SEED_ON_START` | `true` (حساب‌های آزمایشی) | **تعریف نشود** | روی Production نادیده گرفته می‌شود |
+| `SEED_PRODUCTION_DEMO_ON_START` | تعریف نشود | اختیاری، فقط یک بار پس از پشتیبان | ورود گزینشی داده‌های نمایشی با حساب‌های ابتدا غیرفعال؛ [راهنما](../process/test-accounts.md#ورود-یکبارهٔ-نمونههای-منتخب-به-production) |
 | `FILES_DRIVER` | `disk` | `s3` اگر فضای ذخیره‌سازی اشیای گردو فعال است؛ وگرنه `disk` | |
 | `FILES_DIR` | `/data/files` | با `disk` **لازم است** | روی دیسک ماندگار |
 | `FILES_S3_BUCKET`، `FILES_S3_ENDPOINT`، `FILES_S3_REGION`، `FILES_S3_ACCESS_KEY_ID`، `FILES_S3_SECRET_ACCESS_KEY` | — | با `s3` | P-35 |

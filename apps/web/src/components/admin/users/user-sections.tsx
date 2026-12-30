@@ -2,6 +2,8 @@
 
 import {
   ASSIGNABLE_ROLES,
+  isDemoLoginId,
+  demoPasswordSchema,
   PRIVILEGED_ROLES,
   ROLE_LABELS,
   updateUserSchema,
@@ -16,6 +18,7 @@ import { Archive, CheckCircle2, Info, Power, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { PasswordField } from '@/components/auth/password-field';
 import { api, type ClientApiError } from '@/lib/client-api';
 import { PROFILES_BASE } from './bits';
 import { PermissionMatrix } from './permission-matrix';
@@ -104,7 +107,7 @@ export function AccountSection({ user, editable }: { user: AdminUserDetail; edit
           <Input id="fullName" value={fullName} disabled={!editable} onChange={(e) => { setFullName(e.target.value); s.setSaved(false); }} aria-invalid={!!errors.fullName || undefined} aria-describedby={errors.fullName ? 'fullName-error' : undefined} />
         </Field>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field id="mobile" label="شماره‌ی موبایل" hint="شماره‌ی ورود؛ این‌جا عوض نمی‌شود.">
+          <Field id="mobile" label={user.mobile.startsWith('demo-user-') ? 'شناسهٔ آزمایشی' : 'شماره‌ی موبایل'} hint="شناسه‌ی ورود؛ این‌جا عوض نمی‌شود.">
             <Input id="mobile" value={user.mobile} disabled dir="ltr" className="text-start" aria-describedby="mobile-hint" />
           </Field>
           <Field id="email" label="ایمیل" optional error={errors.email}>
@@ -140,7 +143,7 @@ export function RolesSection({ user, rights }: { user: AdminUserDetail; rights: 
           <span className="block text-muted">نقش شرکت با عضویت در شرکت می‌آید و این‌جا تغییر نمی‌کند.</span>
         </div>
       ) : null}
-      <RolePicker value={roles} onChange={(r) => { setRoles(r); s.setSaved(false); }} canPrivileged={editable && rights.permissions} canSuper={editable && rights.superActor} />
+      <RolePicker value={roles} onChange={(r) => { setRoles(r); s.setSaved(false); }} canPrivileged={editable && rights.permissions && !isDemoLoginId(user.mobile)} canSuper={editable && rights.superActor && !isDemoLoginId(user.mobile)} />
       {editable ? null : (
         <ReadOnlyNote>
           {rights.self ? 'نقش‌های خودتان را نمی‌توانید تغییر دهید؛ مدیر دیگری باید این کار را بکند.' : 'برای تغییر نقش‌های این حساب مجوز ندارید.'}
@@ -213,6 +216,37 @@ export function PermissionsSection({ user, profiles, rights }: { user: AdminUser
   );
 }
 
+/** Credentials are provisioned in the verified administrator session, never embedded in seed data. */
+export function DemoPasswordSection({ user, rights }: { user: AdminUserDetail; rights: EditRights }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+  const s = useSave<{ password: string }>(`/admin/users/${user.id}/demo-password`, 'PUT');
+  if (!rights.superActor || !rights.permissions || rights.self || user.status === 'archived' ||
+      !isDemoLoginId(user.mobile) || user.roles.some(r => PRIVILEGED_ROLES.includes(r))) return null;
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setLocalError(null);
+    const parsed = demoPasswordSchema.safeParse({ password });
+    if (!parsed.success) { setLocalError(parsed.error.issues[0]?.message ?? 'رمز معتبر نیست.'); return; }
+    if (password !== confirm) { setLocalError('تکرار رمز یکسان نیست.'); return; }
+    await s.save(parsed.data);
+    setPassword(''); setConfirm('');
+  }
+  return (
+    <SectionCard title="ورود آزمایشی با رمز عبور" description="با تعیین رمز اختصاصی، حساب فعال می‌شود و نشست‌های قبلی پایان می‌یابند. رمز دست‌کم ۱۲ نویسه باشد." id="demo-login">
+      <form className="space-y-4" onSubmit={submit}>
+        <PasswordField id="demo-new-password" label="رمز عبور آزمایشی" value={password} onChange={setPassword} disabled={s.busy} />
+        <PasswordField id="demo-confirm-password" label="تکرار رمز عبور" value={confirm} onChange={setConfirm} disabled={s.busy} />
+        {localError || s.error ? <Alert tone="danger" title={localError ?? s.error ?? ''} /> : null}
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="secondary" loading={s.busy}>تعیین رمز و فعال‌سازی</Button><Saved show={s.saved} />
+        </div>
+      </form>
+      <p className="mt-4 text-sm leading-6 text-muted">برای ورود با شناسهٔ <code dir="ltr">{user.mobile}</code>، صفحهٔ <Link href="/login?demo=1" className="text-link hover:underline">ورود آزمایشی</Link> را در پنجرهٔ خصوصی مرورگر باز کنید.</p>
+    </SectionCard>
+  );
+}
+
 // ── Status ────────────────────────────────────────────────────────────────
 const STATUS_ACTIONS: Record<UserStatus, { to: UserStatus; label: string; icon: ReactNode; confirm: string; danger?: boolean }[]> = {
   active: [
@@ -237,7 +271,7 @@ export function StatusSection({ user, rights }: { user: AdminUserDetail; rights:
       </div>
       {editable ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          {STATUS_ACTIONS[user.status].map((a) => (
+          {STATUS_ACTIONS[user.status].filter(a => a.to !== 'active' || !user.mobile.startsWith('demo-user-')).map((a) => (
             <Button key={a.to} variant={a.danger ? "destructive" : "secondary"} onClick={() => setPending(a)}>
               {a.icon}
               {a.label}

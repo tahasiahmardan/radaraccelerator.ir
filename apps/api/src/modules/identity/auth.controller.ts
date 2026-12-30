@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { adminMfaSchema, registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, verifySetupCodeSchema, type OtpSignInResult, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
+import { adminMfaSchema, demoLoginSchema, registerSchema, requestOtpSchema, verifyOtpSchema, passwordSignInSchema, setPasswordSchema, resetPasswordSchema, verifySetupCodeSchema, type OtpSignInResult, type PasswordSignInResult, type RegisterResult, type RequestOtpResult } from '@radar/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { clientIp, CurrentUser, Public, type RadarRequest, type SessionUser } from '../../core/http.js';
@@ -122,6 +122,26 @@ export class AuthController {
     }
     const sessionId = await this.startSession(user.id, req, res, user.requiresMfa ? 'mfa' : 'password', user.hash);
     await this.audit.record({ actorId: user.id, action: 'user.signed_in', entityType: 'session', entityId: sessionId, ip });
+    return { ok: true };
+  }
+
+  @Public()
+  @Post('demo/sign-in')
+  @HttpCode(200)
+  async demoSignIn(
+    @Body({ schema: demoLoginSchema }) body: z.output<typeof demoLoginSchema>,
+    @Req() req: RadarRequest,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    const ip = clientIp(req);
+    const user = await this.passwords.authenticateDemo(body.username, body.password, ip).catch(async (err: unknown) => {
+      if (err instanceof UnauthorizedException) {
+        await this.audit.record({ action: 'auth.sign_in_failed', data: { username: body.username, method: 'demo_password' }, ip });
+      }
+      throw err;
+    });
+    const sessionId = await this.startSession(user.id, req, res, 'demo_password', user.hash);
+    await this.audit.record({ actorId: user.id, action: 'user.signed_in', entityType: 'session', entityId: sessionId, data: { method: 'demo_password' }, ip });
     return { ok: true };
   }
 

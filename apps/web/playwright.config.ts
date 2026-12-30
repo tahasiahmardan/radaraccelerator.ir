@@ -17,7 +17,7 @@ export default defineConfig({
     launchOptions: process.env.PW_CHROME_PATH ? { executablePath: process.env.PW_CHROME_PATH } : {},
   },
   projects: [
-    { name: 'flows', testMatch: /flows\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'flows', testMatch: /(flows|demo-login)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'a11y', testMatch: /a11y\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'screenshots', testMatch: /screenshots\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'design-system', testMatch: /design-system\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },

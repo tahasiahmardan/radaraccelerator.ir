@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { AdminMfaResult, InternalOtpPurpose, PasswordStatus } from '@radar/contracts';
-import { PRIVILEGED_ROLES } from '@radar/contracts';
+import { isDemoLoginId, PRIVILEGED_ROLES } from '@radar/contracts';
 import { Prisma } from '@radar/db';
 import { PrismaService } from '../../core/prisma.service.js';
 import { AccessService } from '../access/access.service.js';
@@ -77,6 +77,14 @@ export class PasswordService {
     const hash = user?.status === 'active' ? user.password?.hash ?? null : null;
     if (!(await verifyPassword(password, hash)) || !user || !hash) throw new UnauthorizedException(BAD);
     return { id: user.id, hash, requiresMfa: await this.access.requiresMfa(user.id) };
+  }
+
+  async authenticateDemo(username: string, password: string, ip: string | null) {
+    if (!isDemoLoginId(username)) throw new UnauthorizedException(BAD);
+    const user = await this.authenticate(username, password, ip);
+    // An administrator is never allowed to use the password-only demo route, even with MFA opt-out.
+    if (user.requiresMfa || await this.access.isAdministrator(user.id)) throw new UnauthorizedException(BAD);
+    return user;
   }
 
   async requiresPasswordMfa(userId: string): Promise<boolean> {
@@ -171,6 +179,7 @@ export class PasswordService {
 
   async set(userId: string, sessionId: string, input: { password: string; currentPassword?: string; code?: string; proof?: string }, ip: string | null) {
     const { user, requiresMfa, recentOtp, session } = await this.state(userId, sessionId);
+    if (isDemoLoginId(user.mobile)) throw new UnauthorizedException('رمز حساب آزمایشی را مدیر ارشد از پنل کاربران تغییر می‌دهد.');
     await this.limit(user.mobile, ip);
     if (user.password) {
       if (requiresMfa && session.authMethod !== 'mfa') throw new UnauthorizedException(BAD);

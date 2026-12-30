@@ -142,6 +142,17 @@ export const passwordSignInSchema = z.object({
   code: verifyOtpSchema.shape.code.optional(),
   proof: passwordProofSchema.optional(),
 });
+/** Password-only sign-in is reserved for explicitly provisioned, non-admin seed identities. */
+export function isDemoLoginId(value: string): boolean {
+  return /^demo-user-(01|02|03|04|11|12|13|14|15|31)$/.test(value);
+}
+export const demoLoginSchema = z.object({
+  username: z.string().trim().toLowerCase().refine(isDemoLoginId, 'شناسهٔ حساب آزمایشی معتبر نیست.'),
+  password: existingPasswordSchema,
+}).strict();
+export const demoPasswordSchema = z.object({
+  password: newPasswordSchema.refine(v => v.length >= 12, 'رمز آزمایشی باید دست‌کم ۱۲ نویسه باشد.'),
+}).strict();
 export const verifySetupCodeSchema = z.object({ code: verifyOtpSchema.shape.code });
 export const adminMfaSchema = z.object({
   enabled: z.boolean(),

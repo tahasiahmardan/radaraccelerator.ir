@@ -3,6 +3,7 @@ import {
   ADMIN_USERS_PAGE_SIZE,
   PRIVILEGED_ROLES,
   toAsciiDigits,
+  normalizeMobile,
   type ActivityEntry,
   type AdminUserDetail,
   type AdminUserPage,
@@ -123,6 +124,9 @@ export class UsersAdminService {
     if (id === actor.id) throw new BadRequestException('وضعیت حساب خودتان را نمی‌توانید تغییر دهید.');
     const before = await this.target(id);
     await this.guardPrivilegedTarget(actor.id, id);
+    if (status === 'active' && before.mobile.startsWith('demo-user-') && !normalizeMobile(before.mobile)) {
+      throw new BadRequestException('حساب نمایشی بدون شمارهٔ واقعی قابل فعال‌سازی نیست.');
+    }
     if (before.status === status) return this.detail(id);
     if (status !== 'active') await this.guardLastSuperAdmin(id);
     await this.prisma.client.$transaction(async (tx) => {

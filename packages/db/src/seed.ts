@@ -1,16 +1,20 @@
 /**
- * Development / staging seed. Every record here is a clearly marked TEST record, never real content.
- * Idempotent: safe to run repeatedly.
+ * Development / staging seed, plus an explicitly opted-in, one-time Production demo import.
+ * Production imports only the program/form/user/company fixtures, with no login-capable accounts.
  */
 import path from 'node:path';
 import { config } from 'dotenv';
-import { DEFAULT_BRAND_TOKENS, defaultStages, type BrandTokens, type FormDefinition } from '@radar/contracts';
+import { DEFAULT_BRAND_TOKENS, defaultStages, normalizeMobile, type BrandTokens, type FormDefinition } from '@radar/contracts';
 import { applyBaseline } from './baseline.js';
-import { createPrismaClient, type LifecycleLevel, type LifecycleSubStatus, type Role } from './index.js';
+import { createPrismaClient, type LifecycleLevel, type LifecycleSubStatus, type Role, type Prisma } from './index.js';
 
 config({ path: path.resolve(import.meta.dirname, '../../../.env') });
 
-const prisma = createPrismaClient();
+const client = createPrismaClient();
+const productionDemo = process.argv.includes('--production-demo');
+const production = process.env.APP_ENV === 'production' || (!process.env.APP_ENV && process.env.NODE_ENV === 'production');
+const demoMobile = (mobile: string) => productionDemo ? `demo-user-${mobile.slice(-2)}` : mobile;
+const DEMO_IMPORT_ACTION = 'system.production_demo_seeded.v1';
 
 export const DEFAULT_BRAND: BrandTokens = DEFAULT_BRAND_TOKENS;
 
@@ -269,28 +273,29 @@ export const SEED_USERS: SeedUser[] = [
   { mobile: '09000000031', fullName: 'کوچ و منتور آزمایشی', roles: ['coach', 'mentor'], staff: ['coach', 'mentor'] },
 ];
 
-async function main() {
-  // Brand defaults and built-in permission profiles: the same baseline production gets (bootstrap.ts).
-  const profiles = await applyBaseline(prisma);
+// The normal development seed retains its behavior. Production must pass preflight in a single
+// transaction before creating any of these fixtures, and never invokes the CMS section.
+async function seedData(prisma: Prisma.TransactionClient, profiles: Map<string, { id: string }>) {
 
   await prisma.program.upsert({
     where: { id: PROGRAM_ID },
     create: { id: PROGRAM_ID, title: '[آزمایشی] برنامه‌ی شتاب‌دهی نمونه', status: 'ongoing', ...testPublic('sample-acceleration') },
-    update: testPublic('sample-acceleration'),
+    update: productionDemo ? {} : testPublic('sample-acceleration'),
   });
 
   const now = Date.now();
-  const callWindow = { applyFrom: new Date(now - 3 * DAY), applyUntil: new Date(now + 30 * DAY), startsOn: new Date(now + 45 * DAY) };
+  // Keep the upcoming test program visible but do not solicit real applications.
+  const callWindow = { applyFrom: productionDemo ? null : new Date(now - 3 * DAY), applyUntil: productionDemo ? null : new Date(now + 30 * DAY), startsOn: new Date(now + 45 * DAY) };
   await prisma.program.upsert({
     where: { id: UPCOMING_PROGRAM_ID },
     create: { id: UPCOMING_PROGRAM_ID, title: '[آزمایشی] دوره‌ی بعدی شتاب‌دهی صادرات', status: 'upcoming', capacity: 30, ...callWindow, ...testPublic('next-export-acceleration') },
     // Dates move with each seed run so the test call for applications stays open.
-    update: { ...callWindow, ...testPublic('next-export-acceleration') },
+    update: productionDemo ? {} : { ...callWindow, ...testPublic('next-export-acceleration') },
   });
   await prisma.program.upsert({
     where: { id: COMPLETED_PROGRAM_ID },
     create: { id: COMPLETED_PROGRAM_ID, title: '[آزمایشی] دوره‌ی برگزارشده', status: 'completed', startsOn: new Date('2026-03-21'), endsOn: new Date('2026-09-22'), capacity: 20, ...testPublic('past-cohort') },
-    update: testPublic('past-cohort'),
+    update: productionDemo ? {} : testPublic('past-cohort'),
   });
   await prisma.program.upsert({
     where: { id: DRAFT_PROGRAM_ID },
@@ -368,42 +373,44 @@ async function main() {
     update: {},
   });
 
-  for (const [i, f] of SEED_FAQ.entries()) {
-    await prisma.faqItem.upsert({
-      where: { id: f.id },
-      create: { ...f, sortOrder: i, published: true, showOnHome: i < 4 },
-      update: { category: f.category },
-    });
-  }
+  if (!productionDemo) {
+    for (const [i, f] of SEED_FAQ.entries()) {
+      await prisma.faqItem.upsert({
+        where: { id: f.id },
+        create: { ...f, sortOrder: i, published: true, showOnHome: i < 4 },
+        update: { category: f.category },
+      });
+    }
 
-  for (const [i, a] of SEED_ARTICLES.entries()) {
-    const publishedAt = new Date(now - (i + 1) * 6 * DAY);
+    for (const [i, a] of SEED_ARTICLES.entries()) {
+      const publishedAt = new Date(now - (i + 1) * 6 * DAY);
+      await prisma.article.upsert({
+        where: { slug: a.slug },
+        create: { ...a, body: SEED_ARTICLE_BODY, status: 'published', publishedAt },
+        update: {},
+      });
+    }
+    // A draft that must never appear on the public site.
     await prisma.article.upsert({
-      where: { slug: a.slug },
-      create: { ...a, body: SEED_ARTICLE_BODY, status: 'published', publishedAt },
+      where: { slug: 'test-draft' },
+      create: { slug: 'test-draft', type: 'news', title: '[آزمایشی] پیش‌نویس منتشرنشده', excerpt: 'نباید دیده شود.', body: 'نباید دیده شود.', status: 'draft' },
       update: {},
     });
-  }
-  // A draft that must never appear on the public site.
-  await prisma.article.upsert({
-    where: { slug: 'test-draft' },
-    create: { slug: 'test-draft', type: 'news', title: '[آزمایشی] پیش‌نویس منتشرنشده', excerpt: 'نباید دیده شود.', body: 'نباید دیده شود.', status: 'draft' },
-    update: {},
-  });
 
-  for (const [i, r] of SEED_RESOURCES.entries()) {
-    await prisma.publicResource.upsert({
-      where: { id: r.id },
-      create: { ...r, sortOrder: i, status: 'published', publishedAt: new Date(now - i * DAY) },
-      update: {},
-    });
+    for (const [i, r] of SEED_RESOURCES.entries()) {
+      await prisma.publicResource.upsert({
+        where: { id: r.id },
+        create: { ...r, sortOrder: i, status: 'published', publishedAt: new Date(now - i * DAY) },
+        update: {},
+      });
+    }
   }
 
   for (const u of SEED_USERS) {
     const user = await prisma.user.upsert({
-      where: { mobile: u.mobile },
-      create: { mobile: u.mobile, fullName: u.fullName, preference: { create: {} } },
-      update: { fullName: u.fullName },
+      where: { mobile: demoMobile(u.mobile) },
+      create: { mobile: demoMobile(u.mobile), fullName: u.fullName, status: productionDemo ? 'inactive' : 'active', preference: { create: {} } },
+      update: productionDemo ? {} : { fullName: u.fullName },
     });
     for (const role of u.roles) {
       const exists = await prisma.roleAssignment.findFirst({ where: { userId: user.id, role, scopeType: 'platform', scopeId: null } });
@@ -457,19 +464,70 @@ async function main() {
           graduatedAt: u.company.subStatus === 'graduated' ? new Date() : null,
           history: { create: { toState: `${u.company.level}:${u.company.subStatus}`, reason: 'seed' } },
         },
-        update: { level: u.company.level, subStatus: u.company.subStatus },
+        update: productionDemo ? {} : { level: u.company.level, subStatus: u.company.subStatus },
       });
     }
   }
 
-  const coach = await prisma.user.findUniqueOrThrow({ where: { mobile: '09000000011' } });
+  const coach = await prisma.user.findUniqueOrThrow({ where: { mobile: demoMobile('09000000011') } });
   const tagged = await prisma.enrollment.findMany({ where: { programId: PROGRAM_ID, level: 'accepted' } });
   for (const e of tagged) {
     const has = await prisma.coachAssignment.findFirst({ where: { enrollmentId: e.id, coachUserId: coach.id, untilAt: null } });
     if (!has) await prisma.coachAssignment.create({ data: { enrollmentId: e.id, coachUserId: coach.id } });
   }
 
-  console.log(`Seeded ${SEED_USERS.length} test users.`);
+}
+
+async function main() {
+  if (!productionDemo) {
+    if (production) throw new Error('Full development seed is forbidden in Production');
+    await seedData(client, await applyBaseline(client));
+    console.log(`Seeded ${SEED_USERS.length} test users.`);
+    return;
+  }
+  if (process.env.APP_ENV !== 'production' || process.env.SEED_PRODUCTION_DEMO_ON_START !== 'true') {
+    throw new Error('Production demo import requires APP_ENV=production and SEED_PRODUCTION_DEMO_ON_START=true');
+  }
+
+  const imported = await client.$transaction(async (prisma) => {
+    // Serialize the one-time import across API replicas. All fixture records and the marker commit together.
+    await prisma.$queryRaw`SELECT pg_advisory_xact_lock(90120401)::text AS locked`;
+    if (await prisma.auditLog.findFirst({ where: { action: DEMO_IMPORT_ACTION }, select: { id: true } })) return false;
+
+    const programIds = [PROGRAM_ID, UPCOMING_PROGRAM_ID, COMPLETED_PROGRAM_ID, DRAFT_PROGRAM_ID];
+    const templateIds = [APPLICATION_TEMPLATE_ID, CV_TEMPLATE_ID, INTERVIEW_TEMPLATE_ID, LANGUAGE_TEMPLATE_ID, BUSINESS_TEMPLATE_ID, COUNCIL_TEMPLATE_ID, REPORT_TEMPLATE_ID, PROJECT_TEMPLATE_ID];
+    const versionIds = [APPLICATION_VERSION_ID, CV_VERSION_ID, INTERVIEW_VERSION_ID, LANGUAGE_VERSION_ID, BUSINESS_VERSION_ID, COUNCIL_VERSION_ID, REPORT_VERSION_ID, PROJECT_VERSION_ID];
+    const [existingPrograms, existingTemplates, existingVersions, existingUsers] = await Promise.all([
+      prisma.program.count({ where: { OR: [{ id: { in: programIds } }, { slug: { in: ['sample-acceleration', 'next-export-acceleration', 'past-cohort'] } }] } }),
+      prisma.formTemplate.count({ where: { id: { in: templateIds } } }),
+      prisma.formVersion.count({ where: { id: { in: versionIds } } }),
+      prisma.user.count({ where: { mobile: { in: SEED_USERS.map(u => demoMobile(u.mobile)) } } }),
+    ]);
+    if (existingPrograms || existingTemplates || existingVersions || existingUsers) {
+      throw new Error('Production demo import cancelled: fixture identifiers already exist; no records changed');
+    }
+    // Never let an inactive demonstration administrator become the only bootstrap admin.
+    const realAdmins = await prisma.roleAssignment.findMany({
+      where: { role: 'super_admin', user: { status: 'active' } },
+      select: { user: { select: { mobile: true } } },
+    });
+    if (!realAdmins.some(a => normalizeMobile(a.user.mobile) !== null)) {
+      throw new Error('Production demo import cancelled: an active real super admin is required');
+    }
+    const profiles = new Map<string, { id: string }>();
+    for (const p of await prisma.permissionProfile.findMany({ select: { key: true, id: true } })) {
+      if (p.key) profiles.set(p.key, { id: p.id });
+    }
+    if (SEED_USERS.some(u => u.profiles?.some(key => !profiles.has(key)))) {
+      throw new Error('Production demo import cancelled: baseline permission profiles missing');
+    }
+    await seedData(prisma, profiles);
+    await prisma.auditLog.create({ data: {
+      action: DEMO_IMPORT_ACTION, entityType: 'system', data: { users: SEED_USERS.length, companies: 4, programs: 4, forms: 8 },
+    } });
+    return true;
+  }, { timeout: 60_000 });
+  console.log(imported ? 'Production demo data imported: 14 inactive users, 4 companies, 4 programs, 8 forms.' : 'Production demo data already imported; nothing changed.');
 }
 
 main()
@@ -477,4 +535,4 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => client.$disconnect());

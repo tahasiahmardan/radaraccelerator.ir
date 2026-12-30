@@ -55,6 +55,13 @@ jobs:
           pnpm --filter @radar/db generate
           pnpm --filter @radar/contracts build
           pnpm --filter @radar/db build
+      - name: Verify the one-time Production demo import against an isolated database
+        env:
+          DATABASE_URL: postgresql://radar:radar@localhost:5432/radar_demo_test
+        run: |
+          PGPASSWORD=radar psql -h localhost -U radar -d radar -c 'CREATE DATABASE radar_demo_test'
+          pnpm --filter @radar/db migrate:deploy
+          pnpm --filter @radar/db exec tsx test/production-demo-seed.ts
       - name: Typecheck
         run: |
           pnpm --filter @radar/api typecheck

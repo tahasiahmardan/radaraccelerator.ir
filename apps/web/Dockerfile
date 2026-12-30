@@ -20,6 +20,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=radar:radar /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=radar:radar /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=radar:radar /repo/apps/web/public/export-kit ./apps/web/public/export-kit
 USER radar
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/login >/dev/null || exit 1
